@@ -1,0 +1,72 @@
+import type { FormEvent } from "react";
+import { Logo } from "./Logo";
+import { SearchIcon } from "./icons";
+
+// Top bar of every Merkeb page: logo, search, language, account links.
+export function SiteHeader() {
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    // Real search arrives in Phase 4. For now, stop the page from reloading.
+    event.preventDefault();
+  }
+
+  return (
+    <header className="sticky top-0 z-20 border-b border-brand-100 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+        <a href="/" aria-label="Merkeb home">
+          <Logo size={34} />
+        </a>
+
+        {/* Search */}
+        <form
+          role="search"
+          onSubmit={handleSearch}
+          className="order-last flex w-full sm:order-none sm:flex-1"
+        >
+          <label htmlFor="site-search" className="sr-only">
+            Search Merkeb
+          </label>
+          <input
+            id="site-search"
+            type="search"
+            placeholder="Search products, services and stores"
+            className="w-full rounded-l-full border border-brand-200 bg-white px-5 py-2.5 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          />
+          <button
+            type="submit"
+            className="flex items-center gap-2 rounded-r-full bg-gold-400 px-5 text-sm font-semibold text-ink hover:bg-gold-300"
+          >
+            <SearchIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Search</span>
+          </button>
+        </form>
+
+        {/* Language and account (placeholders until Phases 3 and 10) */}
+        <nav className="ml-auto flex items-center gap-4 text-sm text-ink">
+          <label htmlFor="language" className="sr-only">
+            Language
+          </label>
+          <select
+            id="language"
+            defaultValue="en"
+            className="rounded-full border border-brand-200 bg-white px-3 py-1.5"
+          >
+            <option value="en">English</option>
+            <option value="am">አማርኛ</option>
+            <option value="om">Afaan Oromoo</option>
+            <option value="ar">العربية</option>
+            <option value="fr">Français</option>
+          </select>
+          <a href="#" className="font-medium hover:text-brand-600">
+            Sign in
+          </a>
+          <a
+            href="#"
+            className="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-600"
+          >
+            Sell on Merkeb
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
