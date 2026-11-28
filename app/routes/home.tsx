@@ -1,4 +1,6 @@
+import { data } from "react-router";
 import type { Route } from "./+types/home";
+import { getSessionUser } from "../modules/auth/session.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { DepartmentCard } from "../components/DepartmentCard";
@@ -75,7 +77,22 @@ const trustPoints = [
   },
 ];
 
-export default function Home() {
+// Find out who is signed in so the header can greet them.
+export async function loader({ request }: Route.LoaderArgs) {
+  const { user, supabase, headers } = await getSessionUser(request);
+  let displayName: string | null = null;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle();
+    displayName = profile?.display_name ?? user.email ?? "Account";
+  }
+  return data({ user: displayName ? { displayName } : null }, { headers });
+}
+
+export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex min-h-screen flex-col">
       {/* Prototype notice */}
@@ -83,7 +100,7 @@ export default function Home() {
         Merkeb prototype: test data only. No real payments are processed.
       </p>
 
-      <SiteHeader />
+      <SiteHeader user={loaderData.user} />
       <CategoryNav categories={categories} />
 
       <main className="flex-1">

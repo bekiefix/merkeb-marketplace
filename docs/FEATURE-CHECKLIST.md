@@ -121,3 +121,6 @@ A tester can:
 - [ ] 23. Switch between all five languages
 - [ ] 24. Install the site as a PWA
 - [ ] 25. Use the site on a mobile device
+## Production-only security (needs paid plan)
+- [ ] Upgrade Supabase to Pro and enable leaked password protection
+- [ ] Turn on automated backups

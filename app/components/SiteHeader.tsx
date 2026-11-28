@@ -2,8 +2,13 @@ import type { FormEvent } from "react";
 import { Logo } from "./Logo";
 import { SearchIcon } from "./icons";
 
+type SiteHeaderProps = {
+  // Pass the signed-in user (or nothing for visitors).
+  user?: { displayName: string } | null;
+};
+
 // Top bar of every Merkeb page: logo, search, language, account links.
-export function SiteHeader() {
+export function SiteHeader({ user }: SiteHeaderProps = {}) {
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     // Real search arrives in Phase 4. For now, stop the page from reloading.
     event.preventDefault();
@@ -40,7 +45,7 @@ export function SiteHeader() {
           </button>
         </form>
 
-        {/* Language and account (placeholders until Phases 3 and 10) */}
+        {/* Language (placeholder until Phase 10) and account links */}
         <nav className="ml-auto flex items-center gap-4 text-sm text-ink">
           <label htmlFor="language" className="sr-only">
             Language
@@ -56,11 +61,17 @@ export function SiteHeader() {
             <option value="ar">العربية</option>
             <option value="fr">Français</option>
           </select>
-          <a href="#" className="font-medium hover:text-brand-600">
-            Sign in
-          </a>
+          {user ? (
+            <a href="/account" className="max-w-[10rem] truncate font-medium hover:text-brand-600">
+              Hi, {user.displayName}
+            </a>
+          ) : (
+            <a href="/login" className="font-medium hover:text-brand-600">
+              Sign in
+            </a>
+          )}
           <a
-            href="#"
+            href={user ? "/account" : "/signup"}
             className="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-600"
           >
             Sell on Merkeb
