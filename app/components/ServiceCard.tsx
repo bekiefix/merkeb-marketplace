@@ -1,0 +1,48 @@
+import type { ServiceSummary } from "../modules/catalog/types";
+import { formatMoney } from "../lib/money";
+import { Rating } from "./Rating";
+import { VerifiedBadge } from "./VerifiedBadge";
+
+// Card for a fixed-price service listing.
+export function ServiceCard({ service }: { service: ServiceSummary }) {
+  const days = service.deliveryDays === 1 ? "1 day" : `${service.deliveryDays} days`;
+
+  return (
+    <article className="group relative flex flex-col rounded-2xl border border-brand-100 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg">
+      {/* Seller */}
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-gold-300">
+          {service.seller.initials}
+        </span>
+        <div className="text-xs">
+          <p className="flex items-center gap-1 font-semibold text-ink">
+            {service.seller.name}
+            {service.seller.verified && <VerifiedBadge />}
+          </p>
+          <p className="text-slate-500">{service.seller.city}</p>
+        </div>
+      </div>
+
+      <p className="mt-4 text-xs font-medium text-gold-700">{service.category}</p>
+      <h3 className="mt-1 line-clamp-2 font-semibold text-ink">
+        <a href="#" className="after:absolute after:inset-0 group-hover:text-brand-700">
+          {service.title}
+        </a>
+      </h3>
+
+      <div className="mt-2">
+        <Rating rating={service.rating} reviewCount={service.reviewCount} />
+      </div>
+
+      <div className="mt-auto flex items-end justify-between border-t border-brand-50 pt-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-wide text-slate-500">Starting at</p>
+          <p className="text-lg font-bold text-brand-700">{formatMoney(service.startingPrice)}</p>
+        </div>
+        <p className="rounded-full bg-cream px-3 py-1 text-xs font-medium text-brand-800">
+          Delivery: {days}
+        </p>
+      </div>
+    </article>
+  );
+}

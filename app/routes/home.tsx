@@ -3,6 +3,17 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { DepartmentCard } from "../components/DepartmentCard";
 import { LogoMark } from "../components/Logo";
+import { CategoryNav } from "../components/CategoryNav";
+import { ProductCard } from "../components/ProductCard";
+import { ServiceCard } from "../components/ServiceCard";
+import { StoreCard } from "../components/StoreCard";
+import { SectionHeader } from "../components/SectionHeader";
+import {
+  categories,
+  featuredProducts,
+  featuredStores,
+  popularServices,
+} from "../modules/catalog/sample-data";
 import {
   BadgeCheckIcon,
   BoxIcon,
@@ -73,6 +84,7 @@ export default function Home() {
       </p>
 
       <SiteHeader />
+      <CategoryNav categories={categories} />
 
       <main className="flex-1">
         {/* Hero section */}
@@ -115,13 +127,42 @@ export default function Home() {
 
         {/* Three departments */}
         <section id="departments" className="mx-auto max-w-6xl px-4 py-16">
-          <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">
-            Departments
-          </p>
-          <h2 className="mt-2 text-3xl font-bold text-ink">Shop by department</h2>
+          <SectionHeader eyebrow="Departments" title="Shop by department" />
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {departments.map((department) => (
               <DepartmentCard key={department.title} {...department} />
+            ))}
+          </div>
+        </section>
+
+        {/* Featured products */}
+        <section className="mx-auto max-w-6xl px-4 pb-16">
+          <SectionHeader eyebrow="Featured" title="Popular products" linkLabel="View all" />
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        </section>
+
+        {/* Popular services */}
+        <section className="bg-white py-16">
+          <div className="mx-auto max-w-6xl px-4">
+            <SectionHeader eyebrow="Services" title="Hire trusted professionals" linkLabel="View all" />
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {popularServices.map((service) => (
+                <ServiceCard key={service.slug} service={service} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Featured stores */}
+        <section className="mx-auto max-w-6xl px-4 py-16">
+          <SectionHeader eyebrow="Stores" title="Featured stores" linkLabel="View all" />
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredStores.map((store) => (
+              <StoreCard key={store.slug} store={store} />
             ))}
           </div>
         </section>

@@ -1,0 +1,66 @@
+import type { ProductSummary } from "../modules/catalog/types";
+import { discountPercent, formatMoney } from "../lib/money";
+import { Rating } from "./Rating";
+import { VerifiedBadge } from "./VerifiedBadge";
+import { BoxIcon, DownloadIcon } from "./icons";
+
+// Card for a physical or digital product.
+// Images come in Phase 4; until then a light placeholder keeps the page fast.
+export function ProductCard({ product }: { product: ProductSummary }) {
+  const discount = product.originalPrice
+    ? discountPercent(product.originalPrice, product.price)
+    : 0;
+  const Icon = product.department === "digital" ? DownloadIcon : BoxIcon;
+
+  return (
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white transition hover:-translate-y-1 hover:shadow-lg">
+      {/* Image placeholder */}
+      <div className="relative flex aspect-[4/3] items-center justify-center bg-brand-50 text-brand-300">
+        <Icon className="h-12 w-12" />
+        <div className="absolute left-3 top-3 flex gap-2">
+          {product.sponsored && (
+            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+              Sponsored
+            </span>
+          )}
+          {discount > 0 && (
+            <span className="rounded-full bg-gold-400 px-2 py-0.5 text-[11px] font-bold text-ink">
+              −{discount}%
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-xs font-medium text-gold-700">{product.category}</p>
+        <h3 className="mt-1 line-clamp-2 text-sm font-semibold text-ink">
+          {/* The link covers the whole card (see "after:" classes) */}
+          <a href="#" className="after:absolute after:inset-0 group-hover:text-brand-700">
+            {product.title}
+          </a>
+        </h3>
+
+        <div className="mt-2">
+          <Rating rating={product.rating} reviewCount={product.reviewCount} />
+        </div>
+
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="text-lg font-bold text-brand-700">{formatMoney(product.price)}</span>
+          {product.originalPrice && (
+            <span className="text-xs text-slate-400 line-through">
+              {formatMoney(product.originalPrice)}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-auto pt-3 text-xs text-slate-600">
+          <p className="flex items-center gap-1">
+            {product.store.name}
+            {product.store.verified && <VerifiedBadge />}
+          </p>
+          <p className="mt-1">{product.deliveryNote}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
