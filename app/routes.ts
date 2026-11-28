@@ -10,6 +10,9 @@ export default [
   route("auth/confirm", "routes/auth.confirm.tsx"),
   route("account", "routes/account.tsx"),
 
+  // Staff (protected by role checks)
+  route("admin", "routes/admin.tsx"),
+
   // Development-only tools
   route("dev/supabase-check", "routes/dev.supabase-check.tsx"),
 ] satisfies RouteConfig;
