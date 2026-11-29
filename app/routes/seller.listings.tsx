@@ -128,6 +128,13 @@ export default function SellerListings({ loaderData, actionData }: Route.Compone
                     >
                       Edit
                     </a>
+                    <a
+                      href={`/seller/listings/${l.id}/photos`}
+                      aria-label={`Photos for ${l.title}`}
+                      className="rounded-full border border-brand-200 px-3 py-1.5 text-sm hover:bg-brand-50"
+                    >
+                      📷
+                    </a>
                     <Form method="post">
                       <input type="hidden" name="id" value={l.id} />
                       {l.status === "active" ? (

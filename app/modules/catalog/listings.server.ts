@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CurrencyCode } from "../../lib/money";
 import type { CategoryLink, ProductSummary, ServiceSummary, StoreSummary } from "./types";
 import { storeInitials } from "./store-utils";
+import { publicImageUrl } from "./images.server";
 
 import { DEPARTMENT_PAGES, readSort, SORT_OPTIONS, type Department, type SortOption } from "./browse";
 export { DEPARTMENT_PAGES, readSort, SORT_OPTIONS, type Department, type SortOption };
@@ -30,10 +31,11 @@ export type ListingCardRow = {
   delivery_note: string | null;
   categories: { name: string; slug: string } | null;
   stores: StoreEmbed;
+  listing_images: { thumb_path: string }[] | null;
 };
 
 const CARD_COLUMNS =
-  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status)";
+  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status), listing_images(thumb_path, position)";
 
 export type ListingCard =
   | { kind: "product"; product: ProductSummary }
@@ -82,6 +84,7 @@ export function toCard(row: ListingCardRow): ListingCard {
       reviewCount: 0,
       store: { name: store.name, verified },
       deliveryNote: row.delivery_note ?? (row.department === "digital" ? "Instant download" : ""),
+      imageUrl: row.listing_images?.[0] ? publicImageUrl(row.listing_images[0].thumb_path) : undefined,
     },
   };
 }
@@ -101,7 +104,10 @@ export async function findListings(supabase: SupabaseClient, q: ListingQuery = {
     .from("listings")
     .select(CARD_COLUMNS)
     .eq("status", "active")
-    .eq("stores.status", "active");
+    .eq("stores.status", "active")
+    // Only the cover photo (lowest position) for each card
+    .order("position", { referencedTable: "listing_images" })
+    .limit(1, { referencedTable: "listing_images" });
 
   if (q.departments?.length) query = query.in("department", q.departments);
   if (q.categoryIds?.length) query = query.in("category_id", q.categoryIds);

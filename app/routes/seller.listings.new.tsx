@@ -50,14 +50,19 @@ export async function action({ request }: Route.ActionArgs) {
 
   // Try a couple of times in the rare case the random web address is taken.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { error } = await supabase.from("listings").insert({
-      ...values,
-      store_id: store.id,
-      department,
-      status: status === "paused" ? "draft" : status,
-      slug: makeListingSlug(values.title),
-    });
-    if (!error) throw redirect(`/seller/listings?saved=${status === "active" ? "active" : "draft"}`, { headers });
+    const { data: created, error } = await supabase
+      .from("listings")
+      .insert({
+        ...values,
+        store_id: store.id,
+        department,
+        status: status === "paused" ? "draft" : status,
+        slug: makeListingSlug(values.title),
+      })
+      .select("id")
+      .single();
+    // Next step: add photos
+    if (!error && created) throw redirect(`/seller/listings/${created.id}/photos?new=1`, { headers });
     if (!error.message.includes("listings_store_id_slug_key")) {
       return data({ errors: { form: listingErrorMessage(error.message) } as ListingFormErrors }, { status: 400, headers });
     }

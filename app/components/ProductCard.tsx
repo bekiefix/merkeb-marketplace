@@ -5,7 +5,7 @@ import { VerifiedBadge } from "./VerifiedBadge";
 import { BoxIcon, DownloadIcon } from "./icons";
 
 // Card for a physical or digital product.
-// Images come in Phase 4; until then a light placeholder keeps the page fast.
+// Shows the cover photo thumbnail, or a light placeholder when there is none.
 export function ProductCard({ product }: { product: ProductSummary }) {
   const discount = product.originalPrice
     ? discountPercent(product.originalPrice, product.price)
@@ -15,8 +15,18 @@ export function ProductCard({ product }: { product: ProductSummary }) {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white transition hover:-translate-y-1 hover:shadow-lg">
       {/* Image placeholder */}
-      <div className="relative flex aspect-[4/3] items-center justify-center bg-brand-50 text-brand-300">
-        <Icon className="h-12 w-12" />
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-brand-50 text-brand-300">
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition group-hover:scale-105"
+          />
+        ) : (
+          <Icon className="h-12 w-12" />
+        )}
         <div className="absolute left-3 top-3 flex gap-2">
           {product.sponsored && (
             <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">

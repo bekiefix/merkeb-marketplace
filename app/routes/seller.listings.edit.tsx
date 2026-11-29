@@ -76,7 +76,15 @@ export default function EditListing({ loaderData, actionData }: Route.ComponentP
         <a href="/seller/listings" className="text-sm font-semibold text-brand-700">
           ← Your listings
         </a>
-        <h1 className="mt-4 text-3xl font-bold text-ink">Edit listing</h1>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold text-ink">Edit listing</h1>
+          <a
+            href={`/seller/listings/${listing.id}/photos`}
+            className="rounded-full border border-brand-700 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+          >
+            📷 Photos
+          </a>
+        </div>
         <div className="mt-8 rounded-2xl border border-brand-100 bg-white p-6 sm:p-8">
           <ListingForm
             department={listing.department}

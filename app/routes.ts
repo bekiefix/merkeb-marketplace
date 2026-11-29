@@ -16,6 +16,7 @@ export default [
   route("seller/listings", "routes/seller.listings.tsx"),
   route("seller/listings/new", "routes/seller.listings.new.tsx"),
   route("seller/listings/:id", "routes/seller.listings.edit.tsx"),
+  route("seller/listings/:id/photos", "routes/seller.listings.photos.tsx"),
 
   // Public catalog
   route("d/:department", "routes/department.tsx"),

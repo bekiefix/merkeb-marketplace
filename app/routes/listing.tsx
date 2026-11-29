@@ -4,6 +4,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { ListingGrid } from "../components/ListingGrid";
+import { ListingGallery } from "../components/ListingGallery";
+import { getListingImages } from "../modules/catalog/images.server";
 import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getStoreBySlug } from "../modules/catalog/stores.server";
@@ -31,10 +33,14 @@ type DetailRow = {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: "Listing not found — Merkeb" }];
-  const { listing, store } = loaderData;
+  const { listing, store, images } = loaderData;
   return [
     { title: `${listing.title} — ${store.name} — Merkeb` },
     { name: "description", content: (listing.description ?? listing.title).slice(0, 155) },
+    // Link previews when sharing on Telegram, WhatsApp, Facebook…
+    { property: "og:title", content: listing.title },
+    { property: "og:description", content: (listing.description ?? `Sold by ${store.name} on Merkeb`).slice(0, 155) },
+    ...(images[0] ? [{ property: "og:image", content: images[0].url }] : []),
     ...(listing.status !== "active" ? [{ name: "robots", content: "noindex" }] : []),
   ];
 }
@@ -67,13 +73,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }
   }
 
-  const more = await findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 });
+  const [more, images] = await Promise.all([
+    findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 }),
+    getListingImages(supabase, listing.id),
+  ]);
 
   return data(
     {
       headerUser,
       isOwner,
       listing,
+      images,
       more,
       store: {
         name: store.name,
@@ -97,7 +107,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, listing, more, store } = loaderData;
+  const { headerUser, isOwner, listing, images, more, store } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -133,9 +143,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
         </nav>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-          {/* Image placeholder (real photos arrive in Step 5) */}
-          <div className="relative flex aspect-square items-center justify-center rounded-2xl bg-brand-50 text-brand-300 sm:aspect-[4/3]">
-            <Icon className="h-24 w-24" />
+          {/* Photos (or a placeholder when there are none) */}
+          <div className="relative">
+            {images.length > 0 ? (
+              <ListingGallery images={images} title={listing.title} />
+            ) : (
+              <div className="flex aspect-square items-center justify-center rounded-2xl bg-brand-50 text-brand-300 sm:aspect-[4/3]">
+                <Icon className="h-24 w-24" />
+              </div>
+            )}
             {discount > 0 && (
               <span className="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-sm font-bold text-ink">
                 −{discount}%
@@ -225,9 +241,10 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               <span aria-hidden="true" className="text-brand-700">→</span>
             </a>
             {isOwner && listing.status === "active" && (
-              <a href={`/seller/listings/${listing.id}`} className="mt-4 inline-block text-sm font-semibold text-brand-700">
-                Edit this listing
-              </a>
+              <p className="mt-4 flex gap-4 text-sm font-semibold text-brand-700">
+                <a href={`/seller/listings/${listing.id}`}>Edit this listing</a>
+                <a href={`/seller/listings/${listing.id}/photos`}>Manage photos</a>
+              </p>
             )}
           </div>
         </div>

@@ -36,6 +36,7 @@ export type ProductSummary = {
   store: Pick<StoreSummary, "name" | "verified">;
   deliveryNote: string; // e.g. "Delivery in Addis Ababa: 1–2 days" or "Instant download"
   sponsored?: boolean;
+  imageUrl?: string; // small cover photo (thumbnail)
 };
 
 export type ServiceSummary = {
