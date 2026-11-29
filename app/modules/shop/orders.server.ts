@@ -61,6 +61,8 @@ export type SellerOrder = {
   id: string;
   status: string;
   subtotal_minor: number;
+  tracking_note: string | null;
+  seller_order_events: { status: string; actor: string; note: string | null; created_at: string }[];
   stores: { name: string; slug: string } | null;
   order_items: OrderItem[];
 };
@@ -87,10 +89,17 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, stores(name, slug), order_items(title, quantity, unit_price_minor, line_total_minor, department)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(name, slug), order_items(title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })
+    .order("created_at", { referencedTable: "seller_orders.seller_order_events", ascending: true })
     .maybeSingle();
   return (data as unknown as BuyerOrder | null) ?? null;
+}
+
+/** Buyer confirms they received one seller's part of the order. */
+export async function confirmReceived(supabase: SupabaseClient, sellerOrderId: string) {
+  const { error } = await supabase.rpc("buyer_confirm_received", { target_order: sellerOrderId });
+  return !error;
 }

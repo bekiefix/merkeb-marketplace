@@ -11,6 +11,7 @@ export function meta({}: Route.MetaArgs) {
 
 const TABS = {
   todo: { label: "To fulfil", statuses: ["paid", "processing"] },
+  delivery: { label: "In delivery", statuses: ["shipped", "delivered"] },
   awaiting: { label: "Awaiting payment", statuses: ["awaiting_payment"] },
   all: { label: "All", statuses: [] as string[] },
 } as const;
@@ -32,7 +33,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { user, supabase, headers } = await requireUser(request);
   const store = await requireMyStore(supabase, user.id, headers);
   const tabParam = new URL(request.url).searchParams.get("tab");
-  const tab: Tab = tabParam === "awaiting" || tabParam === "all" ? tabParam : "todo";
+  const tab: Tab = tabParam === "awaiting" || tabParam === "all" || tabParam === "delivery" ? tabParam : "todo";
 
   // Row-level security: only THIS store's part of each order
   let query = supabase

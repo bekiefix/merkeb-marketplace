@@ -1,9 +1,11 @@
-import { data } from "react-router";
+import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.order";
 import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
+import { OrderTimeline, type TimelineEvent } from "../components/OrderTimeline";
+import { nextSteps } from "../modules/shop/fulfillment";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Seller — Merkeb` }, { name: "robots", content: "noindex" }];
@@ -20,7 +22,9 @@ type SellerOrderDetail = {
   ship_city: string | null;
   ship_address: string | null;
   buyer_note: string | null;
+  tracking_note: string | null;
   created_at: string;
+  seller_order_events: TimelineEvent[];
   order_items: { id: string; title: string; department: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
 };
 
@@ -36,10 +40,11 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase
       .from("seller_orders")
       .select(
-        "id, order_number, status, subtotal_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor)",
+        "id, order_number, status, subtotal_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
       )
       .eq("id", params.id)
       .eq("store_id", store.id)
+      .order("created_at", { referencedTable: "seller_order_events", ascending: true })
       .maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
   ]);
@@ -52,24 +57,45 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     ? found
     : { ...found, contact_name: "", contact_phone: "", ship_city: null, ship_address: null, buyer_note: null };
 
+  const hasPhysical = found.order_items.some((i) => i.department === "physical");
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", order },
+    { displayName: profile?.display_name ?? user.email ?? "Seller", order, steps: nextSteps(found.status, hasPhysical) },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
+  );
+}
+
+export async function action({ request, params }: Route.ActionArgs) {
+  const { supabase, headers } = await requireUser(request);
+  const form = await request.formData();
+  const next = String(form.get("next") ?? "");
+  const note = String(form.get("note") ?? "").trim().slice(0, 200);
+  const { error } = await supabase.rpc("seller_update_order_status", {
+    target_order: params.id,
+    next_status: next,
+    update_note: note || null,
+  });
+  return data(
+    error
+      ? { ok: false, message: "That update isn't allowed right now. Refresh the page and try again." }
+      : { ok: true, message: next === "shipped" ? "Marked as shipped. The buyer can see your note." : "Order updated. The buyer can see the change." },
+    { headers },
   );
 }
 
 const STATUS_LABEL: Record<string, string> = {
   awaiting_payment: "Awaiting payment — don't send anything yet",
   paid: "Paid — ready for you to prepare",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  completed: "Completed",
+  processing: "Processing — you're preparing this order",
+  shipped: "Shipped — on its way to the buyer",
+  delivered: "Delivered — waiting for the buyer to confirm",
+  completed: "Completed — the buyer confirmed receipt 🎉",
   cancelled: "Cancelled — don't send anything",
 };
 
-export default function SellerOrder({ loaderData }: Route.ComponentProps) {
-  const { displayName, order } = loaderData;
+export default function SellerOrder({ loaderData, actionData }: Route.ComponentProps) {
+  const { displayName, order, steps } = loaderData;
+  const busy = useNavigation().state !== "idle";
+  const needsNote = steps.some((s) => s.askNote);
   const money = (m: number) => formatMoney({ amountMinor: m, currency: order.currency });
   const paid = !["awaiting_payment", "cancelled"].includes(order.status);
   const telHref = `tel:${order.contact_phone}`;
@@ -82,9 +108,53 @@ export default function SellerOrder({ loaderData }: Route.ComponentProps) {
         <h1 className="mt-3 text-2xl font-bold text-ink">{order.order_number}</h1>
         <p className="mt-1 text-sm text-slate-600">Received {new Date(order.created_at).toLocaleString("en")}</p>
 
+        {actionData?.message && (
+          <p role="status" className={`mt-6 rounded-xl p-4 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>
+            {actionData.message}
+          </p>
+        )}
         <p className={`mt-6 rounded-xl p-4 text-sm font-semibold ${paid ? "bg-brand-50 text-brand-800" : "bg-slate-100 text-slate-700"}`}>
           {STATUS_LABEL[order.status] ?? order.status}
+          {order.tracking_note && <span className="mt-1 block font-normal">Tracking: {order.tracking_note}</span>}
         </p>
+
+        {/* Next step for the seller */}
+        {steps.length > 0 && (
+          <Form method="post" className="mt-4 rounded-2xl border border-gold-300 bg-gold-50 p-5">
+            <p className="font-semibold text-ink">Update the buyer</p>
+            {needsNote && (
+              <div className="mt-3">
+                <label htmlFor="note" className="text-sm text-slate-700">
+                  Note for the buyer (optional), e.g. courier name, tracking number, delivery time
+                </label>
+                <input
+                  id="note"
+                  name="note"
+                  maxLength={200}
+                  className="mt-1 w-full rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"
+                />
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {steps.map((s) => (
+                <button
+                  key={s.status}
+                  name="next"
+                  value={s.status}
+                  disabled={busy}
+                  className={`rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60 ${
+                    s.primary ? "bg-brand-700 text-white hover:bg-brand-600" : "border border-brand-700 text-brand-700 hover:bg-white"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </Form>
+        )}
+        {order.status === "delivered" && (
+          <p className="mt-4 rounded-xl bg-cream p-4 text-sm text-slate-700">Waiting for the buyer to confirm they received it.</p>
+        )}
 
         <section className="mt-6 overflow-hidden rounded-2xl border border-brand-100 bg-white">
           <h2 className="bg-cream px-5 py-3 font-semibold text-ink">Items to send</h2>
@@ -120,9 +190,10 @@ export default function SellerOrder({ loaderData }: Route.ComponentProps) {
           )}
         </section>
 
-        <p className="mt-6 rounded-xl bg-cream p-4 text-sm text-slate-600">
-          📦 Updating delivery status (processing → shipped → delivered) arrives in the next phase.
-        </p>
+        <section className="mt-6 rounded-2xl border border-brand-100 bg-white p-5">
+          <h2 className="mb-4 font-semibold text-ink">History</h2>
+          <OrderTimeline events={order.seller_order_events} />
+        </section>
       </main>
     </div>
   );

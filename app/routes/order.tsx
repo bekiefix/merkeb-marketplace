@@ -3,7 +3,8 @@ import type { Route } from "./+types/order";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
-import { getBuyerOrder } from "../modules/shop/orders.server";
+import { confirmReceived, getBuyerOrder } from "../modules/shop/orders.server";
+import { OrderTimeline } from "../components/OrderTimeline";
 import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { formatMoney } from "../lib/money";
 
@@ -33,7 +34,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export async function action({ request, params }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
-  const intent = (await request.formData()).get("intent");
+  const form = await request.formData();
+  const intent = form.get("intent");
+  if (intent === "confirm") {
+    const sellerOrderId = String(form.get("sellerOrderId") ?? "");
+    const ok = UUID.test(sellerOrderId) && (await confirmReceived(supabase, sellerOrderId));
+    return data({ message: ok ? "Thank you! You confirmed you received it. You'll be able to leave a review soon." : "Couldn't confirm. Please refresh and try again." }, { headers });
+  }
   if (intent === "retry") {
     const { data: paymentId, error } = await supabase.rpc("retry_payment", { target_order: params.id });
     if (!error && paymentId) throw redirect(mockPaymentProvider.checkoutUrl(paymentId as string), { headers });
@@ -54,11 +61,11 @@ const ORDER_STATUS = {
 
 const SELLER_STATUS: Record<string, string> = {
   awaiting_payment: "Awaiting payment",
-  paid: "Paid · seller is preparing",
-  processing: "Processing",
-  shipped: "Shipped",
+  paid: "Paid · waiting for the seller",
+  processing: "Seller is preparing",
+  shipped: "On its way",
   delivered: "Delivered",
-  completed: "Completed",
+  completed: "Completed ✓",
   cancelled: "Cancelled",
 };
 
@@ -125,6 +132,29 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 ))}
               </ul>
               <p className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">Subtotal {money(so.subtotal_minor)}</p>
+
+              {so.tracking_note && (
+                <p className="border-t border-brand-50 bg-brand-50 px-5 py-2 text-sm text-brand-800">🚚 {so.tracking_note}</p>
+              )}
+
+              {(so.status === "shipped" || so.status === "delivered") && (
+                <Form method="post" className="flex flex-wrap items-center justify-between gap-3 border-t border-gold-200 bg-gold-50 px-5 py-3">
+                  <input type="hidden" name="sellerOrderId" value={so.id} />
+                  <span className="text-sm text-gold-900">Got everything from this seller?</span>
+                  <button name="intent" value="confirm" className="rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600">
+                    ✅ I received it
+                  </button>
+                </Form>
+              )}
+
+              {so.seller_order_events.length > 1 && (
+                <details className="border-t border-brand-50 px-5 py-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand-700">Order history</summary>
+                  <div className="mt-4">
+                    <OrderTimeline events={so.seller_order_events} />
+                  </div>
+                </details>
+              )}
             </section>
           ))}
         </div>
