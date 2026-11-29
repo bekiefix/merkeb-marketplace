@@ -124,9 +124,19 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
               ))}
             </section>
 
-            <section className="mt-6 rounded-2xl border border-dashed border-brand-200 bg-white p-6 text-center">
-              <p className="font-semibold text-ink">Add your first listing</p>
-              <p className="mt-1 text-sm text-slate-600">Creating listings arrives in the next step.</p>
+            <section className="mt-6 flex flex-wrap gap-3">
+              <a
+                href="/seller/listings/new"
+                className="rounded-full bg-gold-400 px-6 py-3 font-semibold text-ink hover:bg-gold-300"
+              >
+                + Add listing
+              </a>
+              <a
+                href="/seller/listings"
+                className="rounded-full border border-brand-700 px-6 py-3 font-semibold text-brand-700 hover:bg-brand-50"
+              >
+                Manage listings
+              </a>
             </section>
           </>
         )}
