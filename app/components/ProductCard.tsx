@@ -54,7 +54,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           <Rating rating={product.rating} reviewCount={product.reviewCount} />
         </div>
 
-        <div className="mt-3 flex items-baseline gap-2">
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
           <span className="text-lg font-bold text-brand-700">{formatMoney(product.price)}</span>
           {product.originalPrice && (
             <span className="text-xs text-slate-400 line-through">

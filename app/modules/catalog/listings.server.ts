@@ -34,7 +34,7 @@ export type ListingCardRow = {
   listing_images: { thumb_path: string }[] | null;
 };
 
-const CARD_COLUMNS =
+export const CARD_COLUMNS =
   "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status), listing_images(thumb_path, position)";
 
 export type ListingCard =

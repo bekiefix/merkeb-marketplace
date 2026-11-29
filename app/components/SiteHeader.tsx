@@ -1,19 +1,15 @@
-import type { FormEvent } from "react";
 import { Logo } from "./Logo";
 import { SearchIcon } from "./icons";
 
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
   user?: { displayName: string } | null;
+  // Current search words (shown in the search box on the results page).
+  query?: string;
 };
 
 // Top bar of every Merkeb page: logo, search, language, account links.
-export function SiteHeader({ user }: SiteHeaderProps = {}) {
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    // Real search arrives in Phase 4. For now, stop the page from reloading.
-    event.preventDefault();
-  }
-
+export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
   return (
     <header className="sticky top-0 z-20 border-b border-brand-100 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
@@ -24,7 +20,8 @@ export function SiteHeader({ user }: SiteHeaderProps = {}) {
         {/* Search */}
         <form
           role="search"
-          onSubmit={handleSearch}
+          method="get"
+          action="/search"
           className="order-last flex w-full sm:order-none sm:flex-1"
         >
           <label htmlFor="site-search" className="sr-only">
@@ -32,7 +29,10 @@ export function SiteHeader({ user }: SiteHeaderProps = {}) {
           </label>
           <input
             id="site-search"
+            name="q"
             type="search"
+            defaultValue={query}
+            maxLength={100}
             placeholder="Search products, services and stores"
             className="w-full rounded-l-full border border-brand-200 bg-white px-5 py-2.5 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
