@@ -5,6 +5,8 @@ import { SiteFooter } from "../components/SiteFooter";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { ListingGrid } from "../components/ListingGrid";
 import { ListingGallery } from "../components/ListingGallery";
+import { BuyBox } from "../components/BuyBox";
+import { isSaved } from "../modules/shop/wishlist.server";
 import { getListingImages } from "../modules/catalog/images.server";
 import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -73,15 +75,24 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }
   }
 
-  const [more, images] = await Promise.all([
+  const [more, images, saved, cartRow] = await Promise.all([
     findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 }),
     getListingImages(supabase, listing.id),
+    user && !isOwner ? isSaved(supabase, user.id, listing.id) : Promise.resolve(false),
+    user && !isOwner
+      ? supabase.from("cart_items").select("quantity").eq("user_id", user.id).eq("listing_id", listing.id).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const url = new URL(request.url);
 
   return data(
     {
       headerUser,
       isOwner,
+      signedIn: Boolean(user),
+      saved,
+      inCart: (cartRow.data?.quantity as number | undefined) ?? 0,
+      loginHref: `/login?redirectTo=${encodeURIComponent(url.pathname)}`,
       listing,
       images,
       more,
@@ -107,7 +118,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, listing, images, more, store } = loaderData;
+  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, images, more, store } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -202,26 +213,22 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               )}
             </dl>
 
-            {/* Actions (cart and messaging arrive in Phases 5 and 7) */}
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                type="button"
-                disabled
-                title="Cart arrives in Phase 5"
-                className="flex-1 cursor-not-allowed rounded-full bg-brand-200 px-6 py-3 font-semibold text-brand-800"
-              >
-                {listing.department === "service" ? "Request this service" : "Add to cart"}
-              </button>
-              <button
-                type="button"
-                disabled
-                title="Messaging arrives in Phase 7"
-                className="cursor-not-allowed rounded-full border border-brand-200 px-6 py-3 font-semibold text-brand-500"
-              >
-                Message seller
-              </button>
+            {/* Buy, save */}
+            <div className="mt-8">
+              {listing.status === "active" ? (
+                <BuyBox
+                  listingId={listing.id}
+                  department={listing.department}
+                  maxQuantity={listing.department === "physical" ? (listing.stock_quantity ?? 0) : 1}
+                  signedIn={signedIn}
+                  isOwner={isOwner}
+                  saved={saved}
+                  inCart={inCart}
+                  loginHref={loginHref}
+                />
+              ) : null}
+              <p className="mt-3 text-xs text-slate-500">Messaging the seller arrives in a later phase.</p>
             </div>
-            <p className="mt-2 text-xs text-slate-500">Buying is enabled in a later phase of the prototype.</p>
 
             {/* Seller box */}
             <a

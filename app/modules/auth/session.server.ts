@@ -1,6 +1,7 @@
 // Who is signed in? Server-only helpers.
 import { redirect } from "react-router";
 import { createSupabaseServerClient } from "../../lib/supabase.server";
+import { getCartCount } from "../shop/cart.server";
 
 export type SessionUser = { id: string; email: string | null };
 
@@ -27,17 +28,18 @@ export async function requireUser(request: Request) {
   return session as typeof session & { user: SessionUser };
 }
 
-/** Session + the name to show in the header ("Hi, …"). */
+export type HeaderUser = { displayName: string; cartCount: number };
+
+/** Session + what the header shows: "Hi, …" and the cart count. */
 export async function getHeaderUser(request: Request) {
   const session = await getSessionUser(request);
-  let headerUser: { displayName: string } | null = null;
+  let headerUser: HeaderUser | null = null;
   if (session.user) {
-    const { data: profile } = await session.supabase
-      .from("profiles")
-      .select("display_name")
-      .eq("id", session.user.id)
-      .maybeSingle();
-    headerUser = { displayName: profile?.display_name ?? session.user.email ?? "Account" };
+    const [{ data: profile }, cartCount] = await Promise.all([
+      session.supabase.from("profiles").select("display_name").eq("id", session.user.id).maybeSingle(),
+      getCartCount(session.supabase, session.user.id),
+    ]);
+    headerUser = { displayName: profile?.display_name ?? session.user.email ?? "Account", cartCount };
   }
   return { ...session, headerUser };
 }

@@ -3,7 +3,7 @@ import { SearchIcon } from "./icons";
 
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
-  user?: { displayName: string } | null;
+  user?: { displayName: string; cartCount?: number } | null;
   // Current search words (shown in the search box on the results page).
   query?: string;
 };
@@ -61,6 +61,21 @@ export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
             <option value="ar">العربية</option>
             <option value="fr">Français</option>
           </select>
+          {user && (
+            <>
+              <a href="/wishlist" aria-label="Wishlist" title="Wishlist" className="text-lg hover:text-brand-600">
+                ♡
+              </a>
+              <a href="/cart" aria-label={`Cart, ${user.cartCount ?? 0} items`} title="Cart" className="relative text-lg hover:text-brand-600">
+                🛒
+                {(user.cartCount ?? 0) > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-ink">
+                    {user.cartCount}
+                  </span>
+                )}
+              </a>
+            </>
+          )}
           {user ? (
             <a href="/account" className="max-w-[10rem] truncate font-medium hover:text-brand-600">
               Hi, {user.displayName}

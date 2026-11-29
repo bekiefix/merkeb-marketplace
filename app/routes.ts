@@ -25,6 +25,10 @@ export default [
   route("store/:slug", "routes/store.tsx"),
   route("store/:slug/:listing", "routes/listing.tsx"),
 
+  // Shopping
+  route("cart", "routes/cart.tsx"),
+  route("wishlist", "routes/wishlist.tsx"),
+
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),
 
