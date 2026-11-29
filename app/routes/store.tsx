@@ -3,12 +3,12 @@ import type { Route } from "./+types/store";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { VerifiedBadge } from "../components/VerifiedBadge";
-import { ProductCard } from "../components/ProductCard";
-import { ServiceCard } from "../components/ServiceCard";
+import { ListingGrid } from "../components/ListingGrid";
+import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getStoreBySlug } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
-import { getActiveStoreListings, toProductSummary, toServiceSummary } from "../modules/catalog/listings.server";
+import { findListings, readSort } from "../modules/catalog/listings.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: "Store not found — Merkeb" }];
@@ -24,42 +24,26 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const store = await getStoreBySlug(supabase, params.slug);
   if (!store) throw new Response("Store not found", { status: 404, headers });
 
-  const listings = await getActiveStoreListings(supabase, store.id);
-  const info = {
-    name: store.name,
-    slug: store.slug,
-    verified: store.verification_status === "verified",
-    city: store.city,
-    initials: storeInitials(store.name),
-  };
+  const sort = readSort(new URL(request.url));
+  const [cards, owner] = await Promise.all([
+    findListings(supabase, { storeId: store.id, sort, limit: 60 }),
+    user
+      ? supabase.from("stores").select("id").eq("id", store.id).eq("owner_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
-  const { data: owner } = user
-    ? await supabase.from("stores").select("id").eq("id", store.id).eq("owner_id", user.id).maybeSingle()
-    : { data: null };
-
-  return data(
-    {
-      headerUser,
-      store,
-      isOwner: Boolean(owner),
-      products: listings.filter((l) => l.department !== "service").map((l) => toProductSummary(l, info)),
-      services: listings.filter((l) => l.department === "service").map((l) => toServiceSummary(l, info)),
-    },
-    { headers },
-  );
+  return data({ headerUser, store, isOwner: Boolean(owner.data), cards, sort }, { headers });
 }
 
 export default function StorePage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, store, isOwner, products, services } = loaderData;
+  const { headerUser, store, isOwner, cards, sort } = loaderData;
   const verified = store.verification_status === "verified";
   const since = new Date(store.created_at).toLocaleDateString("en", { month: "long", year: "numeric" });
-  const empty = products.length === 0 && services.length === 0;
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="flex-1">
-        {/* Banner */}
         <section className="bg-brand-700">
           <div className="mx-auto h-28 max-w-6xl bg-[radial-gradient(circle_at_85%_30%,#d4a01740,transparent_55%)] sm:h-36" />
         </section>
@@ -81,52 +65,34 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
             {isOwner && (
-              <a
-                href="/seller/store"
-                className="rounded-full border border-brand-700 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
-              >
-                Edit store
-              </a>
+              <div className="flex gap-2">
+                <a href="/seller/listings/new" className="rounded-full bg-gold-400 px-5 py-2 text-sm font-semibold text-ink hover:bg-gold-300">
+                  + Add listing
+                </a>
+                <a href="/seller/store" className="rounded-full border border-brand-700 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                  Edit store
+                </a>
+              </div>
             )}
           </div>
 
           {store.tagline && <p className="mt-6 text-lg font-medium text-ink">{store.tagline}</p>}
-          {store.description && (
-            <p className="mt-2 max-w-3xl whitespace-pre-line text-slate-600">{store.description}</p>
-          )}
+          {store.description && <p className="mt-2 max-w-3xl whitespace-pre-line text-slate-600">{store.description}</p>}
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-12">
-          {empty && (
-            <div className="rounded-2xl border border-dashed border-brand-200 bg-white p-10 text-center">
-              <p className="font-semibold text-ink">No listings yet</p>
-              <p className="mt-1 text-sm text-slate-600">
-                {isOwner ? "Add your first listing from the seller dashboard." : "Check back soon."}
-              </p>
-            </div>
-          )}
-
-          {products.length > 0 && (
-            <>
-              <h2 className="text-2xl font-bold text-ink">Products</h2>
-              <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-                {products.map((p) => (
-                  <ProductCard key={p.slug} product={p} />
-                ))}
-              </div>
-            </>
-          )}
-
-          {services.length > 0 && (
-            <>
-              <h2 className="mt-12 text-2xl font-bold text-ink">Services</h2>
-              <div className="mt-6 grid gap-6 md:grid-cols-3">
-                {services.map((s) => (
-                  <ServiceCard key={s.slug} service={s} />
-                ))}
-              </div>
-            </>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-2xl font-bold text-ink">
+              Listings <span className="text-base font-normal text-slate-500">({cards.length})</span>
+            </h2>
+            {cards.length > 1 && <SortSelect value={sort} />}
+          </div>
+          <div className="mt-6">
+            <ListingGrid
+              cards={cards}
+              emptyText={isOwner ? "You have no live listings yet." : "No listings yet. Check back soon."}
+            />
+          </div>
         </section>
       </main>
       <SiteFooter />
@@ -140,9 +106,7 @@ export function ErrorBoundary() {
       <p className="text-5xl" aria-hidden="true">🧭</p>
       <h1 className="mt-4 text-2xl font-bold text-ink">Store not found</h1>
       <p className="mt-2 text-slate-600">This store doesn't exist or isn't available right now.</p>
-      <a href="/" className="mt-6 font-semibold text-brand-700">
-        ← Back to Merkeb
-      </a>
+      <a href="/" className="mt-6 font-semibold text-brand-700">← Back to Merkeb</a>
     </div>
   );
 }

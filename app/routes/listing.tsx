@@ -1,0 +1,265 @@
+import { data } from "react-router";
+import type { Route } from "./+types/listing";
+import { SiteHeader } from "../components/SiteHeader";
+import { SiteFooter } from "../components/SiteFooter";
+import { VerifiedBadge } from "../components/VerifiedBadge";
+import { ListingGrid } from "../components/ListingGrid";
+import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
+import { getHeaderUser } from "../modules/auth/session.server";
+import { getStoreBySlug } from "../modules/catalog/stores.server";
+import { storeInitials } from "../modules/catalog/store-utils";
+import { findListings } from "../modules/catalog/listings.server";
+import { DEPARTMENT_PAGES, type Department } from "../modules/catalog/browse";
+import { discountPercent, formatMoney, type CurrencyCode } from "../lib/money";
+
+type DetailRow = {
+  id: string;
+  slug: string;
+  title: string;
+  department: Department;
+  description: string | null;
+  price_minor: number;
+  compare_at_price_minor: number | null;
+  currency: CurrencyCode;
+  status: "draft" | "active" | "paused" | "removed";
+  stock_quantity: number | null;
+  condition: "new" | "used" | "refurbished" | null;
+  delivery_days: number | null;
+  delivery_note: string | null;
+  categories: { name: string; slug: string } | null;
+};
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Listing not found — Merkeb" }];
+  const { listing, store } = loaderData;
+  return [
+    { title: `${listing.title} — ${store.name} — Merkeb` },
+    { name: "description", content: (listing.description ?? listing.title).slice(0, 155) },
+    ...(listing.status !== "active" ? [{ name: "robots", content: "noindex" }] : []),
+  ];
+}
+
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { supabase, headers, headerUser, user } = await getHeaderUser(request);
+  const store = await getStoreBySlug(supabase, params.slug);
+  if (!store) throw new Response("Not found", { status: 404, headers });
+
+  // Row-level security: buyers only get ACTIVE listings; the owner also sees drafts.
+  const { data: row } = await supabase
+    .from("listings")
+    .select(
+      "id, slug, title, department, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, categories(name, slug)",
+    )
+    .eq("store_id", store.id)
+    .eq("slug", params.listing)
+    .maybeSingle();
+  const listing = row as unknown as DetailRow | null;
+  if (!listing) throw new Response("Not found", { status: 404, headers });
+
+  // Is the visitor the store owner? (Only the owner can see non-active listings at all.)
+  let isOwner = false;
+  if (user) {
+    if (listing.status !== "active") {
+      isOwner = true;
+    } else {
+      const { data: own } = await supabase.from("stores").select("id").eq("id", store.id).eq("owner_id", user.id).maybeSingle();
+      isOwner = Boolean(own);
+    }
+  }
+
+  const more = await findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 });
+
+  return data(
+    {
+      headerUser,
+      isOwner,
+      listing,
+      more,
+      store: {
+        name: store.name,
+        slug: store.slug,
+        city: store.city,
+        verified: store.verification_status === "verified",
+        initials: storeInitials(store.name),
+        since: store.created_at,
+      },
+    },
+    { headers: listing.status === "active" ? headers : { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
+  );
+}
+
+const CONDITION_LABEL = { new: "New", used: "Used", refurbished: "Refurbished" } as const;
+const STATUS_NOTE = {
+  draft: "This is a draft. Only you can see it.",
+  paused: "This listing is paused. Only you can see it.",
+  removed: "This listing was removed by Merkeb moderators and is hidden from buyers.",
+  active: "",
+} as const;
+
+export default function ListingPage({ loaderData }: Route.ComponentProps) {
+  const { headerUser, isOwner, listing, more, store } = loaderData;
+  const price = { amountMinor: listing.price_minor, currency: listing.currency };
+  const original = listing.compare_at_price_minor
+    ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
+    : null;
+  const discount = original ? discountPercent(original, price) : 0;
+  const Icon = listing.department === "service" ? ToolIcon : listing.department === "digital" ? DownloadIcon : BoxIcon;
+  const inStock = listing.department !== "physical" || (listing.stock_quantity ?? 0) > 0;
+  const dept = DEPARTMENT_PAGES[listing.department];
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader user={headerUser} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        {listing.status !== "active" && (
+          <p className="mb-6 rounded-xl bg-gold-100 p-4 text-sm font-medium text-gold-900">
+            {STATUS_NOTE[listing.status]}{" "}
+            {listing.status !== "removed" && (
+              <a href={`/seller/listings/${listing.id}`} className="underline">Edit listing</a>
+            )}
+          </p>
+        )}
+
+        <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
+          <a href="/" className="hover:text-brand-700">Home</a>
+          <span className="mx-2">/</span>
+          <a href={`/d/${listing.department}`} className="hover:text-brand-700">{dept.title}</a>
+          {listing.categories && (
+            <>
+              <span className="mx-2">/</span>
+              <a href={`/c/${listing.categories.slug}`} className="hover:text-brand-700">{listing.categories.name}</a>
+            </>
+          )}
+        </nav>
+
+        <div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+          {/* Image placeholder (real photos arrive in Step 5) */}
+          <div className="relative flex aspect-square items-center justify-center rounded-2xl bg-brand-50 text-brand-300 sm:aspect-[4/3]">
+            <Icon className="h-24 w-24" />
+            {discount > 0 && (
+              <span className="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-sm font-bold text-ink">
+                −{discount}%
+              </span>
+            )}
+          </div>
+
+          {/* Details */}
+          <div>
+            <h1 className="text-2xl font-bold text-ink sm:text-3xl">{listing.title}</h1>
+
+            <div className="mt-4 flex items-baseline gap-3">
+              {listing.department === "service" && <span className="text-sm text-slate-500">Starting at</span>}
+              <span className="text-3xl font-bold text-brand-700">{formatMoney(price)}</span>
+              {original && <span className="text-lg text-slate-400 line-through">{formatMoney(original)}</span>}
+            </div>
+
+            <dl className="mt-6 space-y-2 text-sm">
+              {listing.department === "physical" && (
+                <>
+                  <div className="flex gap-2">
+                    <dt className="w-28 text-slate-500">Availability</dt>
+                    <dd className={inStock ? "font-medium text-brand-700" : "font-medium text-red-700"}>
+                      {inStock ? `In stock (${listing.stock_quantity})` : "Out of stock"}
+                    </dd>
+                  </div>
+                  {listing.condition && (
+                    <div className="flex gap-2">
+                      <dt className="w-28 text-slate-500">Condition</dt>
+                      <dd className="font-medium text-ink">{CONDITION_LABEL[listing.condition]}</dd>
+                    </div>
+                  )}
+                </>
+              )}
+              {listing.department === "service" && (
+                <div className="flex gap-2">
+                  <dt className="w-28 text-slate-500">Delivery time</dt>
+                  <dd className="font-medium text-ink">
+                    {listing.delivery_days} {listing.delivery_days === 1 ? "day" : "days"}
+                  </dd>
+                </div>
+              )}
+              {listing.delivery_note && (
+                <div className="flex gap-2">
+                  <dt className="w-28 text-slate-500">Delivery</dt>
+                  <dd className="font-medium text-ink">{listing.delivery_note}</dd>
+                </div>
+              )}
+            </dl>
+
+            {/* Actions (cart and messaging arrive in Phases 5 and 7) */}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled
+                title="Cart arrives in Phase 5"
+                className="flex-1 cursor-not-allowed rounded-full bg-brand-200 px-6 py-3 font-semibold text-brand-800"
+              >
+                {listing.department === "service" ? "Request this service" : "Add to cart"}
+              </button>
+              <button
+                type="button"
+                disabled
+                title="Messaging arrives in Phase 7"
+                className="cursor-not-allowed rounded-full border border-brand-200 px-6 py-3 font-semibold text-brand-500"
+              >
+                Message seller
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-slate-500">Buying is enabled in a later phase of the prototype.</p>
+
+            {/* Seller box */}
+            <a
+              href={`/store/${store.slug}`}
+              className="mt-8 flex items-center gap-4 rounded-2xl border border-brand-100 bg-white p-4 hover:border-gold-300"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-400 font-bold text-ink">
+                {store.initials}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 font-semibold text-ink">
+                  {store.name}
+                  {store.verified && <VerifiedBadge />}
+                </span>
+                <span className="block text-sm text-slate-600">{store.city ?? "Ethiopia"} · Visit store</span>
+              </span>
+              <span aria-hidden="true" className="text-brand-700">→</span>
+            </a>
+            {isOwner && listing.status === "active" && (
+              <a href={`/seller/listings/${listing.id}`} className="mt-4 inline-block text-sm font-semibold text-brand-700">
+                Edit this listing
+              </a>
+            )}
+          </div>
+        </div>
+
+        {listing.description && (
+          <section className="mt-12 max-w-3xl">
+            <h2 className="text-xl font-bold text-ink">Description</h2>
+            <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{listing.description}</p>
+          </section>
+        )}
+
+        {more.length > 0 && (
+          <section className="mt-16">
+            <h2 className="text-xl font-bold text-ink">More from {store.name}</h2>
+            <div className="mt-6">
+              <ListingGrid cards={more} />
+            </div>
+          </section>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function ErrorBoundary() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <p className="text-5xl" aria-hidden="true">🧭</p>
+      <h1 className="mt-4 text-2xl font-bold text-ink">Listing not found</h1>
+      <p className="mt-2 text-slate-600">It may have been sold out, paused or removed.</p>
+      <a href="/" className="mt-6 font-semibold text-brand-700">← Back to Merkeb</a>
+    </div>
+  );
+}

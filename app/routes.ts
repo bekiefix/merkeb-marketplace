@@ -18,7 +18,10 @@ export default [
   route("seller/listings/:id", "routes/seller.listings.edit.tsx"),
 
   // Public catalog
+  route("d/:department", "routes/department.tsx"),
+  route("c/:slug", "routes/category.tsx"),
   route("store/:slug", "routes/store.tsx"),
+  route("store/:slug/:listing", "routes/listing.tsx"),
 
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),

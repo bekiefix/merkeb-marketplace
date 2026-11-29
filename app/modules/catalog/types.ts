@@ -21,8 +21,11 @@ export type StoreSummary = {
   initials: string;
 };
 
+export type CategoryLink = { slug: string; name: string };
+
 export type ProductSummary = {
   slug: string;
+  href?: string; // link to the listing page
   title: string;
   department: "physical" | "digital";
   category: string;
@@ -37,6 +40,7 @@ export type ProductSummary = {
 
 export type ServiceSummary = {
   slug: string;
+  href?: string; // link to the listing page
   title: string;
   category: string;
   startingPrice: Money;

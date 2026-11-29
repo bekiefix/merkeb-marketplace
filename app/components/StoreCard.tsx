@@ -23,7 +23,7 @@ export function StoreCard({ store }: { store: StoreSummary }) {
         </span>
 
         <h3 className="mt-3 flex items-center gap-1 font-semibold text-ink">
-          <a href="#" className="after:absolute after:inset-0 group-hover:text-brand-700">
+          <a href={`/store/${store.slug}`} className="after:absolute after:inset-0 group-hover:text-brand-700">
             {store.name}
           </a>
           {store.verified && <VerifiedBadge />}
@@ -33,9 +33,11 @@ export function StoreCard({ store }: { store: StoreSummary }) {
 
         <div className="mt-4 flex items-center justify-between text-xs">
           <Rating rating={store.rating} reviewCount={store.reviewCount} />
-          <span className="text-slate-600">
-            <span className="font-semibold text-ink">{followers}</span> followers
-          </span>
+          {store.followerCount > 0 && (
+            <span className="text-slate-600">
+              <span className="font-semibold text-ink">{followers}</span> followers
+            </span>
+          )}
         </div>
       </div>
     </article>

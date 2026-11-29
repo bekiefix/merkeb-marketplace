@@ -25,7 +25,7 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
 
       <p className="mt-4 text-xs font-medium text-gold-700">{service.category}</p>
       <h3 className="mt-1 line-clamp-2 font-semibold text-ink">
-        <a href="#" className="after:absolute after:inset-0 group-hover:text-brand-700">
+        <a href={service.href ?? "#"} className="after:absolute after:inset-0 group-hover:text-brand-700">
           {service.title}
         </a>
       </h3>

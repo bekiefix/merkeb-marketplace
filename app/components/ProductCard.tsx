@@ -35,7 +35,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         <p className="text-xs font-medium text-gold-700">{product.category}</p>
         <h3 className="mt-1 line-clamp-2 text-sm font-semibold text-ink">
           {/* The link covers the whole card (see "after:" classes) */}
-          <a href="#" className="after:absolute after:inset-0 group-hover:text-brand-700">
+          <a href={product.href ?? "#"} className="after:absolute after:inset-0 group-hover:text-brand-700">
             {product.title}
           </a>
         </h3>

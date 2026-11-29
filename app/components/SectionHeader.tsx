@@ -3,9 +3,10 @@ type SectionHeaderProps = {
   eyebrow: string;
   title: string;
   linkLabel?: string;
+  linkHref?: string;
 };
 
-export function SectionHeader({ eyebrow, title, linkLabel }: SectionHeaderProps) {
+export function SectionHeader({ eyebrow, title, linkLabel, linkHref = "#" }: SectionHeaderProps) {
   return (
     <div className="flex items-end justify-between gap-4">
       <div>
@@ -13,7 +14,7 @@ export function SectionHeader({ eyebrow, title, linkLabel }: SectionHeaderProps)
         <h2 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">{title}</h2>
       </div>
       {linkLabel && (
-        <a href="#" className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-600">
+        <a href={linkHref} className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-600">
           {linkLabel} <span aria-hidden="true">→</span>
         </a>
       )}
