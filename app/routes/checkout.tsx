@@ -1,0 +1,126 @@
+import { data, Form, redirect, useNavigation } from "react-router";
+import type { Route } from "./+types/checkout";
+import { SiteHeader } from "../components/SiteHeader";
+import { FormField } from "../components/FormField";
+import { getHeaderUser, requireUser } from "../modules/auth/session.server";
+import { getCart } from "../modules/shop/cart.server";
+import { placeOrder, readCheckoutForm, type CheckoutErrors } from "../modules/shop/orders.server";
+import { mockPaymentProvider } from "../modules/payments/provider.server";
+import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
+import { formatMoney } from "../lib/money";
+
+export function meta({}: Route.MetaArgs) {
+  return [{ title: "Checkout — Merkeb" }, { name: "robots", content: "noindex" }];
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const { headerUser, supabase, headers, user } = await getHeaderUser(request);
+  if (!user) throw redirect("/login?redirectTo=/checkout", { headers });
+  const [cart, { data: profile }] = await Promise.all([
+    getCart(supabase, user.id),
+    supabase.from("profiles").select("display_name, phone").eq("id", user.id).maybeSingle(),
+  ]);
+  if (cart.groups.length === 0 || cart.hasProblems) throw redirect("/cart", { headers });
+  const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
+  return data(
+    { headerUser, cart, needsShipping, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
+    { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
+  );
+}
+
+export async function action({ request }: Route.ActionArgs) {
+  const { user, supabase, headers } = await requireUser(request);
+  const cart = await getCart(supabase, user.id);
+  const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
+  const { values, errors } = readCheckoutForm(await request.formData(), needsShipping);
+  if (Object.keys(errors).length) return data({ errors }, { status: 400, headers });
+
+  const result = await placeOrder(supabase, values);
+  if (!result.ok) return data({ errors: { form: result.message } as CheckoutErrors }, { status: 400, headers });
+
+  // Hand over to the payment provider (prototype: the simulated payment page)
+  throw redirect(mockPaymentProvider.checkoutUrl(result.payment_id), { headers });
+}
+
+export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
+  const { headerUser, cart, needsShipping, defaults } = loaderData;
+  const errors: CheckoutErrors = actionData?.errors ?? {};
+  const busy = useNavigation().state === "submitting";
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader user={headerUser} />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+        <a href="/cart" className="text-sm font-semibold text-brand-700">← Back to cart</a>
+        <h1 className="mt-3 text-3xl font-bold text-ink">Checkout</h1>
+
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
+          <Form method="post" className="space-y-5 rounded-2xl border border-brand-100 bg-white p-6" noValidate>
+            {errors.form && (
+              <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                {errors.form} {errors.form.includes("cart") && <a href="/cart" className="font-semibold underline">Go to cart</a>}
+              </p>
+            )}
+            <h2 className="text-lg font-bold text-ink">Contact {needsShipping ? "and delivery" : ""}</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Full name" name="name" autoComplete="name" defaultValue={defaults.name} error={errors.name} />
+              <FormField label="Phone" name="phone" type="tel" autoComplete="tel" defaultValue={defaults.phone} error={errors.phone} hint="Sellers call this number about delivery." />
+            </div>
+            {needsShipping && (
+              <>
+                <div>
+                  <label htmlFor="city" className="block text-sm font-medium text-ink">Delivery city</label>
+                  <input
+                    id="city"
+                    name="city"
+                    list="cities"
+                    autoComplete="address-level2"
+                    className={`mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 ${errors.city ? "border-red-400" : "border-brand-200"}`}
+                  />
+                  <datalist id="cities">{ETHIOPIAN_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+                  {errors.city && <p className="mt-1 text-xs text-red-700">{errors.city}</p>}
+                </div>
+                <FormField label="Address or landmark" name="address" autoComplete="street-address" error={errors.address} hint="e.g. Bole, behind Edna Mall, blue gate" />
+              </>
+            )}
+            <div>
+              <label htmlFor="note" className="block text-sm font-medium text-ink">Note to sellers (optional)</label>
+              <textarea id="note" name="note" rows={2} maxLength={300} className="mt-1 w-full rounded-xl border border-brand-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" />
+            </div>
+
+            <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
+              🧪 <strong>Prototype:</strong> the next page is a <strong>simulated payment</strong>. No real money is charged.
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-full bg-brand-700 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
+            >
+              {busy ? "Placing order…" : `Place order · ${formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}`}
+            </button>
+          </Form>
+
+          <aside className="h-fit space-y-4">
+            {cart.groups.map((g) => (
+              <div key={g.store.id} className="rounded-2xl border border-brand-100 bg-white p-4">
+                <p className="font-semibold text-ink">🏪 {g.store.name}</p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {g.lines.map((l) => (
+                    <li key={l.id} className="flex justify-between gap-3">
+                      <span className="truncate text-slate-600">{l.quantity} × {l.title}</span>
+                      <span className="shrink-0">{formatMoney({ amountMinor: l.lineTotalMinor, currency: l.currency })}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <div className="flex justify-between rounded-2xl bg-brand-700 p-4 text-lg font-bold text-white">
+              <span>Total</span>
+              <span>{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}

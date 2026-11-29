@@ -28,6 +28,9 @@ export default [
   // Shopping
   route("cart", "routes/cart.tsx"),
   route("wishlist", "routes/wishlist.tsx"),
+  route("checkout", "routes/checkout.tsx"),
+  route("pay/mock/:paymentId", "routes/pay.mock.tsx"),
+  route("orders/:id", "routes/order.tsx"),
 
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),

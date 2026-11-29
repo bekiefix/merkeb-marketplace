@@ -1,0 +1,96 @@
+// Orders and checkout (server-only). All writes go through database functions.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizePhone } from "../auth/profile";
+
+export type CheckoutErrors = Partial<Record<"name" | "phone" | "city" | "address" | "note" | "form", string>>;
+
+export function readCheckoutForm(form: FormData, needsShipping: boolean) {
+  const name = String(form.get("name") ?? "").trim();
+  const phone = normalizePhone(String(form.get("phone") ?? ""));
+  const city = String(form.get("city") ?? "").trim();
+  const address = String(form.get("address") ?? "").trim();
+  const note = String(form.get("note") ?? "").trim();
+
+  const errors: CheckoutErrors = {};
+  if (name.length < 2 || name.length > 80) errors.name = "Enter the name of the person receiving the order.";
+  if (!phone) errors.phone = "Enter a valid phone number, e.g. 0911234567.";
+  if (needsShipping && !city) errors.city = "Enter the delivery city.";
+  if (needsShipping && address.length < 3) errors.address = "Enter a delivery address or landmark.";
+  if (city.length > 80) errors.city = "City name is too long.";
+  if (address.length > 200) errors.address = "Keep the address under 200 characters.";
+  if (note.length > 300) errors.note = "Keep the note under 300 characters.";
+  return { values: { name, phone: phone ?? "", city, address, note }, errors };
+}
+
+/** Turns database error codes into friendly messages. */
+export function checkoutErrorMessage(message: string): string {
+  const [code, detail] = message.split(":");
+  switch (code) {
+    case "CART_EMPTY":
+      return "Your cart is empty.";
+    case "OUT_OF_STOCK":
+      return `Sorry, “${detail}” doesn't have enough stock left. Please update your cart.`;
+    case "ITEM_UNAVAILABLE":
+      return `“${detail}” is no longer available. Please remove it from your cart.`;
+    case "OWN_LISTING":
+      return `You can't buy your own listing (“${detail}”).`;
+    case "ADDRESS_REQUIRED":
+      return "Enter a delivery city and address for physical items.";
+    case "INVALID_PHONE":
+      return "Enter a valid phone number.";
+    default:
+      return "We couldn't place your order. Please try again.";
+  }
+}
+
+export async function placeOrder(supabase: SupabaseClient, v: ReturnType<typeof readCheckoutForm>["values"]) {
+  const { data, error } = await supabase.rpc("place_order", {
+    contact_name: v.name,
+    contact_phone: v.phone,
+    ship_city: v.city || null,
+    ship_address: v.address || null,
+    buyer_note: v.note || null,
+  });
+  if (error) return { ok: false as const, message: checkoutErrorMessage(error.message) };
+  const row = (data as { order_id: string; payment_id: string; order_number: string }[])[0];
+  return { ok: true as const, ...row };
+}
+
+export type OrderItem = { title: string; quantity: number; unit_price_minor: number; line_total_minor: number; department: string };
+export type SellerOrder = {
+  id: string;
+  status: string;
+  subtotal_minor: number;
+  stores: { name: string; slug: string } | null;
+  order_items: OrderItem[];
+};
+export type BuyerOrder = {
+  id: string;
+  order_number: string;
+  status: "pending_payment" | "paid" | "cancelled";
+  currency: "ETB";
+  total_minor: number;
+  contact_name: string;
+  contact_phone: string;
+  ship_city: string | null;
+  ship_address: string | null;
+  buyer_note: string | null;
+  expires_at: string;
+  paid_at: string | null;
+  created_at: string;
+  seller_orders: SellerOrder[];
+  payments: { id: string; status: string; provider: string; created_at: string }[];
+};
+
+/** One order with its seller parts and payments. Row-level security: buyer only. */
+export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
+  const { data } = await supabase
+    .from("orders")
+    .select(
+      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, stores(name, slug), order_items(title, quantity, unit_price_minor, line_total_minor, department)), payments(id, status, provider, created_at)",
+    )
+    .eq("id", orderId)
+    .order("created_at", { referencedTable: "payments", ascending: false })
+    .maybeSingle();
+  return (data as unknown as BuyerOrder | null) ?? null;
+}

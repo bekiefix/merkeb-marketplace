@@ -181,14 +181,15 @@ export default function CartPage({ loaderData, actionData }: Route.ComponentProp
                   Your items come from {cart.groups.length} sellers, so you'll get {cart.groups.length} separate orders, each tracked on its own.
                 </p>
               )}
-              <button
-                type="button"
-                disabled
-                title="Checkout arrives in the next step"
-                className="mt-5 w-full cursor-not-allowed rounded-full bg-brand-200 py-3 font-semibold text-brand-800"
-              >
-                Checkout (next step)
-              </button>
+              {cart.hasProblems || cart.groups.length === 0 ? (
+                <button type="button" disabled className="mt-5 w-full cursor-not-allowed rounded-full bg-brand-200 py-3 font-semibold text-brand-800">
+                  Checkout
+                </button>
+              ) : (
+                <a href="/checkout" className="mt-5 block w-full rounded-full bg-brand-700 py-3 text-center font-semibold text-white hover:bg-brand-600">
+                  Checkout
+                </a>
+              )}
               {cart.hasProblems && <p className="mt-2 text-xs text-red-700">Fix the items marked in red before checking out.</p>}
             </aside>
           </div>
