@@ -26,3 +26,18 @@ export async function requireUser(request: Request) {
   }
   return session as typeof session & { user: SessionUser };
 }
+
+/** Session + the name to show in the header ("Hi, …"). */
+export async function getHeaderUser(request: Request) {
+  const session = await getSessionUser(request);
+  let headerUser: { displayName: string } | null = null;
+  if (session.user) {
+    const { data: profile } = await session.supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    headerUser = { displayName: profile?.display_name ?? session.user.email ?? "Account" };
+  }
+  return { ...session, headerUser };
+}

@@ -110,7 +110,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
             <section className="mt-8 rounded-2xl border border-brand-100 bg-white p-6">
               <h2 className="text-lg font-bold text-ink">Mode</h2>
               <p className="mt-1 text-sm text-slate-600">
-                One account does both. Switch to seller mode to manage your store (store setup arrives in Phase 4).
+                One account does both. Switch to seller mode to open and manage your store.
               </p>
               <Form method="post" className="mt-4 inline-flex rounded-full bg-cream p-1">
                 <input type="hidden" name="intent" value="switch-mode" />
@@ -134,9 +134,13 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
                 })}
               </Form>
               {isSeller && (
-                <p className="mt-4 rounded-xl bg-gold-50 p-3 text-sm text-gold-900">
-                  Seller mode is on. Your seller dashboard will appear here once stores are built.
-                </p>
+                <a
+                  href="/seller"
+                  className="mt-4 flex items-center justify-between rounded-xl bg-gold-50 p-4 text-sm font-semibold text-gold-900 hover:bg-gold-100"
+                >
+                  <span>🏪 Go to your seller dashboard</span>
+                  <span aria-hidden="true">→</span>
+                </a>
               )}
             </section>
 

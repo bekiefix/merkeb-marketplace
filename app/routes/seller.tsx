@@ -1,0 +1,136 @@
+import { data, useSearchParams } from "react-router";
+import type { Route } from "./+types/seller";
+import { SiteHeader } from "../components/SiteHeader";
+import { VerifiedBadge } from "../components/VerifiedBadge";
+import { requireUser } from "../modules/auth/session.server";
+import { getMyStore } from "../modules/catalog/stores.server";
+import { storeInitials } from "../modules/catalog/store-utils";
+
+export function meta({}: Route.MetaArgs) {
+  return [{ title: "Seller dashboard — Merkeb" }, { name: "robots", content: "noindex" }];
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+  const { user, supabase, headers } = await requireUser(request);
+  const [{ data: profile }, store] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    getMyStore(supabase, user.id),
+  ]);
+
+  let listingCounts = { active: 0, draft: 0, paused: 0 };
+  if (store) {
+    const { data: rows } = await supabase.from("listings").select("status").eq("store_id", store.id);
+    for (const row of rows ?? []) {
+      if (row.status in listingCounts) listingCounts[row.status as keyof typeof listingCounts]++;
+    }
+  }
+
+  return data(
+    { displayName: profile?.display_name ?? user.email ?? "Seller", store, listingCounts },
+    { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
+  );
+}
+
+const VERIFICATION_LABEL = {
+  unverified: "Not verified yet",
+  pending: "Verification pending",
+  verified: "Verified seller",
+  rejected: "Verification not approved",
+} as const;
+
+export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
+  const { displayName, store, listingCounts } = loaderData;
+  const [params] = useSearchParams();
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader user={{ displayName }} />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-12">
+        <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">Seller dashboard</p>
+
+        {!store ? (
+          <section className="mt-4 rounded-2xl border border-brand-100 bg-white p-8 text-center">
+            <p className="text-5xl" aria-hidden="true">🏪</p>
+            <h1 className="mt-4 text-3xl font-bold text-ink">Open your free store</h1>
+            <p className="mx-auto mt-2 max-w-md text-slate-600">
+              Sell physical products, digital products or services to buyers across Ethiopia. Listing is free.
+            </p>
+            <a
+              href="/seller/store"
+              className="mt-6 inline-block rounded-full bg-gold-400 px-8 py-3 font-semibold text-ink hover:bg-gold-300"
+            >
+              Open my store
+            </a>
+          </section>
+        ) : (
+          <>
+            {params.get("created") === "1" && (
+              <p role="status" className="mt-4 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
+                🎉 Your store is open! Share your store link with customers.
+              </p>
+            )}
+            {store.status === "suspended" && (
+              <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                Your store is suspended and hidden from buyers. Contact support for help.
+              </p>
+            )}
+
+            <section className="mt-4 overflow-hidden rounded-2xl border border-brand-100 bg-white">
+              <div className="h-20 bg-brand-700" />
+              <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
+                <div className="flex items-end gap-4">
+                  <span className="-mt-8 flex h-16 w-16 items-center justify-center rounded-2xl border-4 border-white bg-gold-400 text-lg font-bold text-ink">
+                    {storeInitials(store.name)}
+                  </span>
+                  <div>
+                    <h1 className="flex items-center gap-1 text-2xl font-bold text-ink">
+                      {store.name}
+                      {store.verification_status === "verified" && <VerifiedBadge />}
+                    </h1>
+                    <p className="text-sm text-slate-600">
+                      {store.city ?? "—"} · {VERIFICATION_LABEL[store.verification_status]}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <a
+                    href={`/store/${store.slug}`}
+                    className="rounded-full border border-brand-700 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+                  >
+                    View public page
+                  </a>
+                  <a
+                    href="/seller/store"
+                    className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600"
+                  >
+                    Edit store
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-6 grid gap-4 sm:grid-cols-3">
+              {(
+                [
+                  ["Active listings", listingCounts.active],
+                  ["Drafts", listingCounts.draft],
+                  ["Paused", listingCounts.paused],
+                ] as const
+              ).map(([label, count]) => (
+                <div key={label} className="rounded-2xl border border-brand-100 bg-white p-5">
+                  <p className="text-sm text-slate-600">{label}</p>
+                  <p className="mt-1 text-3xl font-bold text-brand-700">{count}</p>
+                </div>
+              ))}
+            </section>
+
+            <section className="mt-6 rounded-2xl border border-dashed border-brand-200 bg-white p-6 text-center">
+              <p className="font-semibold text-ink">Add your first listing</p>
+              <p className="mt-1 text-sm text-slate-600">Creating listings arrives in the next step.</p>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
