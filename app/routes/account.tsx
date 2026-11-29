@@ -87,6 +87,12 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
         </div>
         <p className="mt-1 text-sm text-slate-600">{email}</p>
 
+        <nav className="mt-6 flex flex-wrap gap-2" aria-label="Shortcuts">
+          <a href="/orders" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">📦 My orders</a>
+          <a href="/wishlist" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">♡ Wishlist</a>
+          <a href="/cart" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛒 Cart</a>
+        </nav>
+
         {actionData?.message && (
           <p
             role="status"

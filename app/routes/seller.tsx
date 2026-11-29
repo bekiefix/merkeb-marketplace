@@ -18,15 +18,20 @@ export async function loader({ request }: Route.LoaderArgs) {
   ]);
 
   let listingCounts = { active: 0, draft: 0, paused: 0 };
+  let ordersToFulfil = 0;
   if (store) {
-    const { data: rows } = await supabase.from("listings").select("status").eq("store_id", store.id);
+    const [{ data: rows }, { count }] = await Promise.all([
+      supabase.from("listings").select("status").eq("store_id", store.id),
+      supabase.from("seller_orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).in("status", ["paid", "processing"]),
+    ]);
     for (const row of rows ?? []) {
       if (row.status in listingCounts) listingCounts[row.status as keyof typeof listingCounts]++;
     }
+    ordersToFulfil = count ?? 0;
   }
 
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", store, listingCounts },
+    { displayName: profile?.display_name ?? user.email ?? "Seller", store, listingCounts, ordersToFulfil },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -39,7 +44,7 @@ const VERIFICATION_LABEL = {
 } as const;
 
 export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
-  const { displayName, store, listingCounts } = loaderData;
+  const { displayName, store, listingCounts, ordersToFulfil } = loaderData;
   const [params] = useSearchParams();
 
   return (
@@ -108,6 +113,18 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
                 </div>
               </div>
             </section>
+
+            <a
+              href="/seller/orders"
+              className={`mt-6 flex items-center justify-between rounded-2xl p-5 ${
+                ordersToFulfil > 0 ? "bg-gold-400 text-ink hover:bg-gold-300" : "border border-brand-100 bg-white text-ink hover:border-gold-300"
+              }`}
+            >
+              <span className="font-semibold">
+                📦 {ordersToFulfil > 0 ? `${ordersToFulfil} order${ordersToFulfil === 1 ? "" : "s"} to fulfil` : "Orders"}
+              </span>
+              <span aria-hidden="true">→</span>
+            </a>
 
             <section className="mt-6 grid gap-4 sm:grid-cols-3">
               {(

@@ -85,7 +85,8 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
         {banner && !actionData && <p role="status" className={`mb-6 rounded-xl p-4 text-sm font-medium ${banner.style}`}>{banner.text}</p>}
         {actionData?.message && <p role="status" className="mb-6 rounded-xl bg-slate-100 p-4 text-sm">{actionData.message}</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <a href="/orders" className="text-sm font-semibold text-brand-700">← My orders</a>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm text-slate-500">Order</p>
             <h1 className="text-2xl font-bold text-ink">{order.order_number}</h1>

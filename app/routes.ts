@@ -17,6 +17,8 @@ export default [
   route("seller/listings/new", "routes/seller.listings.new.tsx"),
   route("seller/listings/:id", "routes/seller.listings.edit.tsx"),
   route("seller/listings/:id/photos", "routes/seller.listings.photos.tsx"),
+  route("seller/orders", "routes/seller.orders.tsx"),
+  route("seller/orders/:id", "routes/seller.order.tsx"),
 
   // Public catalog
   route("search", "routes/search.tsx"),
@@ -30,6 +32,7 @@ export default [
   route("wishlist", "routes/wishlist.tsx"),
   route("checkout", "routes/checkout.tsx"),
   route("pay/mock/:paymentId", "routes/pay.mock.tsx"),
+  route("orders", "routes/orders.tsx"),
   route("orders/:id", "routes/order.tsx"),
 
   // Staff (protected by role checks)
