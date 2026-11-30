@@ -175,12 +175,15 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
         <section className="mt-6 rounded-2xl border border-brand-100 bg-white p-5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-ink">Buyer and delivery</h2>
+            <span className="flex flex-wrap gap-2">
             {paid && (
               <Form method="post" action="/messages/start">
                 <input type="hidden" name="sellerOrderId" value={order.id} />
                 <button className="rounded-full border border-brand-700 px-4 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">💬 Message buyer</button>
               </Form>
             )}
+            <a href={`/help/contact?order=${order.id}&topic=selling`} className="rounded-full border border-slate-300 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">🆘 Get help</a>
+            </span>
           </div>
           {paid ? (
             <dl className="mt-3 grid gap-3 sm:grid-cols-2">

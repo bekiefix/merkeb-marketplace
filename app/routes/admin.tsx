@@ -29,6 +29,9 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
           <br />
           The full admin dashboard — users, sellers, listings, disputes — is built in Phase 9.
         </p>
+        <a href="/admin/support" className="mt-6 inline-block rounded-full bg-brand-700 px-6 py-2.5 font-semibold text-white hover:bg-brand-600">
+          🛟 Open the support queue
+        </a>
       </main>
     </div>
   );

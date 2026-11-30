@@ -5,6 +5,7 @@ import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getThread, messageErrorText, uploadMessagePhoto } from "../modules/messaging/messages.server";
 import { MAX_ORIGINAL_BYTES, resizeImage } from "../lib/image-resize";
+import { formatDateTime } from "../lib/format";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Merkeb` }, { name: "robots", content: "noindex" }];
@@ -94,9 +95,7 @@ function closeMenu(e: FormEvent<HTMLFormElement>) {
   e.currentTarget.closest("details")?.removeAttribute("open");
 }
 
-function time(iso: string) {
-  return new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-}
+const time = formatDateTime;
 
 export default function Thread({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, thread, about } = loaderData;

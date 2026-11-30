@@ -25,8 +25,9 @@ export function SiteFooter() {
         <div>
           <p className="font-semibold text-gold-300">Help and policies</p>
           <ul className="mt-3 space-y-2">
-            <li><a href="#" className="hover:text-white">Help center</a></li>
-            <li><a href="#" className="hover:text-white">Trust and safety</a></li>
+            <li><a href="/help" className="hover:text-white">Help center</a></li>
+            <li><a href="/help#safety" className="hover:text-white">Trust and safety</a></li>
+            <li><a href="/help/contact" className="hover:text-white">Contact support</a></li>
             <li><a href="#" className="hover:text-white">Terms of service</a></li>
             <li><a href="#" className="hover:text-white">Privacy policy</a></li>
           </ul>

@@ -91,6 +91,10 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           <a href="/orders" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">📦 My orders</a>
           <a href="/wishlist" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">♡ Wishlist</a>
           <a href="/cart" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛒 Cart</a>
+          <a href="/help/tickets" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛟 Support tickets</a>
+          {(roles.includes("support") || roles.includes("admin")) && (
+            <a href="/admin/support" className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-ink hover:bg-gold-300">🧑‍💼 Support queue (staff)</a>
+          )}
         </nav>
 
         {actionData?.message && (

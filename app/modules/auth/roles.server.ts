@@ -24,3 +24,13 @@ export async function requireRole(request: Request, role: StaffRole) {
   return { ...session, roles };
 }
 
+
+/** Signed-in AND has at least one of these roles (e.g. support or admin). */
+export async function requireAnyRole(request: Request, allowed: StaffRole[]) {
+  const session = await requireUser(request);
+  const roles = await getStaffRoles(session.supabase, session.user.id);
+  if (!roles.some((r) => allowed.includes(r))) {
+    throw new Response("Not found", { status: 404, headers: session.headers });
+  }
+  return { ...session, roles };
+}

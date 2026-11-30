@@ -151,6 +151,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                       <button className="text-xs font-semibold text-brand-700 hover:underline">💬 Message seller</button>
                     </Form>
                   )}
+                  <a href={`/help/contact?order=${so.id}`} className="text-xs font-semibold text-slate-600 hover:underline">🆘 Get help</a>
                   <span className="text-xs font-semibold text-brand-800">{SELLER_STATUS[so.status] ?? so.status}</span>
                 </span>
               </header>

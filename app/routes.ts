@@ -44,8 +44,16 @@ export default [
   route("messages/:id", "routes/messages.thread.tsx"),
   route("notifications", "routes/notifications.tsx"),
 
+  // Help Center and support
+  route("help", "routes/help.tsx"),
+  route("help/contact", "routes/help.contact.tsx"),
+  route("help/tickets", "routes/help.tickets.tsx"),
+  route("help/tickets/:id", "routes/help.ticket.tsx"),
+
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),
+  route("admin/support", "routes/admin.support.tsx"),
+  route("admin/support/:id", "routes/admin.support.ticket.tsx"),
 
   // Development-only tools
   route("dev/supabase-check", "routes/dev.supabase-check.tsx"),
