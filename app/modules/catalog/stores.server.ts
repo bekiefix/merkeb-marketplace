@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const STORE_COLUMNS =
-  "id, slug, name, tagline, description, city, status, verification_status, created_at";
+  "id, slug, name, tagline, description, city, status, verification_status, review_count, rating_sum, created_at";
 
 export type StoreRow = {
   id: string;
@@ -13,6 +13,8 @@ export type StoreRow = {
   city: string | null;
   status: "active" | "suspended";
   verification_status: "unverified" | "pending" | "verified" | "rejected";
+  review_count: number;
+  rating_sum: number;
   created_at: string;
 };
 

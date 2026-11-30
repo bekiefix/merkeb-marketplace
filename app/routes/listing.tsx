@@ -12,7 +12,8 @@ import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getStoreBySlug } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
-import { findListings } from "../modules/catalog/listings.server";
+import { averageRating, findListings, getReviews } from "../modules/catalog/listings.server";
+import { ReviewList, Stars } from "../components/ReviewList";
 import { DEPARTMENT_PAGES, type Department } from "../modules/catalog/browse";
 import { discountPercent, formatMoney, type CurrencyCode } from "../lib/money";
 
@@ -26,6 +27,8 @@ type DetailRow = {
   compare_at_price_minor: number | null;
   currency: CurrencyCode;
   status: "draft" | "active" | "paused" | "removed";
+  review_count: number;
+  rating_sum: number;
   stock_quantity: number | null;
   condition: "new" | "used" | "refurbished" | null;
   delivery_days: number | null;
@@ -56,7 +59,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { data: row } = await supabase
     .from("listings")
     .select(
-      "id, slug, title, department, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, categories(name, slug)",
+      "id, slug, title, department, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, review_count, rating_sum, categories(name, slug)",
     )
     .eq("store_id", store.id)
     .eq("slug", params.listing)
@@ -75,13 +78,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }
   }
 
-  const [more, images, saved, cartRow] = await Promise.all([
+  const [more, images, saved, cartRow, reviews] = await Promise.all([
     findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 }),
     getListingImages(supabase, listing.id),
     user && !isOwner ? isSaved(supabase, user.id, listing.id) : Promise.resolve(false),
     user && !isOwner
       ? supabase.from("cart_items").select("quantity").eq("user_id", user.id).eq("listing_id", listing.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    getReviews(supabase, { listingId: listing.id }),
   ]);
   const url = new URL(request.url);
 
@@ -94,6 +98,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       inCart: (cartRow.data?.quantity as number | undefined) ?? 0,
       loginHref: `/login?redirectTo=${encodeURIComponent(url.pathname)}`,
       listing,
+      reviews,
+      average: averageRating(listing.rating_sum, listing.review_count),
       images,
       more,
       store: {
@@ -118,7 +124,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, images, more, store } = loaderData;
+  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -173,6 +179,13 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
           {/* Details */}
           <div>
             <h1 className="text-2xl font-bold text-ink sm:text-3xl">{listing.title}</h1>
+            {listing.review_count > 0 ? (
+              <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-brand-700">
+                <Stars rating={average} /> <strong className="text-ink">{average.toFixed(1)}</strong> · {listing.review_count} review{listing.review_count === 1 ? "" : "s"}
+              </a>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">No reviews yet</p>
+            )}
 
             <div className="mt-4 flex items-baseline gap-3">
               {listing.department === "service" && <span className="text-sm text-slate-500">Starting at</span>}
@@ -262,6 +275,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{listing.description}</p>
           </section>
         )}
+
+        <section id="reviews" className="mt-12 max-w-3xl scroll-mt-24">
+          <h2 className="text-xl font-bold text-ink">
+            Reviews {listing.review_count > 0 && <span className="text-base font-normal text-slate-500">· {average.toFixed(1)} out of 5 ({listing.review_count})</span>}
+          </h2>
+          <div className="mt-4">
+            <ReviewList reviews={reviews} storeName={store.name} />
+          </div>
+        </section>
 
         {more.length > 0 && (
           <section className="mt-16">

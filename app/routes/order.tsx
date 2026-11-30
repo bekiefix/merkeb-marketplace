@@ -3,8 +3,11 @@ import type { Route } from "./+types/order";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
-import { confirmReceived, getBuyerOrder } from "../modules/shop/orders.server";
+import { confirmReceived, getBuyerOrder, getMyReviews, reviewErrorMessage } from "../modules/shop/orders.server";
+import { StarInput } from "../components/StarInput";
+import { Stars } from "../components/ReviewList";
 import { OrderTimeline } from "../components/OrderTimeline";
+import { formatBytes, getListingFiles } from "../modules/catalog/files.server";
 import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { formatMoney } from "../lib/money";
 
@@ -21,10 +24,21 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const order = await getBuyerOrder(supabase, params.id);
   if (!order) throw new Response("Not found", { status: 404, headers });
   const latest = order.payments[0] ?? null;
+
+  // Download files for digital items in PAID seller orders (the database double-checks the purchase)
+  const PAID = ["paid", "processing", "shipped", "delivered", "completed"];
+  const digitalIds = order.seller_orders
+    .filter((so) => PAID.includes(so.status))
+    .flatMap((so) => so.order_items.filter((i) => i.department === "digital" && i.listing_id).map((i) => i.listing_id as string));
+  const files = (await getListingFiles(supabase, digitalIds)).map((f) => ({ ...f, size: formatBytes(f.size_bytes) }));
+  const completedItemIds = order.seller_orders.filter((so) => so.status === "completed").flatMap((so) => so.order_items.map((i) => i.id));
+  const myReviews = await getMyReviews(supabase, completedItemIds);
   return data(
     {
       headerUser,
       order,
+      files,
+      myReviews,
       payUrl: latest && latest.status === "initiated" ? mockPaymentProvider.checkoutUrl(latest.id) : null,
       canRetry: order.status === "pending_payment" && (!latest || latest.status !== "initiated"),
     },
@@ -36,6 +50,14 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
   const intent = form.get("intent");
+  if (intent === "review") {
+    const itemId = String(form.get("itemId") ?? "");
+    const stars = Number(form.get("stars"));
+    const comment = String(form.get("comment") ?? "").slice(0, 1000);
+    if (!UUID.test(itemId)) return data({ message: "Unknown item." }, { status: 400, headers });
+    const { error } = await supabase.rpc("submit_review", { target_item: itemId, stars, review_text: comment || null });
+    return data({ message: error ? reviewErrorMessage(error.message) : "⭐ Thank you! Your review is published." }, { headers });
+  }
   if (intent === "confirm") {
     const sellerOrderId = String(form.get("sellerOrderId") ?? "");
     const ok = UUID.test(sellerOrderId) && (await confirmReceived(supabase, sellerOrderId));
@@ -78,7 +100,7 @@ const BANNERS: Record<string, { text: string; style: string }> = {
 };
 
 export default function OrderPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, order, payUrl, canRetry } = loaderData;
+  const { headerUser, order, files, myReviews, payUrl, canRetry } = loaderData;
   const [params] = useSearchParams();
   const banner = BANNERS[params.get("payment") ?? ""];
   const status = ORDER_STATUS[order.status];
@@ -124,12 +146,59 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 <span className="text-xs font-semibold text-brand-800">{SELLER_STATUS[so.status] ?? so.status}</span>
               </header>
               <ul className="divide-y divide-brand-50 px-5">
-                {so.order_items.map((it, i) => (
-                  <li key={i} className="flex justify-between gap-4 py-3 text-sm">
-                    <span>{it.quantity} × {it.title}</span>
-                    <span className="shrink-0 font-medium">{money(it.line_total_minor)}</span>
-                  </li>
-                ))}
+                {so.order_items.map((it, i) => {
+                  const itemFiles = files.filter((f) => f.listing_id === it.listing_id);
+                  return (
+                    <li key={i} className="py-3 text-sm">
+                      <div className="flex justify-between gap-4">
+                        <span>{it.quantity} × {it.title}</span>
+                        <span className="shrink-0 font-medium">{money(it.line_total_minor)}</span>
+                      </div>
+                      {itemFiles.length > 0 && (
+                        <ul className="mt-2 space-y-2">
+                          {itemFiles.map((f) => (
+                            <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-3 py-2">
+                              <span className="min-w-0 flex-1 truncate">📄 {f.file_name} <span className="text-xs text-slate-500">({f.size})</span></span>
+                              {/* reloadDocument: the browser follows the redirect to the file */}
+                              <Form method="post" action={`/download/${f.id}`} reloadDocument>
+                                <button className="rounded-full bg-brand-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-600">⬇ Download</button>
+                              </Form>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {so.status === "completed" && (() => {
+                        const mine = myReviews.find((r) => r.order_item_id === it.id);
+                        return (
+                          <details className="mt-2 rounded-xl border border-gold-200 bg-gold-50 px-3 py-2" open={!mine}>
+                            <summary className="cursor-pointer text-sm font-semibold text-gold-900">
+                              {mine ? <>Your review: <Stars rating={mine.rating} size="text-sm" /> · Edit</> : "⭐ Rate this item"}
+                            </summary>
+                            <Form method="post" className="mt-3 space-y-3">
+                              <input type="hidden" name="itemId" value={it.id} />
+                              <StarInput defaultValue={mine?.rating ?? 0} />
+                              <textarea
+                                name="comment"
+                                rows={2}
+                                maxLength={1000}
+                                defaultValue={mine?.comment ?? ""}
+                                placeholder="What did you like? Was it as described? (optional)"
+                                className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"
+                              />
+                              <button name="intent" value="review" className="rounded-full bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-600">
+                                {mine ? "Update review" : "Publish review"}
+                              </button>
+                              {mine?.seller_reply && <p className="text-xs text-slate-600">Seller replied: “{mine.seller_reply}”</p>}
+                            </Form>
+                          </details>
+                        );
+                      })()}
+                      {it.department === "digital" && itemFiles.length === 0 && order.status === "paid" && (
+                        <p className="mt-1 text-xs text-gold-800">The seller hasn't uploaded the file yet. You can message them in a later phase.</p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
               <p className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">Subtotal {money(so.subtotal_minor)}</p>
 

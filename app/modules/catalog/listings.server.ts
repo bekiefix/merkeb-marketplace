@@ -29,13 +29,15 @@ export type ListingCardRow = {
   currency: CurrencyCode;
   delivery_days: number | null;
   delivery_note: string | null;
+  review_count: number;
+  rating_sum: number;
   categories: { name: string; slug: string } | null;
   stores: StoreEmbed;
   listing_images: { thumb_path: string }[] | null;
 };
 
 export const CARD_COLUMNS =
-  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status), listing_images(thumb_path, position)";
+  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, review_count, rating_sum, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status), listing_images(thumb_path, position)";
 
 export type ListingCard =
   | { kind: "product"; product: ProductSummary }
@@ -45,8 +47,14 @@ export function listingHref(storeSlug: string, listingSlug: string) {
   return `/store/${storeSlug}/${listingSlug}`;
 }
 
+/** Average stars for display, e.g. 7 stars / 2 reviews → 3.5 */
+export function averageRating(sum: number, count: number) {
+  return count > 0 ? Math.round((sum * 10) / count) / 10 : 0;
+}
+
 /** Database row → card data for ProductCard / ServiceCard. */
 export function toCard(row: ListingCardRow): ListingCard {
+  const rating = averageRating(row.rating_sum, row.review_count);
   const store = row.stores;
   const verified = store.verification_status === "verified";
   const href = listingHref(store.slug, row.slug);
@@ -62,8 +70,8 @@ export function toCard(row: ListingCardRow): ListingCard {
         category,
         startingPrice: { amountMinor: row.price_minor, currency: row.currency },
         deliveryDays: row.delivery_days ?? 1,
-        rating: 0,
-        reviewCount: 0,
+        rating,
+        reviewCount: row.review_count,
         seller: { name: store.name, initials: storeInitials(store.name), verified, city: store.city ?? "" },
       },
     };
@@ -80,8 +88,8 @@ export function toCard(row: ListingCardRow): ListingCard {
       originalPrice: row.compare_at_price_minor
         ? { amountMinor: row.compare_at_price_minor, currency: row.currency }
         : undefined,
-      rating: 0,
-      reviewCount: 0,
+      rating,
+      reviewCount: row.review_count,
       store: { name: store.name, verified },
       deliveryNote: row.delivery_note ?? (row.department === "digital" ? "Instant download" : ""),
       imageUrl: row.listing_images?.[0] ? publicImageUrl(row.listing_images[0].thumb_path) : undefined,
@@ -177,7 +185,7 @@ export async function getDepartmentCategories(supabase: SupabaseClient, departme
 export async function getNewestStores(supabase: SupabaseClient, limit = 6): Promise<StoreSummary[]> {
   const { data } = await supabase
     .from("stores")
-    .select("slug, name, city, tagline, verification_status")
+    .select("slug, name, city, tagline, verification_status, review_count, rating_sum")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -186,10 +194,31 @@ export async function getNewestStores(supabase: SupabaseClient, limit = 6): Prom
     name: s.name as string,
     city: (s.city as string | null) ?? "",
     verified: s.verification_status === "verified",
-    rating: 0,
-    reviewCount: 0,
+    rating: averageRating(s.rating_sum as number, s.review_count as number),
+    reviewCount: s.review_count as number,
     followerCount: 0,
     tagline: (s.tagline as string | null) ?? "",
     initials: storeInitials(s.name as string),
   }));
+}
+
+export type PublicReview = {
+  id: string;
+  reviewer_name: string;
+  rating: number;
+  comment: string | null;
+  seller_reply: string | null;
+  seller_replied_at: string | null;
+  created_at: string;
+};
+// NOTE: never select "*" from reviews — buyer_id is private and the database refuses it.
+export const REVIEW_COLUMNS = "id, reviewer_name, rating, comment, seller_reply, seller_replied_at, created_at";
+
+/** Latest published reviews of a listing (or a whole store). */
+export async function getReviews(supabase: SupabaseClient, filter: { listingId?: string; storeId?: string }, limit = 20) {
+  let q = supabase.from("reviews").select(REVIEW_COLUMNS).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  if (filter.listingId) q = q.eq("listing_id", filter.listingId);
+  if (filter.storeId) q = q.eq("store_id", filter.storeId);
+  const { data } = await q;
+  return (data as PublicReview[] | null) ?? [];
 }

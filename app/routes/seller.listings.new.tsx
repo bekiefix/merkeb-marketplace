@@ -61,8 +61,11 @@ export async function action({ request }: Route.ActionArgs) {
       })
       .select("id")
       .single();
-    // Next step: add photos
-    if (!error && created) throw redirect(`/seller/listings/${created.id}/photos?new=1`, { headers });
+    // Next step: digital → upload the file; others → add photos
+    if (!error && created) {
+      const next = department === "digital" ? "files" : "photos";
+      throw redirect(`/seller/listings/${created.id}/${next}?new=1`, { headers });
+    }
     if (!error.message.includes("listings_store_id_slug_key")) {
       return data({ errors: { form: listingErrorMessage(error.message) } as ListingFormErrors }, { status: 400, headers });
     }

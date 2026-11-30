@@ -8,7 +8,8 @@ import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getStoreBySlug } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
-import { findListings, readSort } from "../modules/catalog/listings.server";
+import { averageRating, findListings, getReviews, readSort } from "../modules/catalog/listings.server";
+import { ReviewList, Stars } from "../components/ReviewList";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: "Store not found — Merkeb" }];
@@ -25,18 +26,22 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!store) throw new Response("Store not found", { status: 404, headers });
 
   const sort = readSort(new URL(request.url));
-  const [cards, owner] = await Promise.all([
+  const [cards, owner, reviews] = await Promise.all([
     findListings(supabase, { storeId: store.id, sort, limit: 60 }),
     user
       ? supabase.from("stores").select("id").eq("id", store.id).eq("owner_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
+    getReviews(supabase, { storeId: store.id }, 10),
   ]);
 
-  return data({ headerUser, store, isOwner: Boolean(owner.data), cards, sort }, { headers });
+  return data(
+    { headerUser, store, isOwner: Boolean(owner.data), cards, sort, reviews, average: averageRating(store.rating_sum, store.review_count) },
+    { headers },
+  );
 }
 
 export default function StorePage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, store, isOwner, cards, sort } = loaderData;
+  const { headerUser, store, isOwner, cards, sort, reviews, average } = loaderData;
   const verified = store.verification_status === "verified";
   const since = new Date(store.created_at).toLocaleDateString("en", { month: "long", year: "numeric" });
 
@@ -62,6 +67,11 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
                 <p className="text-sm text-slate-600">
                   {store.city ? `${store.city} · ` : ""}On Merkeb since {since}
                 </p>
+                {store.review_count > 0 && (
+                  <a href="#store-reviews" className="mt-1 inline-flex items-center gap-1 text-sm text-slate-600">
+                    <Stars rating={average} size="text-sm" /> <strong className="text-ink">{average.toFixed(1)}</strong> ({store.review_count})
+                  </a>
+                )}
               </div>
             </div>
             {isOwner && (
@@ -92,6 +102,15 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
               cards={cards}
               emptyText={isOwner ? "You have no live listings yet." : "No listings yet. Check back soon."}
             />
+          </div>
+        </section>
+
+        <section id="store-reviews" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-12">
+          <h2 className="text-2xl font-bold text-ink">
+            Store reviews {store.review_count > 0 && <span className="text-base font-normal text-slate-500">· {average.toFixed(1)} out of 5 ({store.review_count})</span>}
+          </h2>
+          <div className="mt-6 max-w-3xl">
+            <ReviewList reviews={reviews} storeName={store.name} />
           </div>
         </section>
       </main>

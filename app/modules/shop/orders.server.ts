@@ -56,7 +56,7 @@ export async function placeOrder(supabase: SupabaseClient, v: ReturnType<typeof 
   return { ok: true as const, ...row };
 }
 
-export type OrderItem = { title: string; quantity: number; unit_price_minor: number; line_total_minor: number; department: string };
+export type OrderItem = { id: string; listing_id: string | null; title: string; quantity: number; unit_price_minor: number; line_total_minor: number; department: string };
 export type SellerOrder = {
   id: string;
   status: string;
@@ -89,7 +89,7 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(name, slug), order_items(title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })
@@ -102,4 +102,23 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
 export async function confirmReceived(supabase: SupabaseClient, sellerOrderId: string) {
   const { error } = await supabase.rpc("buyer_confirm_received", { target_order: sellerOrderId });
   return !error;
+}
+
+export type MyReview = { id: string; order_item_id: string; rating: number; comment: string | null; seller_reply: string | null; status: string };
+
+/** The buyer's own reviews for these order items. */
+export async function getMyReviews(supabase: SupabaseClient, orderItemIds: string[]) {
+  if (orderItemIds.length === 0) return [] as MyReview[];
+  const { data } = await supabase
+    .from("reviews")
+    .select("id, order_item_id, rating, comment, seller_reply, status")
+    .in("order_item_id", orderItemIds);
+  return (data as MyReview[] | null) ?? [];
+}
+
+export function reviewErrorMessage(message: string) {
+  if (message.includes("NOT_COMPLETED")) return "You can review once you've confirmed you received the order.";
+  if (message.includes("INVALID_RATING")) return "Choose between 1 and 5 stars.";
+  if (message.includes("COMMENT_TOO_LONG")) return "Keep your review under 1,000 characters.";
+  return "Couldn't save your review. Please try again.";
 }
