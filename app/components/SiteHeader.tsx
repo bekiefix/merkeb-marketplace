@@ -3,7 +3,7 @@ import { SearchIcon } from "./icons";
 
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
-  user?: { displayName: string; cartCount?: number; unreadMessages?: number } | null;
+  user?: { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number } | null;
   // Current search words (shown in the search box on the results page).
   query?: string;
 };
@@ -63,6 +63,19 @@ export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
           </select>
           {user && (
             <>
+              <a
+                href="/notifications"
+                aria-label={`Notifications${(user.unreadNotifications ?? 0) > 0 ? `, ${user.unreadNotifications} new` : ""}`}
+                title="Notifications"
+                className="relative text-lg hover:text-brand-600"
+              >
+                🔔
+                {(user.unreadNotifications ?? 0) > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">
+                    {(user.unreadNotifications ?? 0) > 9 ? "9+" : user.unreadNotifications}
+                  </span>
+                )}
+              </a>
               <a
                 href="/messages"
                 aria-label={`Messages${(user.unreadMessages ?? 0) > 0 ? `, ${user.unreadMessages} unread` : ""}`}

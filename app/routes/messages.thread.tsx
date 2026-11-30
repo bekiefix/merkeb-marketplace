@@ -1,9 +1,10 @@
-import { useEffect, useRef, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { data, Form, redirect, useFetcher, useRevalidator } from "react-router";
 import type { Route } from "./+types/messages.thread";
 import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
-import { getThread, messageErrorText } from "../modules/messaging/messages.server";
+import { getThread, messageErrorText, uploadMessagePhoto } from "../modules/messaging/messages.server";
+import { MAX_ORIGINAL_BYTES, resizeImage } from "../lib/image-resize";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Merkeb` }, { name: "robots", content: "noindex" }];
@@ -54,11 +55,21 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "send") {
     const listing = String(form.get("listingId") ?? "");
     const order = String(form.get("orderId") ?? "");
+    if (!UUID.test(params.id)) return data({ ok: false, sent: false, message: "Conversation not found." }, { status: 404, headers });
+    // Optional photo: upload it into this conversation's private folder first
+    let attachment: string | null = null;
+    const photo = form.get("photo");
+    if (photo && typeof photo === "object" && "arrayBuffer" in photo && photo.size > 0) {
+      const uploaded = await uploadMessagePhoto(supabase, params.id, photo as File);
+      if (uploaded.error) return data({ ok: false, sent: false, message: uploaded.error }, { headers });
+      attachment = uploaded.path ?? null;
+    }
     const { error } = await supabase.rpc("send_message", {
       target_conversation: params.id,
-      message_text: String(form.get("body") ?? "").slice(0, 2000),
+      message_text: String(form.get("body") ?? "").trim().slice(0, 2000),
       about_listing: UUID.test(listing) ? listing : null,
       about_order: UUID.test(order) ? order : null,
+      attachment,
     });
     return data({ ok: !error, sent: !error, message: error ? messageErrorText(error.message) : "" }, { headers });
   }
@@ -93,10 +104,60 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
   const formRef = useRef<HTMLFormElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const revalidator = useRevalidator();
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; preview: string } | null>(null);
+  const [photoError, setPhotoError] = useState("");
+  const [preparing, setPreparing] = useState(false);
+
+  function clearPhoto() {
+    if (photo) URL.revokeObjectURL(photo.preview);
+    setPhoto(null);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  }
+
+  // Shrink the chosen photo in the browser (saves mobile data)
+  async function choosePhoto(file: File | undefined) {
+    setPhotoError("");
+    if (!file) return;
+    if (file.size > MAX_ORIGINAL_BYTES) {
+      setPhotoError("This photo is too large (over 25 MB).");
+      return;
+    }
+    setPreparing(true);
+    try {
+      const { blob } = await resizeImage(file, 1280, 0.8);
+      clearPhoto();
+      setPhoto({ blob, preview: URL.createObjectURL(blob) });
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : "This photo can't be used.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  // Send text and/or photo
+  function send(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    fd.delete("photoPicker");
+    const text = String(fd.get("body") ?? "").trim();
+    if (!text && !photo) return;
+    if (photo) {
+      const ext = photo.blob.type === "image/webp" ? "webp" : "jpg";
+      fd.append("photo", photo.blob, `photo.${ext}`);
+      sender.submit(fd, { method: "post", encType: "multipart/form-data" });
+    } else {
+      sender.submit(fd, { method: "post" });
+    }
+  }
 
   // Clear the box after a message is sent
   useEffect(() => {
-    if (sender.state === "idle" && sender.data?.sent) formRef.current?.reset();
+    if (sender.state === "idle" && sender.data?.sent) {
+      formRef.current?.reset();
+      clearPhoto();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sender.state, sender.data]);
 
   // Keep the newest message in view
@@ -181,7 +242,12 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
                     {m.listing ? `About: ${m.listing.title}` : `Order ${m.orderNumber}`}
                   </p>
                 )}
-                <p className="whitespace-pre-line break-words">{m.body}</p>
+                {m.photoUrl && (
+                  <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="mb-1 block">
+                    <img src={m.photoUrl} alt="Photo sent in chat" loading="lazy" className="max-h-64 rounded-xl object-cover" />
+                  </a>
+                )}
+                {m.body && <p className="whitespace-pre-line break-words">{m.body}</p>}
                 <p className={`mt-1 text-[11px] ${m.mine ? "text-brand-200" : "text-slate-500"}`}>{time(m.created_at)}</p>
               </div>
             </div>
@@ -195,7 +261,7 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
             🚫 {thread.iBlocked ? "You blocked this conversation." : "This conversation was blocked by the other person."} No new messages can be sent.
           </p>
         ) : (
-          <sender.Form ref={formRef} method="post" className="mt-4 rounded-2xl border border-brand-100 bg-white p-3">
+          <sender.Form ref={formRef} method="post" onSubmit={send} className="mt-4 rounded-2xl border border-brand-100 bg-white p-3">
             <input type="hidden" name="intent" value="send" />
             {about.listing && <input type="hidden" name="listingId" value={about.listing.id} />}
             {about.order && <input type="hidden" name="orderId" value={about.order.id} />}
@@ -204,15 +270,39 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
                 {about.listing ? `About: ${about.listing.title}` : `Order ${about.order?.number}`}
               </p>
             )}
+            {photo && (
+              <div className="mb-2 flex items-center gap-3">
+                <img src={photo.preview} alt="Photo to send" className="h-20 w-20 rounded-xl object-cover ring-1 ring-brand-100" />
+                <button type="button" onClick={clearPhoto} className="text-sm font-semibold text-red-700">✕ Remove photo</button>
+              </div>
+            )}
+            {photoError && <p role="alert" className="mb-2 text-sm text-red-700">{photoError}</p>}
             <div className="flex items-end gap-2">
+              <input
+                ref={photoInputRef}
+                id="photoPicker"
+                name="photoPicker"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => choosePhoto(e.currentTarget.files?.[0])}
+              />
+              <label
+                htmlFor="photoPicker"
+                title="Add a photo"
+                aria-label="Add a photo"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-200 text-lg hover:bg-brand-50"
+              >
+                {preparing ? "⏳" : "📷"}
+              </label>
               <label htmlFor="body" className="sr-only">Message</label>
               <textarea
                 id="body"
                 name="body"
                 rows={2}
                 maxLength={2000}
-                required
-                placeholder="Write a message…"
+                required={!photo}
+                placeholder={photo ? "Add a caption (optional)…" : "Write a message…"}
                 className="flex-1 resize-none rounded-xl border border-brand-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -221,11 +311,11 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
                   }
                 }}
               />
-              <button disabled={sender.state !== "idle"} className="rounded-full bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
+              <button disabled={sender.state !== "idle" || preparing} className="rounded-full bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
                 {sender.state !== "idle" ? "Sending…" : "Send"}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">Enter to send · Shift + Enter for a new line</p>
+            <p className="mt-1 text-[11px] text-slate-500">Enter to send · Shift + Enter for a new line · 📷 to add a photo</p>
           </sender.Form>
         )}
       </main>

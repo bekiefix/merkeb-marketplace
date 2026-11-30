@@ -2,6 +2,7 @@
 import { redirect } from "react-router";
 import { createSupabaseServerClient } from "../../lib/supabase.server";
 import { getCartCount } from "../shop/cart.server";
+import { countUnreadNotifications } from "../notifications/notifications.server";
 
 export type SessionUser = { id: string; email: string | null };
 
@@ -28,22 +29,24 @@ export async function requireUser(request: Request) {
   return session as typeof session & { user: SessionUser };
 }
 
-export type HeaderUser = { displayName: string; cartCount: number; unreadMessages: number };
+export type HeaderUser = { displayName: string; cartCount: number; unreadMessages: number; unreadNotifications: number };
 
-/** Session + what the header shows: "Hi, …", cart count and unread messages. */
+/** Session + what the header shows: "Hi, …", cart count, unread messages and notifications. */
 export async function getHeaderUser(request: Request) {
   const session = await getSessionUser(request);
   let headerUser: HeaderUser | null = null;
   if (session.user) {
-    const [{ data: profile }, cartCount, { data: unread }] = await Promise.all([
+    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications] = await Promise.all([
       session.supabase.from("profiles").select("display_name").eq("id", session.user.id).maybeSingle(),
       getCartCount(session.supabase, session.user.id),
       session.supabase.rpc("unread_conversation_count"),
+      countUnreadNotifications(session.supabase),
     ]);
     headerUser = {
       displayName: profile?.display_name ?? session.user.email ?? "Account",
       cartCount,
       unreadMessages: typeof unread === "number" ? unread : 0,
+      unreadNotifications,
     };
   }
   return { ...session, headerUser };

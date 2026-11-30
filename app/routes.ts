@@ -42,6 +42,7 @@ export default [
   route("messages", "routes/messages.tsx"),
   route("messages/start", "routes/messages.start.tsx"),
   route("messages/:id", "routes/messages.thread.tsx"),
+  route("notifications", "routes/notifications.tsx"),
 
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),
