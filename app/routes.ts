@@ -38,6 +38,11 @@ export default [
   route("orders/:id", "routes/order.tsx"),
   route("download/:fileId", "routes/download.tsx"),
 
+  // Messaging
+  route("messages", "routes/messages.tsx"),
+  route("messages/start", "routes/messages.start.tsx"),
+  route("messages/:id", "routes/messages.thread.tsx"),
+
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),
 

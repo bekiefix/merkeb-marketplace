@@ -143,7 +143,16 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
             <section key={so.id} className="overflow-hidden rounded-2xl border border-brand-100 bg-white">
               <header className="flex flex-wrap items-center justify-between gap-2 bg-cream px-5 py-3">
                 <span className="font-semibold text-ink">🏪 {so.stores?.name ?? "Seller"}</span>
-                <span className="text-xs font-semibold text-brand-800">{SELLER_STATUS[so.status] ?? so.status}</span>
+                <span className="flex items-center gap-3">
+                  {so.stores && (
+                    <Form method="post" action="/messages/start">
+                      <input type="hidden" name="storeId" value={so.stores.id} />
+                      <input type="hidden" name="orderId" value={so.id} />
+                      <button className="text-xs font-semibold text-brand-700 hover:underline">💬 Message seller</button>
+                    </Form>
+                  )}
+                  <span className="text-xs font-semibold text-brand-800">{SELLER_STATUS[so.status] ?? so.status}</span>
+                </span>
               </header>
               <ul className="divide-y divide-brand-50 px-5">
                 {so.order_items.map((it, i) => {
@@ -194,7 +203,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                         );
                       })()}
                       {it.department === "digital" && itemFiles.length === 0 && order.status === "paid" && (
-                        <p className="mt-1 text-xs text-gold-800">The seller hasn't uploaded the file yet. You can message them in a later phase.</p>
+                        <p className="mt-1 text-xs text-gold-800">The seller hasn't uploaded the file yet. Use “💬 Message seller” above to ask them.</p>
                       )}
                     </li>
                   );

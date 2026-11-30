@@ -1,4 +1,4 @@
-import { data } from "react-router";
+import { data, Form } from "react-router";
 import type { Route } from "./+types/listing";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -103,6 +103,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       images,
       more,
       store: {
+        id: store.id,
         name: store.name,
         slug: store.slug,
         city: store.city,
@@ -240,7 +241,17 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   loginHref={loginHref}
                 />
               ) : null}
-              <p className="mt-3 text-xs text-slate-500">Messaging the seller arrives in a later phase.</p>
+              {!isOwner && listing.status === "active" && (
+                signedIn ? (
+                  <Form method="post" action="/messages/start" className="mt-3">
+                    <input type="hidden" name="storeId" value={store.id} />
+                    <input type="hidden" name="listingId" value={listing.id} />
+                    <button className="text-sm font-semibold text-brand-700 hover:underline">💬 Ask the seller a question</button>
+                  </Form>
+                ) : (
+                  <a href={loginHref} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">💬 Sign in to ask the seller</a>
+                )
+              )}
             </div>
 
             {/* Seller box */}

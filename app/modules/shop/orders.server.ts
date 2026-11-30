@@ -63,7 +63,7 @@ export type SellerOrder = {
   subtotal_minor: number;
   tracking_note: string | null;
   seller_order_events: { status: string; actor: string; note: string | null; created_at: string }[];
-  stores: { name: string; slug: string } | null;
+  stores: { id: string; name: string; slug: string } | null;
   order_items: OrderItem[];
 };
 export type BuyerOrder = {
@@ -89,7 +89,7 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })

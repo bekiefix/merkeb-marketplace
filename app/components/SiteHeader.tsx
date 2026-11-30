@@ -3,7 +3,7 @@ import { SearchIcon } from "./icons";
 
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
-  user?: { displayName: string; cartCount?: number } | null;
+  user?: { displayName: string; cartCount?: number; unreadMessages?: number } | null;
   // Current search words (shown in the search box on the results page).
   query?: string;
 };
@@ -63,6 +63,19 @@ export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
           </select>
           {user && (
             <>
+              <a
+                href="/messages"
+                aria-label={`Messages${(user.unreadMessages ?? 0) > 0 ? `, ${user.unreadMessages} unread` : ""}`}
+                title="Messages"
+                className="relative text-lg hover:text-brand-600"
+              >
+                💬
+                {(user.unreadMessages ?? 0) > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">
+                    {user.unreadMessages}
+                  </span>
+                )}
+              </a>
               <a href="/wishlist" aria-label="Wishlist" title="Wishlist" className="text-lg hover:text-brand-600">
                 ♡
               </a>
