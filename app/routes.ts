@@ -22,6 +22,8 @@ export default [
   route("seller/orders/:id", "routes/seller.order.tsx"),
   route("seller/reviews", "routes/seller.reviews.tsx"),
   route("seller/coupons", "routes/seller.coupons.tsx"),
+  route("seller/promotions", "routes/seller.promotions.tsx"),
+  route("seller/promotions/:id/pay", "routes/seller.promotions.pay.tsx"),
 
   // Public catalog
   route("search", "routes/search.tsx"),

@@ -23,7 +23,12 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
         </div>
       </div>
 
-      <p className="mt-4 text-xs font-medium text-gold-700">{service.category}</p>
+      <p className="mt-4 flex items-center gap-2 text-xs font-medium text-gold-700">
+        {service.sponsored && (
+          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">Sponsored</span>
+        )}
+        {service.category}
+      </p>
       <h3 className="mt-1 line-clamp-2 font-semibold text-ink">
         <a href={service.href ?? "#"} className="after:absolute after:inset-0 group-hover:text-brand-700">
           {service.title}

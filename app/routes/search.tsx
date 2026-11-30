@@ -3,6 +3,8 @@ import type { Route } from "./+types/search";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { ListingGrid } from "../components/ListingGrid";
+import { SponsoredStrip } from "../components/SponsoredStrip";
+import { getSponsored } from "../modules/catalog/sponsored.server";
 import { SearchFilters } from "../components/SearchFilters";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getFilterOptions, hasAnyFilter, readSearchFilters, searchListings } from "../modules/catalog/search.server";
@@ -15,9 +17,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, headerUser } = await getHeaderUser(request);
   const filters = readSearchFilters(new URL(request.url));
-  const [result, options] = await Promise.all([searchListings(supabase, filters), getFilterOptions(supabase)]);
+  const [result, options, sponsored] = await Promise.all([
+    searchListings(supabase, filters),
+    getFilterOptions(supabase),
+    getSponsored(supabase, { dept: filters.d, categorySlug: filters.c, q: filters.q }, 2),
+  ]);
   const activeCount = [filters.d, filters.c, filters.min || filters.max, filters.cond, filters.city].filter(Boolean).length;
-  return data({ headerUser, filters, ...result, ...options, activeCount, searched: hasAnyFilter(filters) }, { headers });
+  return data({ headerUser, filters, ...result, ...options, sponsored, activeCount, searched: hasAnyFilter(filters) }, { headers });
 }
 
 const SORTS = [
@@ -28,7 +34,7 @@ const SORTS = [
 ] as const;
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, filters, cards, total, failed, categories, cities, activeCount, searched } = loaderData;
+  const { headerUser, filters, cards, total, failed, categories, cities, activeCount, searched, sponsored } = loaderData;
   const sorts = filters.q ? SORTS : SORTS.filter((s) => s.value !== "relevance");
 
   return (
@@ -74,6 +80,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
             <SearchFilters filters={filters} categories={categories} cities={cities} activeCount={activeCount} />
           </aside>
           <section>
+            <SponsoredStrip cards={sponsored} />
             {cards.length === 0 && searched ? (
               <div className="rounded-2xl border border-dashed border-brand-200 bg-white p-10 text-center">
                 <p className="text-4xl" aria-hidden="true">🔍</p>

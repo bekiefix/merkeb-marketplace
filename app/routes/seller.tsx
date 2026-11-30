@@ -146,6 +146,13 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
               <span className="font-semibold">🏷️ Discount codes</span>
               <span aria-hidden="true">→</span>
             </a>
+            <a
+              href="/seller/promotions"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">📣 Promote listings</span>
+              <span aria-hidden="true">→</span>
+            </a>
 
             <section className="mt-6 grid gap-4 sm:grid-cols-3">
               {(

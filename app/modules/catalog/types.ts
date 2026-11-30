@@ -49,4 +49,5 @@ export type ServiceSummary = {
   rating: number;
   reviewCount: number;
   seller: { name: string; initials: string; verified: boolean; city: string };
+  sponsored?: boolean;
 };

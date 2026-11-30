@@ -4,6 +4,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { CategoryNav } from "../components/CategoryNav";
 import { ListingGrid } from "../components/ListingGrid";
+import { SponsoredStrip } from "../components/SponsoredStrip";
+import { getSponsored } from "../modules/catalog/sponsored.server";
 import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getCategoryWithFamily, getTopCategories } from "../modules/catalog/listings.server";
@@ -24,19 +26,20 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const sort = readSort(new URL(request.url));
   const categoryIds = [family.category.id, ...family.children.map((c) => c.id)];
-  const [categories, cards] = await Promise.all([
+  const [categories, cards, sponsored] = await Promise.all([
     getTopCategories(supabase),
     findListings(supabase, { categoryIds, sort }),
+    getSponsored(supabase, { categorySlug: family.category.slug }, 4),
   ]);
 
   return data(
-    { headerUser, categories, ...family, cards, sort, activeTop: family.parent?.slug ?? family.category.slug },
+    { headerUser, categories, ...family, cards, sponsored, sort, activeTop: family.parent?.slug ?? family.category.slug },
     { headers },
   );
 }
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, categories, category, parent, children, cards, sort, activeTop } = loaderData;
+  const { headerUser, categories, category, parent, children, cards, sponsored, sort, activeTop } = loaderData;
   const dept = DEPARTMENT_PAGES[category.department];
 
   return (
@@ -80,6 +83,7 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
         )}
 
         <div className="mt-8">
+          <SponsoredStrip cards={sponsored} />
           <ListingGrid cards={cards} emptyText={`No ${category.name.toLowerCase()} listed yet.`} />
         </div>
       </main>

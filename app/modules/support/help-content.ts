@@ -72,6 +72,7 @@ export const FAQ: FaqSection[] = [
     items: [
       { q: "How do I start selling?", a: "Press “Sell on Merkeb”, then create your store (name, city and description). After that you can add listings: physical products, digital products or services. Listing is free." },
       { q: "How many photos can a listing have?", a: "Up to 6 photos. They are resized automatically on your device to save data. Digital products can have files up to 25 MB." },
+      { q: "What does “Sponsored” mean?", a: "Sellers can pay a small fixed fee to show a listing at the top of search and category pages for 3, 7 or 14 days. Sponsored listings are clearly labelled and follow the same rules as every other listing. Sellers: open Seller → Promote listings." },
       { q: "How do I handle a new order?", a: "You get a 🔔 notification. Open Seller → Orders, prepare the items, then update the status to Processing and Shipped (add a tracking note so the buyer can follow it)." },
     ],
   },

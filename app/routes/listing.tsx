@@ -1,4 +1,5 @@
 import { data, Form } from "react-router";
+import { recordSponsoredClick } from "../modules/catalog/sponsored.server";
 import type { Route } from "./+types/listing";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -52,7 +53,10 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, headers, headerUser, user } = await getHeaderUser(request);
-  const store = await getStoreBySlug(supabase, params.slug);
+  const [store] = await Promise.all([
+    getStoreBySlug(supabase, params.slug),
+    recordSponsoredClick(supabase, new URL(request.url)), // came from a "Sponsored" card?
+  ]);
   if (!store) throw new Response("Not found", { status: 404, headers });
 
   // Row-level security: buyers only get ACTIVE listings; the owner also sees drafts.

@@ -4,6 +4,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { CategoryNav } from "../components/CategoryNav";
 import { ListingGrid } from "../components/ListingGrid";
+import { SponsoredStrip } from "../components/SponsoredStrip";
+import { getSponsored } from "../modules/catalog/sponsored.server";
 import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getDepartmentCategories, getTopCategories } from "../modules/catalog/listings.server";
@@ -20,19 +22,20 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const { supabase, headers, headerUser } = await getHeaderUser(request);
   const sort = readSort(new URL(request.url));
-  const [categories, deptCategories, cards] = await Promise.all([
+  const [categories, deptCategories, cards, sponsored] = await Promise.all([
     getTopCategories(supabase),
     getDepartmentCategories(supabase, department),
     findListings(supabase, { departments: [department], sort }),
+    getSponsored(supabase, { dept: department }, 4),
   ]);
   return data(
-    { headerUser, categories, deptCategories, cards, sort, page: DEPARTMENT_PAGES[department] },
+    { headerUser, categories, deptCategories, cards, sponsored, sort, page: DEPARTMENT_PAGES[department] },
     { headers },
   );
 }
 
 export default function DepartmentPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, categories, deptCategories, cards, sort, page } = loaderData;
+  const { headerUser, categories, deptCategories, cards, sponsored, sort, page } = loaderData;
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
@@ -61,6 +64,7 @@ export default function DepartmentPage({ loaderData }: Route.ComponentProps) {
             <SortSelect value={sort} />
           </div>
           <div className="mt-6">
+            <SponsoredStrip cards={sponsored} />
             <ListingGrid cards={cards} emptyText="Nothing listed here yet." />
           </div>
         </section>
