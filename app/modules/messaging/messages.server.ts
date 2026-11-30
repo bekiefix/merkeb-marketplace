@@ -82,13 +82,13 @@ export async function uploadMessagePhoto(
   photo: File,
 ): Promise<{ path?: string; error?: string }> {
   const ext = PHOTO_TYPES[photo.type];
-  if (!ext) return { error: "Only JPG, PNG or WebP photos can be sent." };
-  if (photo.size === 0 || photo.size > MAX_PHOTO_BYTES) return { error: "This photo is too large. Try a different photo." };
+  if (!ext) return { error: "msg.err_photo_type" };
+  if (photo.size === 0 || photo.size > MAX_PHOTO_BYTES) return { error: "msg.err_photo_size" };
   const path = `${conversationId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage
     .from(ATTACHMENT_BUCKET)
     .upload(path, photo, { upsert: false, contentType: photo.type, cacheControl: "3600" });
-  if (error) return { error: "The photo couldn't be uploaded. Please try again." };
+  if (error) return { error: "msg.err_photo_upload" };
   return { path };
 }
 
@@ -138,13 +138,14 @@ export async function getThread(supabase: SupabaseClient, conversationId: string
   };
 }
 
+// Returns a message key — the page translates it.
 export function messageErrorText(message: string) {
-  if (message.includes("ACCOUNT_SUSPENDED")) return "Your account is suspended, so you can't send messages. Contact support.";
-  if (message.includes("BLOCKED")) return "This conversation is blocked. No new messages can be sent.";
-  if (message.includes("TOO_MANY_MESSAGES")) return "You're sending messages too quickly. Wait a minute and try again.";
-  if (message.includes("INVALID_MESSAGE")) return "Write a message (up to 2,000 characters) or add a photo.";
-  if (message.includes("INVALID_ATTACHMENT")) return "That photo couldn't be attached. Please choose it again.";
-  if (message.includes("TOO_MANY_REPORTS")) return "You've sent many reports today. Our team will review them.";
-  if (message.includes("OWN_STORE")) return "This is your own store.";
-  return "Something went wrong. Please try again.";
+  if (message.includes("ACCOUNT_SUSPENDED")) return "msg.err_suspended";
+  if (message.includes("BLOCKED")) return "msg.err_blocked";
+  if (message.includes("TOO_MANY_MESSAGES")) return "msg.err_too_many";
+  if (message.includes("INVALID_MESSAGE")) return "msg.err_invalid";
+  if (message.includes("INVALID_ATTACHMENT")) return "msg.err_attachment";
+  if (message.includes("TOO_MANY_REPORTS")) return "msg.err_too_many_reports";
+  if (message.includes("OWN_STORE")) return "msg.err_own_store";
+  return "common.try_again";
 }

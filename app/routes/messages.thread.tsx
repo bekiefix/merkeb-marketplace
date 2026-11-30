@@ -5,6 +5,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getThread, messageErrorText, uploadMessagePhoto } from "../modules/messaging/messages.server";
 import { MAX_ORIGINAL_BYTES, resizeImage } from "../lib/image-resize";
+import { useLocale, useT, useTx } from "../i18n/useT";
+import { formatDateTime } from "../lib/format";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Merkeb` }, { name: "robots", content: "noindex" }];
@@ -55,7 +57,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   if (intent === "send") {
     const listing = String(form.get("listingId") ?? "");
     const order = String(form.get("orderId") ?? "");
-    if (!UUID.test(params.id)) return data({ ok: false, sent: false, message: "Conversation not found." }, { status: 404, headers });
+    if (!UUID.test(params.id)) return data({ ok: false, sent: false, message: "msg.not_found_short" }, { status: 404, headers });
     // Optional photo: upload it into this conversation's private folder first
     let attachment: string | null = null;
     const photo = form.get("photo");
@@ -75,7 +77,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   if (intent === "block" || intent === "unblock") {
     const { error } = await supabase.rpc("set_conversation_blocked", { target_conversation: params.id, should_block: intent === "block" });
-    return data({ ok: !error, sent: false, message: error ? "Only the person who blocked can unblock." : intent === "block" ? "Conversation blocked." : "Conversation unblocked." }, { headers });
+    return data({ ok: !error, sent: false, message: error ? "msg.unblock_only_blocker" : intent === "block" ? "msg.blocked_ok" : "msg.unblocked_ok" }, { headers });
   }
   if (intent === "report") {
     const { error } = await supabase.rpc("report_conversation", {
@@ -84,9 +86,9 @@ export async function action({ request, params }: Route.ActionArgs) {
       report_details: String(form.get("details") ?? "").slice(0, 1000) || null,
       target_message: null,
     });
-    return data({ ok: !error, sent: false, message: error ? messageErrorText(error.message) : "Thank you. Merkeb's team will review this report." }, { headers });
+    return data({ ok: !error, sent: false, message: error ? messageErrorText(error.message) : "msg.report_thanks" }, { headers });
   }
-  return data({ ok: false, sent: false, message: "Unknown action." }, { status: 400, headers });
+  return data({ ok: false, sent: false, message: "common.unknown_action" }, { status: 400, headers });
 }
 
 // Close the "Options" menu once an action inside it is submitted
@@ -94,13 +96,12 @@ function closeMenu(e: FormEvent<HTMLFormElement>) {
   e.currentTarget.closest("details")?.removeAttribute("open");
 }
 
-function time(iso: string) {
-  return new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-}
-
 export default function Thread({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, thread, about } = loaderData;
   const sender = useFetcher<{ ok: boolean; sent: boolean; message: string }>();
+  const t = useT();
+  const tx = useTx();
+  const locale = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const revalidator = useRevalidator();
@@ -120,7 +121,7 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
     setPhotoError("");
     if (!file) return;
     if (file.size > MAX_ORIGINAL_BYTES) {
-      setPhotoError("This photo is too large (over 25 MB).");
+      setPhotoError(t("msg.photo_too_large_25"));
       return;
     }
     setPreparing(true);
@@ -128,8 +129,8 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
       const { blob } = await resizeImage(file, 1280, 0.8);
       clearPhoto();
       setPhoto({ blob, preview: URL.createObjectURL(blob) });
-    } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "This photo can't be used.");
+    } catch {
+      setPhotoError(t("msg.photo_unusable"));
     } finally {
       setPreparing(false);
     }
@@ -179,7 +180,7 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
-        <a href={thread.role === "seller" ? "/messages?tab=selling" : "/messages"} className="text-sm font-semibold text-brand-700">← Messages</a>
+        <a href={thread.role === "seller" ? "/messages?tab=selling" : "/messages"} className="text-sm font-semibold text-brand-700">{t("msg.back")}</a>
 
         <header className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -189,66 +190,66 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
             <div>
               <h1 className="text-xl font-bold text-ink">{thread.otherName}</h1>
               {thread.role === "buyer" && thread.storeSlug && (
-                <a href={`/store/${thread.storeSlug}`} className="text-sm text-brand-700">Visit store</a>
+                <a href={`/store/${thread.storeSlug}`} className="text-sm text-brand-700">{t("msg.visit_store")}</a>
               )}
-              {thread.role === "seller" && <p className="text-sm text-slate-500">Buyer</p>}
+              {thread.role === "seller" && <p className="text-sm text-slate-500">{t("msg.buyer")}</p>}
             </div>
           </div>
           <details className="relative">
-            <summary className="cursor-pointer list-none rounded-full border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">⋯ Options</summary>
-            <div className="absolute right-0 z-10 mt-2 w-72 space-y-3 rounded-2xl border border-brand-100 bg-white p-4 shadow-lg">
+            <summary className="cursor-pointer list-none rounded-full border border-brand-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">{t("msg.options")}</summary>
+            <div className="absolute end-0 z-10 mt-2 w-72 space-y-3 rounded-2xl border border-brand-100 bg-white p-4 shadow-lg">
               <Form method="post" onSubmit={closeMenu}>
                 {thread.blockedBy === null ? (
-                  <button name="intent" value="block" className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-red-700 hover:bg-red-50">🚫 Block this conversation</button>
+                  <button name="intent" value="block" className="w-full rounded-xl px-3 py-2 text-start text-sm font-semibold text-red-700 hover:bg-red-50">{t("msg.block")}</button>
                 ) : thread.iBlocked ? (
-                  <button name="intent" value="unblock" className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-brand-700 hover:bg-brand-50">Unblock</button>
+                  <button name="intent" value="unblock" className="w-full rounded-xl px-3 py-2 text-start text-sm font-semibold text-brand-700 hover:bg-brand-50">{t("msg.unblock")}</button>
                 ) : null}
               </Form>
               <Form method="post" onSubmit={closeMenu} className="space-y-2 border-t border-brand-50 pt-3">
-                <p className="text-sm font-semibold text-ink">🚩 Report</p>
+                <p className="text-sm font-semibold text-ink">{t("msg.report")}</p>
                 <select name="reason" required defaultValue="" className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm">
-                  <option value="" disabled>Choose a reason…</option>
-                  <option value="scam">Scam or asking to pay outside Merkeb</option>
-                  <option value="spam">Spam</option>
-                  <option value="abuse">Abusive or threatening</option>
-                  <option value="prohibited_item">Prohibited item</option>
-                  <option value="other">Other</option>
+                  <option value="" disabled>{t("msg.choose_reason")}</option>
+                  <option value="scam">{t("msg.reason_scam")}</option>
+                  <option value="spam">{t("msg.reason_spam")}</option>
+                  <option value="abuse">{t("msg.reason_abuse")}</option>
+                  <option value="prohibited_item">{t("msg.reason_prohibited_item")}</option>
+                  <option value="other">{t("msg.reason_other")}</option>
                 </select>
-                <textarea name="details" rows={2} maxLength={1000} placeholder="What happened? (optional)" className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm" />
-                <button name="intent" value="report" className="w-full rounded-full bg-red-600 py-2 text-sm font-semibold text-white hover:bg-red-700">Send report</button>
+                <textarea name="details" rows={2} maxLength={1000} placeholder={t("msg.report_details")} className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm" />
+                <button name="intent" value="report" className="w-full rounded-full bg-red-600 py-2 text-sm font-semibold text-white hover:bg-red-700">{t("msg.send_report")}</button>
               </Form>
             </div>
           </details>
         </header>
 
         <p className="mt-4 rounded-xl bg-gold-50 p-3 text-xs text-gold-900">
-          🛡️ <strong>Stay safe:</strong> pay only through Merkeb checkout. Never send money or share codes (OTP) outside Merkeb. Report anyone who asks you to.
+          🛡️ <strong>{t("msg.stay_safe_title")}</strong> {t("msg.stay_safe")}
         </p>
 
         {status && (
           <p role="status" className={`mt-3 rounded-xl p-3 text-sm ${actionData?.ok || sender.data?.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>
-            {status}
+            {tx(status)}
           </p>
         )}
 
         {/* Messages */}
-        <section aria-label="Conversation" className="mt-4 flex-1 space-y-3 overflow-y-auto rounded-2xl bg-white p-4 ring-1 ring-brand-100" style={{ maxHeight: "60vh" }}>
-          {thread.messages.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Say hello 👋 Ask about availability, delivery or details.</p>}
+        <section aria-label={t("msg.conversation")} className="mt-4 flex-1 space-y-3 overflow-y-auto rounded-2xl bg-white p-4 ring-1 ring-brand-100" style={{ maxHeight: "60vh" }}>
+          {thread.messages.length === 0 && <p className="py-8 text-center text-sm text-slate-500">{t("msg.say_hello")}</p>}
           {thread.messages.map((m) => (
             <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${m.mine ? "rounded-br-sm bg-brand-700 text-white" : "rounded-bl-sm bg-cream text-ink"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${m.mine ? "rounded-ee-sm bg-brand-700 text-white" : "rounded-es-sm bg-cream text-ink"}`}>
                 {(m.listing || m.orderNumber) && (
                   <p className={`mb-1 text-xs font-semibold ${m.mine ? "text-gold-300" : "text-brand-700"}`}>
-                    {m.listing ? `About: ${m.listing.title}` : `Order ${m.orderNumber}`}
+                    {m.listing ? t("msg.about", { title: m.listing.title }) : t("msg.order", { number: m.orderNumber ?? "" })}
                   </p>
                 )}
                 {m.photoUrl && (
                   <a href={m.photoUrl} target="_blank" rel="noopener noreferrer" className="mb-1 block">
-                    <img src={m.photoUrl} alt="Photo sent in chat" loading="lazy" className="max-h-64 rounded-xl object-cover" />
+                    <img src={m.photoUrl} alt={t("msg.photo_alt")} loading="lazy" className="max-h-64 rounded-xl object-cover" />
                   </a>
                 )}
-                {m.body && <p className="whitespace-pre-line break-words">{m.body}</p>}
-                <p className={`mt-1 text-[11px] ${m.mine ? "text-brand-200" : "text-slate-500"}`}>{time(m.created_at)}</p>
+                {m.body && <p dir="auto" className="whitespace-pre-line break-words">{m.body}</p>}
+                <p className={`mt-1 text-[11px] ${m.mine ? "text-brand-200" : "text-slate-500"}`}>{formatDateTime(m.created_at, locale)}</p>
               </div>
             </div>
           ))}
@@ -260,11 +261,11 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
           <p className="mt-4 rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-700">
             🚫{" "}
             {thread.blockedBy === "staff"
-              ? "Merkeb closed this conversation after a safety review."
+              ? t("msg.blocked_staff")
               : thread.iBlocked
-                ? "You blocked this conversation."
-                : "This conversation was blocked by the other person."}{" "}
-            No new messages can be sent.
+                ? t("msg.blocked_me")
+                : t("msg.blocked_other")}{" "}
+            {t("msg.no_new")}
           </p>
         ) : (
           <sender.Form ref={formRef} method="post" onSubmit={send} className="mt-4 rounded-2xl border border-brand-100 bg-white p-3">
@@ -273,13 +274,13 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
             {about.order && <input type="hidden" name="orderId" value={about.order.id} />}
             {(about.listing || about.order) && (
               <p className="mb-2 inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
-                {about.listing ? `About: ${about.listing.title}` : `Order ${about.order?.number}`}
+                {about.listing ? t("msg.about", { title: about.listing.title }) : t("msg.order", { number: about.order?.number ?? "" })}
               </p>
             )}
             {photo && (
               <div className="mb-2 flex items-center gap-3">
-                <img src={photo.preview} alt="Photo to send" className="h-20 w-20 rounded-xl object-cover ring-1 ring-brand-100" />
-                <button type="button" onClick={clearPhoto} className="text-sm font-semibold text-red-700">✕ Remove photo</button>
+                <img src={photo.preview} alt={t("msg.photo_to_send")} className="h-20 w-20 rounded-xl object-cover ring-1 ring-brand-100" />
+                <button type="button" onClick={clearPhoto} className="text-sm font-semibold text-red-700">{t("msg.remove_photo")}</button>
               </div>
             )}
             {photoError && <p role="alert" className="mb-2 text-sm text-red-700">{photoError}</p>}
@@ -295,20 +296,20 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
               />
               <label
                 htmlFor="photoPicker"
-                title="Add a photo"
-                aria-label="Add a photo"
+                title={t("msg.add_photo")}
+                aria-label={t("msg.add_photo")}
                 className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-200 text-lg hover:bg-brand-50"
               >
                 {preparing ? "⏳" : "📷"}
               </label>
-              <label htmlFor="body" className="sr-only">Message</label>
+              <label htmlFor="body" className="sr-only">{t("msg.message")}</label>
               <textarea
                 id="body"
                 name="body"
                 rows={2}
                 maxLength={2000}
                 required={!photo}
-                placeholder={photo ? "Add a caption (optional)…" : "Write a message…"}
+                placeholder={photo ? t("msg.caption_placeholder") : t("msg.write_placeholder")}
                 className="flex-1 resize-none rounded-xl border border-brand-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -318,10 +319,10 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
                 }}
               />
               <button disabled={sender.state !== "idle" || preparing} className="rounded-full bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
-                {sender.state !== "idle" ? "Sending…" : "Send"}
+                {sender.state !== "idle" ? t("msg.sending") : t("msg.send")}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">Enter to send · Shift + Enter for a new line · 📷 to add a photo</p>
+            <p className="mt-1 text-[11px] text-slate-500">{t("msg.hint")}</p>
           </sender.Form>
         )}
       </main>
@@ -330,10 +331,11 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
 }
 
 export function ErrorBoundary() {
+  const t = useT();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-      <h1 className="text-2xl font-bold text-ink">Conversation not found</h1>
-      <a href="/messages" className="mt-6 font-semibold text-brand-700">← Messages</a>
+      <h1 className="text-2xl font-bold text-ink">{t("msg.not_found")}</h1>
+      <a href="/messages" className="mt-6 font-semibold text-brand-700">{t("msg.back")}</a>
     </div>
   );
 }

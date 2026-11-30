@@ -5,6 +5,7 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { FAQ } from "../modules/support/help-content";
+import { useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -22,30 +23,41 @@ export default function Help({ loaderData }: Route.ComponentProps) {
   const { headerUser } = loaderData;
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
+  const t = useT();
+  const tx = useTx();
 
-  const sections = FAQ.map((s) => ({
-    ...s,
-    items: term ? s.items.filter((i) => `${i.q} ${i.a}`.toLowerCase().includes(term)) : s.items,
-  })).filter((s) => s.items.length > 0);
+  // Questions and answers in the visitor's language
+  const all = FAQ.map((s) => ({
+    id: s.id,
+    icon: s.icon,
+    title: t(`faq.sec.${s.id}`),
+    items: Array.from({ length: s.count }, (_, i) => ({
+      q: tx(`faq.${s.id}.${i + 1}.q`) ?? "",
+      a: tx(`faq.${s.id}.${i + 1}.a`) ?? "",
+    })),
+  }));
+  const sections = all
+    .map((s) => ({ ...s, items: term ? s.items.filter((i) => `${i.q} ${i.a}`.toLowerCase().includes(term)) : s.items }))
+    .filter((s) => s.items.length > 0);
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="flex-1">
         <section className="bg-brand-700 px-4 py-12 text-center text-white">
-          <h1 className="text-3xl font-bold sm:text-4xl">How can we help?</h1>
-          <label htmlFor="faq-search" className="sr-only">Search help</label>
+          <h1 className="text-3xl font-bold sm:text-4xl">{t("help.title")}</h1>
+          <label htmlFor="faq-search" className="sr-only">{t("help.search_label")}</label>
           <input
             id="faq-search"
             type="search"
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
-            placeholder="Search: payment, delivery, download…"
+            placeholder={t("help.search_placeholder")}
             maxLength={60}
             className="mx-auto mt-6 block w-full max-w-xl rounded-full border-0 bg-white px-5 py-3 text-ink placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-gold-300"
           />
-          <nav aria-label="Help topics" className="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-2">
-            {FAQ.map((s) => (
+          <nav aria-label={t("help.topics")} className="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-2">
+            {all.map((s) => (
               <a key={s.id} href={`#${s.id}`} className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold hover:bg-white/20">
                 {s.icon} {s.title}
               </a>
@@ -56,7 +68,7 @@ export default function Help({ loaderData }: Route.ComponentProps) {
         <div className="mx-auto max-w-3xl px-4 py-10">
           {sections.length === 0 && (
             <p className="rounded-2xl bg-white p-8 text-center text-slate-600 ring-1 ring-brand-100">
-              No answers found for “{search}”. Try other words, or contact support below.
+              {t("help.no_results", { q: search })}
             </p>
           )}
           {sections.map((s) => (
@@ -80,15 +92,15 @@ export default function Help({ loaderData }: Route.ComponentProps) {
 
           <section className="mt-12 rounded-2xl bg-gold-50 p-6 text-center ring-1 ring-gold-200">
             <p className="text-3xl" aria-hidden="true">🛟</p>
-            <h2 className="mt-2 text-xl font-bold text-ink">Still need help?</h2>
-            <p className="mt-1 text-sm text-slate-700">Send us a ticket. We reply on the ticket page and send you a 🔔 notification.</p>
+            <h2 className="mt-2 text-xl font-bold text-ink">{t("help.still_need")}</h2>
+            <p className="mt-1 text-sm text-slate-700">{t("help.still_need_text")}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <a href="/help/contact" className="rounded-full bg-brand-700 px-6 py-2.5 font-semibold text-white hover:bg-brand-600">
-                Contact support
+                {t("help.contact")}
               </a>
               {headerUser && (
                 <a href="/help/tickets" className="rounded-full border border-brand-200 bg-white px-6 py-2.5 font-semibold text-brand-800 hover:bg-brand-50">
-                  My tickets
+                  {t("help.my_tickets")}
                 </a>
               )}
             </div>

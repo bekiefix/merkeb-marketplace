@@ -1,4 +1,5 @@
-import { formatDateTime as time } from "../lib/format";
+import { formatDateTime } from "../lib/format";
+import { useLocale, useT } from "../i18n/useT";
 
 // Messages in a support ticket. Customers see "Merkeb Support";
 // staff also see internal notes (yellow) that customers never get.
@@ -23,8 +24,11 @@ export function TicketThread({
   myId: string;
   customerName: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
+  const time = (iso: string) => formatDateTime(iso, locale);
   return (
-    <ol className="space-y-4" aria-label="Ticket messages">
+    <ol className="space-y-4" aria-label={t("help.thread_label")}>
       {messages.map((m) => {
         if (m.is_internal) {
           return (
@@ -32,7 +36,7 @@ export function TicketThread({
               <p className="text-xs font-bold uppercase tracking-wide text-gold-800">
                 🔒 Internal note{m.author_id === myId ? " · you" : ""} · not visible to the customer
               </p>
-              <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
+              <p dir="auto" className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
               <p className="mt-1 text-[11px] text-slate-500">{time(m.created_at)}</p>
             </li>
           );
@@ -41,19 +45,19 @@ export function TicketThread({
         const name =
           m.author_role === "staff"
             ? viewer === "staff" && m.author_id === myId
-              ? "You (Merkeb Support)"
-              : "Merkeb Support"
+              ? t("help.you_support")
+              : t("help.support_name")
             : viewer === "customer"
-              ? "You"
+              ? t("help.you")
               : customerName;
         return (
           <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${mine ? "rounded-br-sm bg-brand-700 text-white" : "rounded-bl-sm bg-white text-ink ring-1 ring-brand-200"}`}>
+            <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${mine ? "rounded-ee-sm bg-brand-700 text-white" : "rounded-es-sm bg-white text-ink ring-1 ring-brand-200"}`}>
               <p className={`text-xs font-bold ${mine ? "text-gold-300" : "text-brand-700"}`}>
                 {m.author_role === "staff" && "🛟 "}
                 {name}
               </p>
-              <p className="mt-1 whitespace-pre-line break-words">{m.body}</p>
+              <p dir="auto" className="mt-1 whitespace-pre-line break-words">{m.body}</p>
               <p className={`mt-1 text-[11px] ${mine ? "text-brand-200" : "text-slate-500"}`}>{time(m.created_at)}</p>
             </div>
           </li>

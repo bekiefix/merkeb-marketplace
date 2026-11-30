@@ -1,0 +1,86 @@
+// Notification titles are saved in English by the database.
+// Here we pick the translated title from the notification's KIND (and a few
+// details read from the English title, like the order number).
+// The longer body text stays as it was written.
+import type { MessageKey } from "./messages/en";
+import type { Vars } from "./translate";
+
+export const NOTIFICATION_ICONS: Record<string, string> = {
+  order_new: "🛍️",
+  order_shipped: "🚚",
+  order_delivered: "📦",
+  order_download: "⬇️",
+  order_completed: "✅",
+  review_new: "⭐",
+  review_reply: "💬",
+  review_hidden: "🙈",
+  support_reply: "🛟",
+  support_closed: "✔️",
+  reward_new: "🎁",
+  reward_cancelled: "🎁",
+  account_suspended: "⛔",
+  account_restored: "✅",
+  store_suspended: "⛔",
+  store_restored: "✅",
+  listing_removed: "⛔",
+  listing_restored: "✅",
+  moderation_warning: "⚠️",
+  report_reviewed: "🛡️",
+  verification_approved: "✓",
+  verification_rejected: "📋",
+  verification_revoked: "📋",
+  refund_issued: "💸",
+  dispute_opened: "⚖️",
+  dispute_message: "⚖️",
+  dispute_declined: "⚖️",
+  dispute_closed: "⚖️",
+  dispute_escalated: "⚖️",
+  dispute_resolved: "⚖️",
+};
+
+export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
+  switch (kind) {
+    case "order_new": {
+      const number = englishTitle.match(/New order\s+(\S+)/)?.[1];
+      return number ? { key: "notif.order_new", vars: { number } } : null;
+    }
+    case "review_new": {
+      const stars = englishTitle.match(/New (\d)-star/)?.[1];
+      return stars ? { key: "notif.review_new", vars: { stars } } : null;
+    }
+    case "reward_new":
+      return { key: englishTitle.includes("friend") ? "notif.reward_friend" : "notif.reward_welcome" };
+    case "dispute_message":
+      return { key: englishTitle.includes("your dispute") ? "notif.dispute_message_buyer" : "notif.dispute_message_seller" };
+    case "dispute_resolved":
+      return { key: englishTitle.includes("your dispute") ? "notif.dispute_resolved_buyer" : "notif.dispute_resolved_seller" };
+    case "order_shipped":
+    case "order_delivered":
+    case "order_download":
+    case "order_completed":
+    case "review_reply":
+    case "review_hidden":
+    case "support_reply":
+    case "support_closed":
+    case "reward_cancelled":
+    case "account_suspended":
+    case "account_restored":
+    case "store_suspended":
+    case "store_restored":
+    case "listing_removed":
+    case "listing_restored":
+    case "moderation_warning":
+    case "report_reviewed":
+    case "verification_approved":
+    case "verification_rejected":
+    case "verification_revoked":
+    case "refund_issued":
+    case "dispute_opened":
+    case "dispute_declined":
+    case "dispute_closed":
+    case "dispute_escalated":
+      return { key: `notif.${kind}` };
+    default:
+      return null; // unknown kind: show the saved title
+  }
+}

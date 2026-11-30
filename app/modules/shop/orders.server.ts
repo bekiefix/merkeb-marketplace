@@ -167,8 +167,9 @@ export async function getMyReviews(supabase: SupabaseClient, orderItemIds: strin
 }
 
 export function reviewErrorMessage(message: string) {
-  if (message.includes("NOT_COMPLETED")) return "You can review once you've confirmed you received the order.";
-  if (message.includes("INVALID_RATING")) return "Choose between 1 and 5 stars.";
-  if (message.includes("COMMENT_TOO_LONG")) return "Keep your review under 1,000 characters.";
-  return "Couldn't save your review. Please try again.";
+  // Returns a message key — the page translates it.
+  if (message.includes("NOT_COMPLETED")) return "review.err_not_completed" as const;
+  if (message.includes("INVALID_RATING")) return "review.err_rating" as const;
+  if (message.includes("COMMENT_TOO_LONG")) return "review.err_too_long" as const;
+  return "review.err_generic" as const;
 }

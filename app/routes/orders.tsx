@@ -4,6 +4,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
+import { formatDate } from "../lib/format";
+import { useLocale, useT } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "My orders — Merkeb" }, { name: "robots", content: "noindex" }];
@@ -34,25 +36,27 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 }
 
-const STATUS = {
-  pending_payment: { label: "Waiting for payment", style: "bg-gold-100 text-gold-900" },
-  paid: { label: "Paid", style: "bg-brand-50 text-brand-800" },
-  cancelled: { label: "Cancelled", style: "bg-slate-100 text-slate-600" },
+const STATUS_STYLE = {
+  pending_payment: "bg-gold-100 text-gold-900",
+  paid: "bg-brand-50 text-brand-800",
+  cancelled: "bg-slate-100 text-slate-600",
 } as const;
 
 export default function MyOrders({ loaderData }: Route.ComponentProps) {
   const { headerUser, orders } = loaderData;
+  const t = useT();
+  const locale = useLocale();
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
-        <h1 className="text-3xl font-bold text-ink">My orders</h1>
+        <h1 className="text-3xl font-bold text-ink">{t("orders.title")}</h1>
         {orders.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-brand-200 bg-white p-10 text-center">
             <p className="text-4xl" aria-hidden="true">📦</p>
-            <p className="mt-3 font-semibold text-ink">No orders yet</p>
+            <p className="mt-3 font-semibold text-ink">{t("orders.empty")}</p>
             <a href="/" className="mt-4 inline-block rounded-full bg-brand-700 px-6 py-2.5 font-semibold text-white hover:bg-brand-600">
-              Start shopping
+              {t("orders.start_shopping")}
             </a>
           </div>
         ) : (
@@ -66,13 +70,13 @@ export default function MyOrders({ loaderData }: Route.ComponentProps) {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink">{o.order_number}</p>
                     <p className="truncate text-sm text-slate-600">
-                      {new Date(o.created_at).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}
+                      {formatDate(o.created_at, locale)}
                       {" · "}
-                      {o.seller_orders.map((so) => so.stores?.name ?? "Seller").join(", ")}
+                      {o.seller_orders.map((so) => so.stores?.name ?? t("orders.seller")).join(", ")}
                     </p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS[o.status].style}`}>{STATUS[o.status].label}</span>
-                  <span className="w-28 text-right font-bold text-brand-700">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[o.status]}`}>{t(`ostatus.${o.status}`)}</span>
+                  <span className="w-28 text-end font-bold text-brand-700">
                     {formatMoney({ amountMinor: o.total_minor, currency: o.currency })}
                   </span>
                 </a>

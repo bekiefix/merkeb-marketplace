@@ -4,6 +4,8 @@ import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { TICKET_CATEGORIES } from "../modules/support/help-content";
 import { getOrderChoices, readTicketForm, supportErrorText, type TicketFormErrors } from "../modules/support/support.server";
+import { serverT } from "../modules/i18n/locale.server";
+import { useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Contact support — Merkeb" }, { name: "robots", content: "noindex" }];
@@ -46,7 +48,7 @@ export async function action({ request }: Route.ActionArgs) {
     about_order: values.orderId || null,
   });
   if (error || typeof ticketId !== "string") {
-    return data({ values, errors: { form: supportErrorText(error?.message ?? "") } as TicketFormErrors }, { status: 400, headers });
+    return data({ values, errors: { form: supportErrorText(error?.message ?? "", serverT(request)) } as TicketFormErrors }, { status: 400, headers });
   }
   throw redirect(`/help/tickets/${ticketId}?new=1`, { headers });
 }
@@ -59,38 +61,40 @@ export default function ContactSupport({ loaderData, actionData }: Route.Compone
   const values = actionData?.values;
   const errors = actionData?.errors ?? {};
   const busy = useNavigation().state === "submitting";
+  const t = useT();
+  const tx = useTx();
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
-        <a href="/help" className="text-sm font-semibold text-brand-700">← Help Center</a>
-        <h1 className="mt-3 text-3xl font-bold text-ink">Contact support</h1>
+        <a href="/help" className="text-sm font-semibold text-brand-700">{t("help.back")}</a>
+        <h1 className="mt-3 text-3xl font-bold text-ink">{t("help.contact")}</h1>
         <p className="mt-2 text-slate-600">
-          Tell us what happened. We'll reply on the ticket page and send you a 🔔 notification.
+          {t("help.contact_intro")}
         </p>
         <p className="mt-4 rounded-xl bg-gold-50 p-3 text-xs text-gold-900">
-          🔒 Never write passwords, one-time codes (OTP) or full card numbers in a ticket. Merkeb staff will never ask for them.
+          {t("help.no_secrets")}
         </p>
 
-        {errors.form && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{errors.form}</p>}
+        {errors.form && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{tx(errors.form)}</p>}
 
         <Form method="post" className="mt-6 space-y-5 rounded-2xl bg-white p-6 ring-1 ring-brand-100" noValidate>
           <div>
-            <label htmlFor="category" className="text-sm font-semibold text-ink">What is it about?</label>
+            <label htmlFor="category" className="text-sm font-semibold text-ink">{t("help.about")}</label>
             <select id="category" name="category" required defaultValue={values?.category ?? defaults.category} className={inputClass} aria-invalid={Boolean(errors.category)}>
-              <option value="" disabled>Choose a topic…</option>
+              <option value="" disabled>{t("help.choose_topic")}</option>
               {TICKET_CATEGORIES.map((c) => (
-                <option key={c.value} value={c.value}>{c.label}</option>
+                <option key={c.value} value={c.value}>{t(`tcat.${c.value}`)}</option>
               ))}
             </select>
-            {errors.category && <p className="mt-1 text-sm text-red-700">{errors.category}</p>}
+            {errors.category && <p className="mt-1 text-sm text-red-700">{tx(errors.category)}</p>}
           </div>
 
           <div>
-            <label htmlFor="orderId" className="text-sm font-semibold text-ink">Related order <span className="font-normal text-slate-500">(optional)</span></label>
+            <label htmlFor="orderId" className="text-sm font-semibold text-ink">{t("help.related_order")} <span className="font-normal text-slate-500">{t("common.optional")}</span></label>
             <select id="orderId" name="orderId" defaultValue={values?.orderId ?? defaults.orderId} className={inputClass}>
-              <option value="">No order</option>
+              <option value="">{t("help.no_order")}</option>
               {orders.map((o) => (
                 <option key={o.id} value={o.id}>{o.label}</option>
               ))}
@@ -98,19 +102,19 @@ export default function ContactSupport({ loaderData, actionData }: Route.Compone
           </div>
 
           <div>
-            <label htmlFor="subject" className="text-sm font-semibold text-ink">Title</label>
-            <input id="subject" name="subject" required minLength={5} maxLength={150} defaultValue={values?.subject} placeholder="e.g. My order hasn't arrived" className={inputClass} aria-invalid={Boolean(errors.subject)} />
-            {errors.subject && <p className="mt-1 text-sm text-red-700">{errors.subject}</p>}
+            <label htmlFor="subject" className="text-sm font-semibold text-ink">{t("help.subject")}</label>
+            <input id="subject" name="subject" required minLength={5} maxLength={150} defaultValue={values?.subject} placeholder={t("help.subject_placeholder")} className={inputClass} aria-invalid={Boolean(errors.subject)} />
+            {errors.subject && <p className="mt-1 text-sm text-red-700">{tx(errors.subject)}</p>}
           </div>
 
           <div>
-            <label htmlFor="body" className="text-sm font-semibold text-ink">Describe the problem</label>
-            <textarea id="body" name="body" required rows={6} minLength={10} maxLength={4000} defaultValue={values?.body} placeholder="What happened, when, and what you have tried so far." className={inputClass} aria-invalid={Boolean(errors.body)} />
-            {errors.body && <p className="mt-1 text-sm text-red-700">{errors.body}</p>}
+            <label htmlFor="body" className="text-sm font-semibold text-ink">{t("help.describe")}</label>
+            <textarea id="body" name="body" required rows={6} minLength={10} maxLength={4000} defaultValue={values?.body} placeholder={t("help.describe_placeholder")} className={inputClass} aria-invalid={Boolean(errors.body)} />
+            {errors.body && <p className="mt-1 text-sm text-red-700">{tx(errors.body)}</p>}
           </div>
 
           <button disabled={busy} className="w-full rounded-full bg-brand-700 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
-            {busy ? "Sending…" : "Send to support"}
+            {busy ? t("help.sending") : t("help.send")}
           </button>
         </Form>
       </main>

@@ -1,6 +1,7 @@
 // Disputes (server-only). Every change is a database function that checks
 // who you are; refunds are MOCK only.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { translate, type MessageKey, type Vars } from "../../i18n/translate";
 
 export type DisputeRow = {
   id: string;
@@ -43,26 +44,30 @@ export async function getDispute(supabase: SupabaseClient, id: string) {
   };
 }
 
-export function disputeErrorText(message: string) {
+type Translator = (key: MessageKey, vars?: Vars) => string;
+const ENGLISH: Translator = (key, vars) => translate("en", key, vars);
+
+// Pass serverT(request) to get the message in the visitor's language.
+export function disputeErrorText(message: string, t: Translator = ENGLISH) {
   const [code, detail] = message.split(":");
   const birr = (m: string | undefined) => `${(Number(m) / 100).toLocaleString("en", { minimumFractionDigits: 2 })} ETB`;
   switch (code) {
-    case "INVALID_AMOUNT": return `Enter an amount between 0.01 and ${birr(detail)}.`;
-    case "REFUND_TOO_LARGE": return `The most that can be refunded is ${birr(detail)}.`;
-    case "INVALID_DESCRIPTION": return "Describe the problem (10 to 2,000 characters).";
-    case "INVALID_MESSAGE": return "Write a message (at least 5 characters for an answer).";
-    case "DISPUTE_EXISTS": return "There is already an open dispute for this order.";
-    case "TOO_MANY_DISPUTES": return "This order has had 3 disputes already. Please contact support.";
-    case "NOT_DISPUTABLE": return "This order can't be disputed (it isn't paid, or it was already refunded).";
-    case "NOTHING_TO_REFUND": return "Everything for this order was already refunded.";
-    case "TOO_LATE": return "Disputes can be opened up to 30 days after the order. Please contact support.";
-    case "CANNOT_ESCALATE_YET": return "You can ask Merkeb to decide after the seller declines, or if they don't answer within 3 days.";
-    case "NOT_WAITING_FOR_SELLER": return "The seller can't answer at this stage.";
-    case "DISPUTE_CLOSED": return "This dispute is finished.";
-    case "TOO_MANY_MESSAGES": return "You're sending messages too quickly. Wait a little.";
-    case "REASON_REQUIRED": return "Write the reason for your decision (at least 5 characters).";
-    case "NOT_ALLOWED": return "Your role can't do this.";
-    case "ACCOUNT_SUSPENDED": return "Your account is suspended. Please contact support.";
-    default: return "Something went wrong. Please try again.";
+    case "INVALID_AMOUNT": return t("disp.err_invalid_amount", { max: birr(detail) });
+    case "REFUND_TOO_LARGE": return t("disp.err_too_large", { max: birr(detail) });
+    case "INVALID_DESCRIPTION": return t("disp.err_description");
+    case "INVALID_MESSAGE": return t("disp.err_message");
+    case "DISPUTE_EXISTS": return t("disp.err_exists");
+    case "TOO_MANY_DISPUTES": return t("disp.err_too_many");
+    case "NOT_DISPUTABLE": return t("disp.err_not_disputable");
+    case "NOTHING_TO_REFUND": return t("disp.all_refunded");
+    case "TOO_LATE": return t("disp.err_too_late");
+    case "CANNOT_ESCALATE_YET": return t("disp.err_cannot_escalate");
+    case "NOT_WAITING_FOR_SELLER": return t("disp.err_not_waiting");
+    case "DISPUTE_CLOSED": return t("disp.err_closed");
+    case "TOO_MANY_MESSAGES": return t("disp.err_too_many_msgs");
+    case "REASON_REQUIRED": return t("disp.err_reason_required");
+    case "NOT_ALLOWED": return t("disp.err_not_allowed");
+    case "ACCOUNT_SUSPENDED": return t("disp.err_suspended");
+    default: return t("common.try_again");
   }
 }

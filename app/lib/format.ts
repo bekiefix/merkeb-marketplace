@@ -11,14 +11,23 @@ export function formatBytes(n: number) {
 // print exactly the same text (no "hydration" mismatch).
 export const MARKET_TIME_ZONE = "Africa/Addis_Ababa";
 
-export function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("en", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: MARKET_TIME_ZONE,
-  });
+export function formatDateTime(iso: string, locale = "en") {
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: MARKET_TIME_ZONE };
+  try {
+    return new Date(iso).toLocaleString(locale, opts);
+  } catch {
+    return new Date(iso).toLocaleString("en", opts);
+  }
+}
+
+/** Just the clock time, e.g. "14:30" (Ethiopian time). */
+export function formatTime(iso: string, locale = "en") {
+  const opts: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", timeZone: MARKET_TIME_ZONE };
+  try {
+    return new Date(iso).toLocaleTimeString(locale, opts);
+  } catch {
+    return new Date(iso).toLocaleTimeString("en", opts);
+  }
 }
 
 // Day + month + year in the person's language (Ethiopian time zone).

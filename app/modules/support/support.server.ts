@@ -2,6 +2,7 @@
 // row-level security makes sure customers only see their own tickets.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TICKET_CATEGORIES } from "./help-content";
+import { translate, type MessageKey, type Vars } from "../../i18n/translate";
 
 export type TicketSummary = {
   id: string;
@@ -126,19 +127,23 @@ export function readTicketForm(form: FormData) {
     orderId: String(form.get("orderId") ?? ""),
   };
   const errors: TicketFormErrors = {};
-  if (!TICKET_CATEGORIES.some((c) => c.value === values.category)) errors.category = "Choose what your question is about.";
-  if (values.subject.length < 5 || values.subject.length > 150) errors.subject = "Write a short title (5 to 150 characters).";
-  if (values.body.length < 10 || values.body.length > 4000) errors.body = "Describe the problem (10 to 4,000 characters).";
+  if (!TICKET_CATEGORIES.some((c) => c.value === values.category)) errors.category = "help.err_category";
+  if (values.subject.length < 5 || values.subject.length > 150) errors.subject = "help.err_subject";
+  if (values.body.length < 10 || values.body.length > 4000) errors.body = "help.err_body";
   if (values.orderId && !UUID.test(values.orderId)) values.orderId = "";
   return { values, errors };
 }
 
-export function supportErrorText(message: string) {
-  if (message.includes("TOO_MANY_TICKETS")) return "You've opened 5 tickets today. Please reply in your existing tickets, or try again tomorrow.";
-  if (message.includes("TOO_MANY_MESSAGES")) return "You're sending messages too quickly. Wait a little and try again.";
-  if (message.includes("INVALID_ORDER")) return "That order can't be attached. Choose one of your orders.";
-  if (message.includes("TICKET_CLOSED")) return "This ticket was closed more than 30 days ago. Please open a new ticket.";
-  if (message.includes("INVALID_MESSAGE")) return "Write a message (up to 4,000 characters).";
-  if (message.includes("NOT_ALLOWED")) return "You can't do that.";
-  return "Something went wrong. Please try again.";
+type Translator = (key: MessageKey, vars?: Vars) => string;
+const ENGLISH: Translator = (key, vars) => translate("en", key, vars);
+
+// Pass serverT(request) to get the message in the visitor's language (form errors above are keys).
+export function supportErrorText(message: string, t: Translator = ENGLISH) {
+  if (message.includes("TOO_MANY_TICKETS")) return t("help.err_too_many_tickets");
+  if (message.includes("TOO_MANY_MESSAGES")) return t("help.err_too_many_msgs");
+  if (message.includes("INVALID_ORDER")) return t("help.err_invalid_order");
+  if (message.includes("TICKET_CLOSED")) return t("help.err_ticket_closed");
+  if (message.includes("INVALID_MESSAGE")) return t("help.err_message");
+  if (message.includes("NOT_ALLOWED")) return t("help.err_not_allowed");
+  return t("common.try_again");
 }
