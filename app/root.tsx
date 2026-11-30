@@ -5,13 +5,21 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  data,
+  useRouteLoaderData,
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
+import { getLocale } from "./modules/i18n/locale.server";
+
+// Runs for every page: which language to show.
+export async function loader({ request }: Route.LoaderArgs) {
+  return data({ locale: getLocale(request) }, { headers: { Vary: "Cookie, Accept-Language" } });
+}
 
 export const links: Route.LinksFunction = () => [
-    { rel: "icon", href: "/merkeb-icon.svg", type: "image/svg+xml" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -25,11 +33,15 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const rootData = useRouteLoaderData("root") as { locale?: string } | undefined;
+  const locale = isLocale(rootData?.locale) ? rootData.locale : DEFAULT_LOCALE;
+  const extraFont = fontFor(locale);
   return (
-    <html lang="en">
+    <html lang={locale} dir={dirOf(locale)}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {extraFont && <link rel="stylesheet" href={extraFont} />}
         <Meta />
         <Links />
       </head>

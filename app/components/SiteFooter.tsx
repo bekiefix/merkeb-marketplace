@@ -1,7 +1,9 @@
 import { Logo } from "./Logo";
+import { useT } from "../i18n/useT";
 
 // Bottom of every Merkeb page.
 export function SiteFooter() {
+  const t = useT();
   const year = new Date().getFullYear();
 
   return (
@@ -9,32 +11,30 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 text-sm sm:grid-cols-4">
         <div className="sm:col-span-2">
           <Logo variant="white" size={32} />
-          <p className="mt-3 max-w-sm text-brand-200">
-            Ethiopia's marketplace for products, digital goods and services. Free to list, safe to buy.
-          </p>
+          <p className="mt-3 max-w-sm text-brand-200">{t("footer.tagline")}</p>
         </div>
         <div>
-          <p className="font-semibold text-gold-300">Marketplace</p>
+          <p className="font-semibold text-gold-300">{t("footer.marketplace")}</p>
           <ul className="mt-3 space-y-2">
-            <li><a href="#" className="hover:text-white">Physical products</a></li>
-            <li><a href="#" className="hover:text-white">Digital products</a></li>
-            <li><a href="#" className="hover:text-white">Services</a></li>
-            <li><a href="#" className="hover:text-white">Sell on Merkeb</a></li>
+            <li><a href="/d/physical" className="hover:text-white">{t("dept.physical")}</a></li>
+            <li><a href="/d/digital" className="hover:text-white">{t("dept.digital")}</a></li>
+            <li><a href="/d/service" className="hover:text-white">{t("dept.service")}</a></li>
+            <li><a href="/seller" className="hover:text-white">{t("header.sell")}</a></li>
           </ul>
         </div>
         <div>
-          <p className="font-semibold text-gold-300">Help and policies</p>
+          <p className="font-semibold text-gold-300">{t("footer.help")}</p>
           <ul className="mt-3 space-y-2">
-            <li><a href="/help" className="hover:text-white">Help center</a></li>
-            <li><a href="/help#safety" className="hover:text-white">Trust and safety</a></li>
-            <li><a href="/help/contact" className="hover:text-white">Contact support</a></li>
-            <li><a href="#" className="hover:text-white">Terms of service</a></li>
-            <li><a href="#" className="hover:text-white">Privacy policy</a></li>
+            <li><a href="/help" className="hover:text-white">{t("footer.help_center")}</a></li>
+            <li><a href="/help#safety" className="hover:text-white">{t("footer.trust")}</a></li>
+            <li><a href="/help/contact" className="hover:text-white">{t("footer.contact")}</a></li>
+            <li><a href="#" className="hover:text-white">{t("footer.terms")}</a></li>
+            <li><a href="#" className="hover:text-white">{t("footer.privacy")}</a></li>
           </ul>
         </div>
       </div>
       <p className="border-t border-brand-800 py-5 text-center text-xs text-brand-300">
-        © {year} Merkeb. Prototype — all transactions are simulated.
+        © {year} Merkeb. {t("footer.prototype")}
       </p>
     </footer>
   );

@@ -3,10 +3,13 @@ import { discountPercent, formatMoney } from "../lib/money";
 import { Rating } from "./Rating";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { BoxIcon, DownloadIcon } from "./icons";
+import { useCategoryName, useT } from "../i18n/useT";
 
 // Card for a physical or digital product.
 // Shows the cover photo thumbnail, or a light placeholder when there is none.
 export function ProductCard({ product }: { product: ProductSummary }) {
+  const t = useT();
+  const catName = useCategoryName();
   const discount = product.originalPrice
     ? discountPercent(product.originalPrice, product.price)
     : 0;
@@ -27,10 +30,10 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         ) : (
           <Icon className="h-12 w-12" />
         )}
-        <div className="absolute left-3 top-3 flex gap-2">
+        <div className="absolute start-3 top-3 flex gap-2">
           {product.sponsored && (
             <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-              Sponsored
+              {t("card.sponsored")}
             </span>
           )}
           {discount > 0 && (
@@ -42,7 +45,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-xs font-medium text-gold-700">{product.category}</p>
+        <p className="text-xs font-medium text-gold-700">{catName(product.category)}</p>
         <h3 className="mt-1 line-clamp-2 text-sm font-semibold text-ink">
           {/* The link covers the whole card (see "after:" classes) */}
           <a href={product.href ?? "#"} className="after:absolute after:inset-0 group-hover:text-brand-700">

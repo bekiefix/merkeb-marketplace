@@ -1,4 +1,5 @@
-// Input checks for sign-up and sign-in. These run on the SERVER,
+// Input checks for sign-up and sign-in. Error values are translation keys
+// (see app/i18n/messages); pages show them with t(). These run on the SERVER,
 // so they cannot be bypassed by editing the page in the browser.
 
 export const LANGUAGES = [
@@ -16,10 +17,10 @@ export type FieldErrors = Partial<Record<"displayName" | "email" | "password" | 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validatePassword(password: string): string | undefined {
-  if (password.length < 10) return "Use at least 10 characters.";
-  if (password.length > 72) return "Use 72 characters or fewer.";
+  if (password.length < 10) return "err.password_short";
+  if (password.length > 72) return "err.password_long";
   if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    return "Include uppercase letters, lowercase letters and a number.";
+    return "err.password_mix";
   }
   return undefined;
 }
@@ -32,12 +33,12 @@ export function readSignUpForm(form: FormData) {
   const adult = form.get("adult") === "yes";
 
   const errors: FieldErrors = {};
-  if (displayName.length < 2 || displayName.length > 80) errors.displayName = "Enter a name between 2 and 80 characters.";
-  if (!EMAIL_PATTERN.test(email)) errors.email = "Enter a valid email address.";
+  if (displayName.length < 2 || displayName.length > 80) errors.displayName = "err.name_length";
+  if (!EMAIL_PATTERN.test(email)) errors.email = "err.email_invalid";
   const passwordError = validatePassword(password);
   if (passwordError) errors.password = passwordError;
-  if (!LANGUAGES.some((l) => l.code === language)) errors.language = "Choose a language.";
-  if (!adult) errors.adult = "You must be 18 or older to use Merkeb.";
+  if (!LANGUAGES.some((l) => l.code === language)) errors.language = "err.language";
+  if (!adult) errors.adult = "err.adult";
 
   return { values: { displayName, email, password, language: language as LanguageCode, adult }, errors };
 }
@@ -46,8 +47,8 @@ export function readSignInForm(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const errors: FieldErrors = {};
-  if (!EMAIL_PATTERN.test(email)) errors.email = "Enter a valid email address.";
-  if (!password) errors.password = "Enter your password.";
+  if (!EMAIL_PATTERN.test(email)) errors.email = "err.email_invalid";
+  if (!password) errors.password = "err.password_required";
   return { values: { email, password }, errors };
 }
 

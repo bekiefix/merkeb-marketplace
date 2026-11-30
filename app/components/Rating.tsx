@@ -1,3 +1,5 @@
+import { useT } from "../i18n/useT";
+
 // Star rating, e.g. ★ 4.6 (128). Shows "New" when there are no reviews yet.
 type RatingProps = {
   rating: number;
@@ -5,10 +7,11 @@ type RatingProps = {
 };
 
 export function Rating({ rating, reviewCount }: RatingProps) {
+  const t = useT();
   if (reviewCount === 0) {
     return (
       <span className="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
-        New
+        {t("card.new")}
       </span>
     );
   }
@@ -20,7 +23,7 @@ export function Rating({ rating, reviewCount }: RatingProps) {
       <span className="font-semibold text-ink">{rating.toFixed(1)}</span>
       <span>({reviewCount.toLocaleString("en")})</span>
       <span className="sr-only">
-        Rated {rating.toFixed(1)} out of 5 from {reviewCount} reviews
+        {t("card.rated", { rating: rating.toFixed(1), count: reviewCount })}
       </span>
     </span>
   );

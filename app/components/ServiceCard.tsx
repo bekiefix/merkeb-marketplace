@@ -2,10 +2,13 @@ import type { ServiceSummary } from "../modules/catalog/types";
 import { formatMoney } from "../lib/money";
 import { Rating } from "./Rating";
 import { VerifiedBadge } from "./VerifiedBadge";
+import { useCategoryName, useT } from "../i18n/useT";
 
 // Card for a fixed-price service listing.
 export function ServiceCard({ service }: { service: ServiceSummary }) {
-  const days = service.deliveryDays === 1 ? "1 day" : `${service.deliveryDays} days`;
+  const t = useT();
+  const catName = useCategoryName();
+  const days = service.deliveryDays === 1 ? t("card.day_one") : t("card.days", { count: service.deliveryDays });
 
   return (
     <article className="group relative flex flex-col rounded-2xl border border-brand-100 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg">
@@ -25,9 +28,9 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
 
       <p className="mt-4 flex items-center gap-2 text-xs font-medium text-gold-700">
         {service.sponsored && (
-          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">Sponsored</span>
+          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">{t("card.sponsored")}</span>
         )}
-        {service.category}
+        {catName(service.category)}
       </p>
       <h3 className="mt-1 line-clamp-2 font-semibold text-ink">
         <a href={service.href ?? "#"} className="after:absolute after:inset-0 group-hover:text-brand-700">
@@ -41,11 +44,11 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
 
       <div className="mt-auto flex items-end justify-between border-t border-brand-50 pt-4">
         <div>
-          <p className="text-[11px] uppercase tracking-wide text-slate-500">Starting at</p>
+          <p className="text-[11px] uppercase tracking-wide text-slate-500">{t("card.starting_at")}</p>
           <p className="text-lg font-bold text-brand-700">{formatMoney(service.startingPrice)}</p>
         </div>
         <p className="rounded-full bg-cream px-3 py-1 text-xs font-medium text-brand-800">
-          Delivery: {days}
+          {t("card.delivery", { days })}
         </p>
       </div>
     </article>

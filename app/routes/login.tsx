@@ -4,6 +4,9 @@ import { AuthShell } from "../components/AuthShell";
 import { FormField } from "../components/FormField";
 import { readSignInForm, safeRedirectPath, type FieldErrors } from "../modules/auth/validation";
 import { getSessionUser } from "../modules/auth/session.server";
+import { useT, useTx } from "../i18n/useT";
+import { isLocale } from "../i18n/locales";
+import { localeCookieHeader } from "../modules/i18n/locale.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Sign in — Merkeb" }];
@@ -23,16 +26,22 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const { supabase, headers } = await getSessionUser(request);
-  const { error } = await supabase.auth.signInWithPassword({ email: values.email, password: values.password });
+  const { data: signIn, error } = await supabase.auth.signInWithPassword({ email: values.email, password: values.password });
 
   if (error) {
     const message = /email not confirmed/i.test(error.message)
-      ? "Please confirm your email first. Check your inbox for the link."
+      ? "err.email_unconfirmed"
       : /rate limit|too many/i.test(error.message)
-        ? "Too many attempts. Please wait a few minutes and try again."
-        : "Email or password is incorrect."; // same message for both → no hints for attackers
+        ? "err.rate_limited"
+        : "err.login_failed"; // same message for both → no hints for attackers
     return data({ errors: { form: message }, email: values.email }, { status: 400, headers });
   }
+
+  // Use the language saved in the person's profile from now on
+  const { data: profile } = signIn.user
+    ? await supabase.from("profiles").select("preferred_language").eq("id", signIn.user.id).maybeSingle()
+    : { data: null };
+  if (isLocale(profile?.preferred_language)) headers.append("Set-Cookie", localeCookieHeader(profile.preferred_language, request));
 
   throw redirect(safeRedirectPath(form.get("redirectTo")), { headers });
 }
@@ -44,53 +53,55 @@ export default function Login({ actionData }: Route.ComponentProps) {
   const errors: FieldErrors = actionData?.errors ?? {};
   const confirmed = searchParams.get("confirmed") === "1";
   const confirmFailed = searchParams.get("error") === "confirm";
+  const t = useT();
+  const tx = useTx();
 
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to buy, sell and manage your orders.">
+    <AuthShell title={t("login.title")} subtitle={t("login.subtitle")}>
       {confirmed && (
-        <p className="mb-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">Your email is confirmed. Please sign in.</p>
+        <p className="mb-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{t("login.confirmed")}</p>
       )}
       {confirmFailed && (
         <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
-          That confirmation link is invalid or expired. Try signing in, or sign up again.
+          {t("login.confirm_failed")}
         </p>
       )}
       {errors.form && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
-          {errors.form}
+          {tx(errors.form)}
         </p>
       )}
       <Form method="post" className="space-y-4" noValidate>
         <input type="hidden" name="redirectTo" value={searchParams.get("redirectTo") ?? "/account"} />
         <FormField
-          label="Email"
+          label={t("auth.email")}
           name="email"
           type="email"
           autoComplete="email"
           required
           defaultValue={actionData?.email}
-          error={errors.email}
+          error={tx(errors.email)}
         />
         <FormField
-          label="Password"
+          label={t("auth.password")}
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          error={errors.password}
+          error={tx(errors.password)}
         />
         <button
           type="submit"
           disabled={busy}
           className="w-full rounded-full bg-brand-700 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
         >
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? t("login.busy") : t("login.submit")}
         </button>
       </Form>
       <p className="mt-6 text-center text-sm text-slate-600">
-        New to Merkeb?{" "}
+        {t("login.new")}{" "}
         <a href="/signup" className="font-semibold text-brand-700">
-          Create an account
+          {t("login.create")}
         </a>
       </p>
     </AuthShell>

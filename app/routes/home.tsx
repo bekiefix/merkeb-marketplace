@@ -11,6 +11,7 @@ import { SectionHeader } from "../components/SectionHeader";
 import { BadgeCheckIcon, BoxIcon, ChatIcon, DownloadIcon, ShieldIcon, ToolIcon } from "../components/icons";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getNewestStores, getTopCategories } from "../modules/catalog/listings.server";
+import { useCategoryName, useT } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -34,43 +35,28 @@ export async function loader({ request }: Route.LoaderArgs) {
   return data({ headerUser, categories, products, services, stores }, { headers });
 }
 
+// Text comes from the translation files (app/i18n/messages)
 const departments = [
-  {
-    title: "Physical products",
-    href: "/d/physical",
-    icon: <BoxIcon className="h-6 w-6" />,
-    description: "Electronics, fashion, home goods and more, delivered by trusted sellers.",
-    examples: ["Electronics", "Fashion", "Home", "Beauty"],
-  },
-  {
-    title: "Digital products",
-    href: "/d/digital",
-    icon: <DownloadIcon className="h-6 w-6" />,
-    description: "E-books, templates, courses, music and design assets with secure downloads.",
-    examples: ["E-books", "Courses", "Templates", "Music"],
-  },
-  {
-    title: "Services",
-    href: "/d/service",
-    icon: <ToolIcon className="h-6 w-6" />,
-    description: "Hire skilled professionals for design, writing, tutoring, repairs and more.",
-    examples: ["Design", "Writing", "Tutoring", "Repairs"],
-  },
-];
+  { key: "physical", href: "/d/physical", icon: <BoxIcon className="h-6 w-6" />, examples: ["electronics", "fashion", "home-kitchen", "beauty"] },
+  { key: "digital", href: "/d/digital", icon: <DownloadIcon className="h-6 w-6" />, examples: ["ebooks", "courses", "templates", "music-audio"] },
+  { key: "service", href: "/d/service", icon: <ToolIcon className="h-6 w-6" />, examples: ["design", "writing", "tutoring", "repairs"] },
+] as const;
 
 const trustPoints = [
-  { icon: <BadgeCheckIcon className="h-6 w-6" />, title: "Verified sellers", text: "Look for the verified badge on approved stores." },
-  { icon: <ShieldIcon className="h-6 w-6" />, title: "Buyer protection", text: "Open a dispute if an order doesn't arrive as described." },
-  { icon: <ChatIcon className="h-6 w-6" />, title: "Support in 5 languages", text: "English, Amharic, Afaan Oromoo, Arabic and French." },
-];
+  { icon: <BadgeCheckIcon className="h-6 w-6" />, title: "trust.verified_title", text: "trust.verified_text" },
+  { icon: <ShieldIcon className="h-6 w-6" />, title: "trust.protection_title", text: "trust.protection_text" },
+  { icon: <ChatIcon className="h-6 w-6" />, title: "trust.languages_title", text: "trust.languages_text" },
+] as const;
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { headerUser, categories, products, services, stores } = loaderData;
+  const t = useT();
+  const catName = useCategoryName();
 
   return (
     <div className="flex min-h-screen flex-col">
       <p className="bg-gold-100 px-4 py-2 text-center text-xs font-medium text-gold-900">
-        Merkeb prototype: test data only. No real payments are processed.
+        {t("home.banner")}
       </p>
 
       <SiteHeader user={headerUser} />
@@ -82,20 +68,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:py-24 md:grid-cols-[1.4fr_1fr]">
             <div>
               <p className="inline-block rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gold-300">
-                Free to list · Safe to buy
+                {t("home.pill")}
               </p>
               <h1 className="mt-5 text-4xl font-bold leading-tight sm:text-5xl">
-                Everything Ethiopia buys and sells, <span className="text-gold-400">in one place.</span>
+                {t("home.title_1")} <span className="text-gold-400">{t("home.title_2")}</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg text-brand-100">
-                Discover products, digital goods and services from sellers across every city.
+                {t("home.subtitle")}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#departments" className="rounded-full bg-gold-400 px-6 py-3 font-semibold text-ink hover:bg-gold-300">
-                  Start shopping
+                  {t("home.start_shopping")}
                 </a>
                 <a href="/seller" className="rounded-full border border-brand-300 px-6 py-3 font-semibold text-white hover:bg-brand-600">
-                  Open a free store
+                  {t("home.open_store")}
                 </a>
               </div>
             </div>
@@ -109,28 +95,35 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         {/* Departments */}
         <section id="departments" className="mx-auto max-w-6xl px-4 py-16">
-          <SectionHeader eyebrow="Departments" title="Shop by department" />
+          <SectionHeader eyebrow={t("home.departments_eyebrow")} title={t("home.departments_title")} />
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             {departments.map((d) => (
-              <DepartmentCard key={d.title} {...d} />
+              <DepartmentCard
+                key={d.key}
+                href={d.href}
+                icon={d.icon}
+                title={t(`dept.${d.key}`)}
+                description={t(`dept.${d.key}_desc`)}
+                examples={d.examples.map((slug) => catName(slug))}
+              />
             ))}
           </div>
         </section>
 
         {/* Newest products */}
         <section className="mx-auto max-w-6xl px-4 pb-16">
-          <SectionHeader eyebrow="Just listed" title="New products" linkLabel="View all" linkHref="/d/physical" />
+          <SectionHeader eyebrow={t("home.just_listed")} title={t("home.new_products")} linkLabel={t("common.view_all")} linkHref="/d/physical" />
           <div className="mt-8">
-            <ListingGrid cards={products} emptyText="No products listed yet." />
+            <ListingGrid cards={products} emptyText={t("home.no_products")} />
           </div>
         </section>
 
         {/* Services */}
         <section className="bg-white py-16">
           <div className="mx-auto max-w-6xl px-4">
-            <SectionHeader eyebrow="Services" title="Hire trusted professionals" linkLabel="View all" linkHref="/d/service" />
+            <SectionHeader eyebrow={t("home.services_eyebrow")} title={t("home.services_title")} linkLabel={t("common.view_all")} linkHref="/d/service" />
             <div className="mt-8">
-              <ListingGrid cards={services} emptyText="No services listed yet." />
+              <ListingGrid cards={services} emptyText={t("home.no_services")} />
             </div>
           </div>
         </section>
@@ -138,7 +131,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         {/* Stores */}
         {stores.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 py-16">
-            <SectionHeader eyebrow="Stores" title="New on Merkeb" />
+            <SectionHeader eyebrow={t("home.stores_eyebrow")} title={t("home.stores_title")} />
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {stores.map((store) => (
                 <StoreCard key={store.slug} store={store} />
@@ -156,8 +149,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   {point.icon}
                 </span>
                 <div>
-                  <p className="font-semibold text-ink">{point.title}</p>
-                  <p className="mt-1 text-sm text-slate-600">{point.text}</p>
+                  <p className="font-semibold text-ink">{t(point.title)}</p>
+                  <p className="mt-1 text-sm text-slate-600">{t(point.text)}</p>
                 </div>
               </div>
             ))}

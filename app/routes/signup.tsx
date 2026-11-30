@@ -3,6 +3,8 @@ import type { Route } from "./+types/signup";
 import { AuthShell } from "../components/AuthShell";
 import { FormField } from "../components/FormField";
 import { LANGUAGES, readSignUpForm, type FieldErrors } from "../modules/auth/validation";
+import { useLocale, useT, useTx } from "../i18n/useT";
+import { localeCookieHeader } from "../modules/i18n/locale.server";
 import { getSessionUser } from "../modules/auth/session.server";
 import { clearRefCookieHeader, getInviterName, readRefCookie } from "../modules/referrals/referrals.server";
 
@@ -46,16 +48,17 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (error) {
     const message = /rate limit/i.test(error.message)
-      ? "Too many sign-up emails were sent recently. Please wait and try again later."
+      ? "err.signup_rate"
       : /not authorized/i.test(error.message)
-        ? "During testing, Supabase only sends emails to your own team's addresses. Use your own email."
+        ? "err.signup_team_only"
         : /password/i.test(error.message)
-          ? "That password isn't strong enough. Try a longer one."
-          : "We couldn't create your account. Please try again.";
+          ? "err.signup_weak_password"
+          : "err.signup_failed";
     return data({ status: "error" as const, errors: { form: message }, email: values.email }, { status: 400, headers });
   }
 
   headers.append("Set-Cookie", clearRefCookieHeader()); // used once
+  headers.append("Set-Cookie", localeCookieHeader(values.language, request)); // show the chosen language
 
   // If email confirmation is OFF, the user is signed in immediately.
   if (result.session) {
@@ -71,62 +74,65 @@ export default function SignUp({ actionData, loaderData }: Route.ComponentProps)
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
   const errors: FieldErrors = actionData?.errors ?? {};
+  const t = useT();
+  const tx = useTx();
+  const locale = useLocale();
 
   if (actionData?.status === "check-email") {
     return (
-      <AuthShell title="Check your email" subtitle={`We sent a confirmation link to ${actionData.email}.`}>
+      <AuthShell title={t("signup.check_title")} subtitle={t("signup.check_subtitle", { email: actionData.email })}>
         <p className="text-sm text-slate-600">
-          Open the email and tap the link to activate your Merkeb account. The link works best in this same browser.
+          {t("signup.check_body")}
         </p>
         <a href="/login" className="mt-6 inline-block font-semibold text-brand-700">
-          Go to sign in →
+          {t("signup.go_sign_in")} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
         </a>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Create your Merkeb account" subtitle="One account to buy and sell. Free forever.">
+    <AuthShell title={t("signup.title")} subtitle={t("signup.subtitle")}>
       {loaderData?.inviterName && (
         <p className="mb-4 rounded-xl bg-gold-50 p-3 text-sm text-gold-900 ring-1 ring-gold-200">
-          🎁 <strong>{loaderData.inviterName}</strong> invited you! Sign up, and after your first order of 300 birr or more you
-          both get a <strong>100-birr reward</strong>.
+          {t("signup.invited", { name: loaderData.inviterName })}
         </p>
       )}
       {errors.form && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
-          {errors.form}
+          {tx(errors.form)}
         </p>
       )}
       <Form method="post" className="space-y-4" noValidate>
-        <FormField label="Your name" name="displayName" autoComplete="name" required error={errors.displayName} />
+        <FormField label={t("signup.name")} name="displayName" autoComplete="name" required error={tx(errors.displayName)} />
         <FormField
-          label="Email"
+          label={t("auth.email")}
           name="email"
           type="email"
           autoComplete="email"
           required
           defaultValue={actionData?.email}
-          error={errors.email}
+          error={tx(errors.email)}
         />
         <FormField
-          label="Password"
+          label={t("auth.password")}
           name="password"
           type="password"
           autoComplete="new-password"
           required
-          error={errors.password}
-          hint="At least 10 characters, with uppercase, lowercase and a number."
+          error={tx(errors.password)}
+          hint={t("signup.password_hint")}
         />
 
         <div>
           <label htmlFor="language" className="block text-sm font-medium text-ink">
-            Preferred language
+            {t("signup.language")}
           </label>
           <select
             id="language"
             name="language"
-            defaultValue="en"
+            defaultValue={locale}
+            key={locale}
             className="mt-1 w-full rounded-xl border border-brand-200 bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           >
             {LANGUAGES.map((l) => (
@@ -140,9 +146,9 @@ export default function SignUp({ actionData, loaderData }: Route.ComponentProps)
         <div>
           <label className="flex items-start gap-3 text-sm text-ink">
             <input type="checkbox" name="adult" value="yes" className="mt-0.5 h-4 w-4 accent-brand-700" />
-            <span>I confirm that I am 18 years or older and agree to Merkeb's terms of service.</span>
+            <span>{t("signup.adult")}</span>
           </label>
-          {errors.adult && <p className="mt-1 text-xs text-red-700">{errors.adult}</p>}
+          {errors.adult && <p className="mt-1 text-xs text-red-700">{tx(errors.adult)}</p>}
         </div>
 
         <button
@@ -150,13 +156,13 @@ export default function SignUp({ actionData, loaderData }: Route.ComponentProps)
           disabled={busy}
           className="w-full rounded-full bg-brand-700 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
         >
-          {busy ? "Creating account…" : "Create account"}
+          {busy ? t("signup.busy") : t("signup.submit")}
         </button>
       </Form>
       <p className="mt-6 text-center text-sm text-slate-600">
-        Already have an account?{" "}
+        {t("signup.have_account")}{" "}
         <a href="/login" className="font-semibold text-brand-700">
-          Sign in
+          {t("login.submit")}
         </a>
       </p>
     </AuthShell>

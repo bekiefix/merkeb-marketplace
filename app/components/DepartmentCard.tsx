@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useT } from "../i18n/useT";
 
 // A card for one of Merkeb's three departments.
 type DepartmentCardProps = {
@@ -10,6 +11,7 @@ type DepartmentCardProps = {
 };
 
 export function DepartmentCard({ title, description, icon, examples, href = "#" }: DepartmentCardProps) {
+  const t = useT();
   return (
     <a
       href={href}
@@ -31,7 +33,7 @@ export function DepartmentCard({ title, description, icon, examples, href = "#" 
         ))}
       </ul>
       <span className="mt-6 text-sm font-semibold text-brand-700">
-        Explore <span aria-hidden="true">→</span>
+        {t("common.explore")} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
       </span>
     </a>
   );

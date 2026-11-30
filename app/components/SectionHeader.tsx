@@ -15,7 +15,7 @@ export function SectionHeader({ eyebrow, title, linkLabel, linkHref = "#" }: Sec
       </div>
       {linkLabel && (
         <a href={linkHref} className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-600">
-          {linkLabel} <span aria-hidden="true">→</span>
+          {linkLabel} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
         </a>
       )}
     </div>

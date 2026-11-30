@@ -47,6 +47,7 @@ export default [
   route("messages/start", "routes/messages.start.tsx"),
   route("messages/:id", "routes/messages.thread.tsx"),
   route("notifications", "routes/notifications.tsx"),
+  route("set-language", "routes/set-language.tsx"),
   route("disputes", "routes/disputes.tsx"),
   route("disputes/new", "routes/disputes.new.tsx"),
   route("disputes/:id", "routes/disputes.thread.tsx"),

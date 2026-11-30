@@ -6,7 +6,7 @@
    ========================================================= */
 @theme {
   /* Fonts: Inter for Latin text, Noto Sans Ethiopic fallback for Amharic */
-  --font-sans: "Inter", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif,
+  --font-sans: "Inter", "Noto Sans Ethiopic", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
   /* Brand — deep teal (primary). Main brand color = brand-700 */
@@ -43,4 +43,9 @@
 html,
 body {
   @apply bg-cream text-ink antialiased;
+}
+
+/* Arabic reads better with its own font first */
+html[lang="ar"] body {
+  font-family: "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
