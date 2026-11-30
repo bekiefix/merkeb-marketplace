@@ -1,4 +1,5 @@
 import { data } from "react-router";
+import { useCategoryName, useT } from "../i18n/useT";
 import type { Route } from "./+types/category";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -40,7 +41,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export default function CategoryPage({ loaderData }: Route.ComponentProps) {
   const { headerUser, categories, category, parent, children, cards, sponsored, sort, activeTop } = loaderData;
-  const dept = DEPARTMENT_PAGES[category.department];
+  const t = useT();
+  const catName = useCategoryName();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -48,23 +50,23 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
       <CategoryNav categories={categories} activeSlug={activeTop} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-          <a href="/" className="hover:text-brand-700">Home</a>
+        <nav aria-label={t("browse.breadcrumb")} className="text-sm text-slate-600">
+          <a href="/" className="hover:text-brand-700">{t("browse.home")}</a>
           <span className="mx-2">/</span>
-          <a href={`/d/${category.department}`} className="hover:text-brand-700">{dept.title}</a>
+          <a href={`/d/${category.department}`} className="hover:text-brand-700">{t(`dept.${category.department}`)}</a>
           {parent && (
             <>
               <span className="mx-2">/</span>
-              <a href={`/c/${parent.slug}`} className="hover:text-brand-700">{parent.name}</a>
+              <a href={`/c/${parent.slug}`} className="hover:text-brand-700">{catName(parent.name)}</a>
             </>
           )}
         </nav>
 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-ink">{category.name}</h1>
+            <h1 className="text-3xl font-bold text-ink">{catName(category.name)}</h1>
             <p className="mt-1 text-sm text-slate-600">
-              {cards.length} {cards.length === 1 ? "listing" : "listings"}
+              {cards.length === 1 ? t("browse.listings_one") : t("browse.listings", { count: cards.length })}
             </p>
           </div>
           <SortSelect value={sort} />
@@ -75,7 +77,7 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
             {children.map((c) => (
               <li key={c.slug}>
                 <a href={`/c/${c.slug}`} className="block rounded-full border border-brand-200 bg-white px-4 py-1.5 text-sm text-brand-800 hover:border-brand-500">
-                  {c.name}
+                  {catName(c.name)}
                 </a>
               </li>
             ))}
@@ -84,7 +86,7 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
 
         <div className="mt-8">
           <SponsoredStrip cards={sponsored} />
-          <ListingGrid cards={cards} emptyText={`No ${category.name.toLowerCase()} listed yet.`} />
+          <ListingGrid cards={cards} emptyText={t("browse.none_in_category", { name: catName(category.name) })} />
         </div>
       </main>
       <SiteFooter />
@@ -93,10 +95,11 @@ export default function CategoryPage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const t = useT();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-      <h1 className="text-2xl font-bold text-ink">Category not found</h1>
-      <a href="/" className="mt-6 font-semibold text-brand-700">← Back to Merkeb</a>
+      <h1 className="text-2xl font-bold text-ink">{t("browse.category_not_found")}</h1>
+      <a href="/" className="mt-6 font-semibold text-brand-700"><span className="inline-block rtl:rotate-180">←</span> {t("browse.back")}</a>
     </div>
   );
 }

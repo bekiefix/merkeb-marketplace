@@ -1,6 +1,7 @@
 // Discount codes: form reading and labels (safe for the browser).
 import { parseMoneyToMinor } from "../catalog/listing-form";
 import { formatMoney } from "../../lib/money";
+import type { MessageKey } from "../../i18n/translate";
 
 export type CouponRow = {
   id: string;
@@ -99,9 +100,24 @@ export function readCouponForm(form: FormData) {
   };
 }
 
-/** Friendly text for the database's COUPON_* codes. */
-export function couponErrorText(message: string) {
+type Translator = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+/** Friendly text for the database's COUPON_* codes (translated when t is given). */
+export function couponErrorText(message: string, t?: Translator) {
   const [code, detail] = message.split(":");
+  if (t) {
+    const keys: Record<string, MessageKey> = {
+      COUPON_NOT_FOUND: "coupon.not_found",
+      COUPON_INACTIVE: "coupon.inactive",
+      COUPON_NOT_STARTED: "coupon.not_started",
+      COUPON_EXPIRED: "coupon.expired",
+      COUPON_USED_UP: "coupon.used_up",
+      COUPON_ALREADY_USED: "coupon.already_used",
+      COUPON_MIN_SUBTOTAL: "coupon.min_subtotal",
+    };
+    const key = keys[code];
+    return key ? t(key, { amount: birr(Number(detail) || 0) }) : null;
+  }
   switch (code) {
     case "COUPON_NOT_FOUND": return "This code doesn't exist for the stores in your cart.";
     case "COUPON_INACTIVE": return "This code is switched off by the seller.";

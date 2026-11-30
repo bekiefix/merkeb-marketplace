@@ -33,7 +33,8 @@ export type CartLine = {
   quantity: number;
   maxQuantity: number;
   lineTotalMinor: number;
-  problem: string | null; // e.g. "Only 2 left"
+  problem: string | null; // translation key, e.g. "cart.problem_only" (with stock)
+  stock: number;
 };
 
 export type CartGroup = {
@@ -68,9 +69,9 @@ export async function getCart(supabase: SupabaseClient, userId: string) {
     const maxQuantity = l.department === "physical" ? Math.max(0, Math.min(99, stock)) : 1;
     const problem =
       l.department === "physical" && stock === 0
-        ? "Out of stock"
+        ? "cart.problem_out"
         : l.department === "physical" && row.quantity > stock
-          ? `Only ${stock} left. Please lower the quantity.`
+          ? "cart.problem_only"
           : null;
 
     const line: CartLine = {
@@ -86,6 +87,7 @@ export async function getCart(supabase: SupabaseClient, userId: string) {
       maxQuantity,
       lineTotalMinor: l.price_minor * row.quantity, // integers only
       problem,
+      stock,
     };
 
     const group =
@@ -128,9 +130,10 @@ export async function addToCart(supabase: SupabaseClient, userId: string, listin
     : await supabase.from("cart_items").insert({ user_id: userId, listing_id: listingId, quantity: qty });
 
   if (!error) return { ok: true as const };
-  if (/own listing/i.test(error.message)) return { ok: false as const, message: "This is your own listing." };
-  if (/not available/i.test(error.message)) return { ok: false as const, message: "This item is no longer available." };
-  return { ok: false as const, message: "Couldn't add to cart. Please try again." };
+  if (/own listing/i.test(error.message)) return { ok: false as const, message: "shop.own_listing" };
+  if (/not available/i.test(error.message)) return { ok: false as const, message: "shop.unavailable" };
+  if (/ACCOUNT_SUSPENDED/.test(error.message)) return { ok: false as const, message: "checkout.err_suspended" };
+  return { ok: false as const, message: "shop.add_failed" };
 }
 
 export async function updateCartQuantity(supabase: SupabaseClient, itemId: string, quantity: number) {

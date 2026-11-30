@@ -1,12 +1,16 @@
 import { Form } from "react-router";
 import { SORT_OPTIONS, type SortOption } from "../modules/catalog/browse";
+import { useT } from "../i18n/useT";
+
+const SORT_KEYS = { newest: "sort.newest", "price-asc": "sort.price_asc", "price-desc": "sort.price_desc" } as const;
 
 // "Sort by" dropdown. Changes the ?sort= part of the address.
 export function SortSelect({ value }: { value: SortOption }) {
+  const t = useT();
   return (
     <Form method="get" className="flex items-center gap-2 text-sm">
       <label htmlFor="sort" className="text-slate-600">
-        Sort by
+        {t("browse.sort_by")}
       </label>
       <select
         id="sort"
@@ -17,12 +21,12 @@ export function SortSelect({ value }: { value: SortOption }) {
       >
         {SORT_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {t(SORT_KEYS[o.value])}
           </option>
         ))}
       </select>
       <noscript>
-        <button type="submit" className="rounded-full border px-3 py-1">Apply</button>
+        <button type="submit" className="rounded-full border px-3 py-1">{t("browse.apply")}</button>
       </noscript>
     </Form>
   );

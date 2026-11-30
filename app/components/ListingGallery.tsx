@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useT } from "../i18n/useT";
 
 type GalleryImage = { id: string; url: string; thumbUrl: string; width: number | null; height: number | null };
 
 // Big photo with small thumbnails underneath.
 export function ListingGallery({ images, title }: { images: GalleryImage[]; title: string }) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const current = images[Math.min(index, images.length - 1)];
 
@@ -26,7 +28,7 @@ export function ListingGallery({ images, title }: { images: GalleryImage[]; titl
               <button
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Show photo ${i + 1}`}
+                aria-label={t("gallery.show_photo", { n: i + 1 })}
                 aria-current={i === index}
                 className={`h-16 w-16 overflow-hidden rounded-xl border-2 sm:h-20 sm:w-20 ${
                   i === index ? "border-gold-400" : "border-transparent opacity-70 hover:opacity-100"

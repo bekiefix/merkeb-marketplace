@@ -8,6 +8,7 @@ import { getSponsored } from "../modules/catalog/sponsored.server";
 import { SearchFilters } from "../components/SearchFilters";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getFilterOptions, hasAnyFilter, readSearchFilters, searchListings } from "../modules/catalog/search.server";
+import { useT } from "../i18n/useT";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const q = loaderData?.filters.q;
@@ -27,15 +28,17 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 const SORTS = [
-  { value: "relevance", label: "Best match" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
+  { value: "relevance", label: "sort.relevance" },
+  { value: "newest", label: "sort.newest" },
+  { value: "price-asc", label: "sort.price_asc" },
+  { value: "price-desc", label: "sort.price_desc" },
 ] as const;
 
 export default function SearchPage({ loaderData }: Route.ComponentProps) {
   const { headerUser, filters, cards, total, failed, categories, cities, activeCount, searched, sponsored } = loaderData;
   const sorts = filters.q ? SORTS : SORTS.filter((s) => s.value !== "relevance");
+  const t = useT();
+  const countText = `${total >= 200 ? t("search.results", { count: "200+" }) : total === 1 ? t("search.result_one") : t("search.results", { count: total })}${total > cards.length ? ` · ${t("search.showing", { count: cards.length })}` : ""}`;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,12 +47,10 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-ink sm:text-3xl">
-              {filters.q ? <>Results for “{filters.q}”</> : "Browse everything"}
+              {filters.q ? t("search.results_for", { q: filters.q }) : t("search.browse_all")}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              {failed
-                ? "Search is temporarily unavailable."
-                : `${total >= 200 ? "200+" : total} ${total === 1 ? "result" : "results"}${total > cards.length ? ` · showing ${cards.length}` : ""}`}
+              {failed ? t("search.unavailable") : countText}
             </p>
           </div>
 
@@ -57,7 +58,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
           <Form method="get" action="/search" className="flex items-center gap-2 text-sm">
             {Object.entries(filters).map(([k, v]) => (k !== "sort" && v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
             <label htmlFor="s-sort" className="text-slate-600">
-              Sort by
+              {t("browse.sort_by")}
             </label>
             <select
               id="s-sort"
@@ -68,7 +69,7 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
             >
               {sorts.map((s) => (
                 <option key={s.value} value={s.value}>
-                  {s.label}
+                  {t(s.label)}
                 </option>
               ))}
             </select>
@@ -84,14 +85,14 @@ export default function SearchPage({ loaderData }: Route.ComponentProps) {
             {cards.length === 0 && searched ? (
               <div className="rounded-2xl border border-dashed border-brand-200 bg-white p-10 text-center">
                 <p className="text-4xl" aria-hidden="true">🔍</p>
-                <p className="mt-3 font-semibold text-ink">No results found</p>
-                <p className="mt-1 text-sm text-slate-600">Try fewer words, a different spelling, or remove some filters.</p>
+                <p className="mt-3 font-semibold text-ink">{t("search.no_results")}</p>
+                <p className="mt-1 text-sm text-slate-600">{t("search.no_results_tip")}</p>
                 <a href="/search" className="mt-4 inline-block text-sm font-semibold text-brand-700">
-                  Clear search
+                  {t("search.clear")}
                 </a>
               </div>
             ) : (
-              <ListingGrid cards={cards} emptyText="Nothing listed yet." />
+              <ListingGrid cards={cards} emptyText={t("search.nothing")} />
             )}
           </section>
         </div>

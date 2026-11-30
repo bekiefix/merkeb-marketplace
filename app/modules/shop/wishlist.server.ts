@@ -15,13 +15,13 @@ export async function isSaved(supabase: SupabaseClient, userId: string, listingI
 export async function toggleWishlist(supabase: SupabaseClient, userId: string, listingId: string) {
   if (await isSaved(supabase, userId, listingId)) {
     await supabase.from("wishlist_items").delete().eq("user_id", userId).eq("listing_id", listingId);
-    return { saved: false, message: "Removed from your wishlist." };
+    return { saved: false, message: "wish.removed" };
   }
   const { error } = await supabase.from("wishlist_items").insert({ user_id: userId, listing_id: listingId });
   if (error) {
-    return { saved: false, message: /own listing/i.test(error.message) ? "This is your own listing." : "Couldn't save this item." };
+    return { saved: false, message: /own listing/i.test(error.message) ? "shop.own_listing" : "wish.save_failed" };
   }
-  return { saved: true, message: "Saved to your wishlist." };
+  return { saved: true, message: "wish.saved" };
 }
 
 /** Saved items that are still available, newest first. */

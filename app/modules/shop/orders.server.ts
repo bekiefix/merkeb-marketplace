@@ -1,5 +1,7 @@
 // Orders and checkout (server-only). All writes go through database functions.
 import { couponErrorText } from "./coupon-form";
+import { formatMoney } from "../../lib/money";
+import type { MessageKey } from "../../i18n/translate";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizePhone } from "../auth/profile";
 
@@ -13,17 +15,43 @@ export function readCheckoutForm(form: FormData, needsShipping: boolean) {
   const note = String(form.get("note") ?? "").trim();
 
   const errors: CheckoutErrors = {};
-  if (name.length < 2 || name.length > 80) errors.name = "Enter the name of the person receiving the order.";
-  if (!phone) errors.phone = "Enter a valid phone number, e.g. 0911234567.";
-  if (needsShipping && !city) errors.city = "Enter the delivery city.";
-  if (needsShipping && address.length < 3) errors.address = "Enter a delivery address or landmark.";
-  if (city.length > 80) errors.city = "City name is too long.";
-  if (address.length > 200) errors.address = "Keep the address under 200 characters.";
+  // Values are translation keys (shown with t() on the page)
+  if (name.length < 2 || name.length > 80) errors.name = "checkout.err_name";
+  if (!phone) errors.phone = "checkout.err_phone";
+  if (needsShipping && !city) errors.city = "checkout.err_city";
+  if (needsShipping && address.length < 3) errors.address = "checkout.err_address";
+  if (city.length > 80) errors.city = "checkout.err_city_long";
+  if (address.length > 200) errors.address = "checkout.err_address_long";
   if (note.length > 300) errors.note = "Keep the note under 300 characters.";
   return { values: { name, phone: phone ?? "", city, address, note }, errors };
 }
 
 /** Turns database error codes into friendly messages. */
+type Translator = (key: MessageKey, vars?: Record<string, string | number>) => string;
+
+/** Database error code → text in the shopper's language. */
+export function translateCheckoutError(message: string, t: Translator): string {
+  const coupon = couponErrorText(message, t);
+  if (coupon) return t("checkout.err_code_prefix", { text: coupon });
+  if (message.includes("ACCOUNT_SUSPENDED")) return t("checkout.err_suspended");
+  if (message.includes("VOUCHER_NOT_AVAILABLE")) return t("checkout.err_voucher_gone");
+  if (message.includes("VOUCHER_MIN_ORDER")) {
+    const min = Number(message.split("VOUCHER_MIN_ORDER:")[1]) || 0;
+    return t("checkout.err_voucher_min", { amount: formatMoney({ amountMinor: min, currency: "ETB" }) });
+  }
+  const [code, ...rest] = message.split(":");
+  const item = rest.join(":");
+  switch (code) {
+    case "CART_EMPTY": return t("checkout.err_cart_empty");
+    case "OUT_OF_STOCK": return t("checkout.err_out_of_stock", { item });
+    case "ITEM_UNAVAILABLE": return t("checkout.err_unavailable", { item });
+    case "OWN_LISTING": return t("checkout.err_own", { item });
+    case "ADDRESS_REQUIRED": return t("checkout.err_address_required");
+    case "INVALID_PHONE": return t("checkout.err_phone_invalid");
+    default: return t("checkout.err_failed");
+  }
+}
+
 export function checkoutErrorMessage(message: string): string {
   const coupon = couponErrorText(message);
   if (coupon) return `Discount code: ${coupon}`;
@@ -67,7 +95,7 @@ export async function placeOrder(
     coupon_code: couponCode,
     use_voucher: voucherId,
   });
-  if (error) return { ok: false as const, message: checkoutErrorMessage(error.message) };
+  if (error) return { ok: false as const, message: checkoutErrorMessage(error.message), code: error.message };
   const row = (data as { order_id: string; payment_id: string; order_number: string }[])[0];
   return { ok: true as const, ...row };
 }

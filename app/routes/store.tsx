@@ -1,4 +1,6 @@
 import { data } from "react-router";
+import { useLocale, useT } from "../i18n/useT";
+import { formatDate } from "../lib/format";
 import type { Route } from "./+types/store";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
@@ -43,7 +45,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export default function StorePage({ loaderData }: Route.ComponentProps) {
   const { headerUser, store, isOwner, cards, sort, reviews, average } = loaderData;
   const verified = store.verification_status === "verified";
-  const since = new Date(store.created_at).toLocaleDateString("en", { month: "long", year: "numeric" });
+  const t = useT();
+  const locale = useLocale();
+  const since = formatDate(store.created_at, locale, { month: "long", year: "numeric" });
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -65,7 +69,7 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
                   {verified && <VerifiedBadge />}
                 </h1>
                 <p className="text-sm text-slate-600">
-                  {store.city ? `${store.city} · ` : ""}On Merkeb since {since}
+                  {store.city ? `${store.city} · ` : ""}{t("store.since", { date: since })}
                 </p>
                 {store.review_count > 0 && (
                   <a href="#store-reviews" className="mt-1 inline-flex items-center gap-1 text-sm text-slate-600">
@@ -77,10 +81,10 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
             {isOwner && (
               <div className="flex gap-2">
                 <a href="/seller/listings/new" className="rounded-full bg-gold-400 px-5 py-2 text-sm font-semibold text-ink hover:bg-gold-300">
-                  + Add listing
+                  {t("store.add_listing")}
                 </a>
                 <a href="/seller/store" className="rounded-full border border-brand-700 px-5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-                  Edit store
+                  {t("store.edit")}
                 </a>
               </div>
             )}
@@ -93,21 +97,24 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
         <section className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="text-2xl font-bold text-ink">
-              Listings <span className="text-base font-normal text-slate-500">({cards.length})</span>
+              {t("store.listings")} <span className="text-base font-normal text-slate-500">({cards.length})</span>
             </h2>
             {cards.length > 1 && <SortSelect value={sort} />}
           </div>
           <div className="mt-6">
             <ListingGrid
               cards={cards}
-              emptyText={isOwner ? "You have no live listings yet." : "No listings yet. Check back soon."}
+              emptyText={isOwner ? t("store.owner_empty") : t("store.empty")}
             />
           </div>
         </section>
 
         <section id="store-reviews" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-12">
           <h2 className="text-2xl font-bold text-ink">
-            Store reviews {store.review_count > 0 && <span className="text-base font-normal text-slate-500">· {average.toFixed(1)} out of 5 ({store.review_count})</span>}
+            {t("store.reviews")}{" "}
+            {store.review_count > 0 && (
+              <span className="text-base font-normal text-slate-500">· {t("listing.out_of_5", { rating: average.toFixed(1), count: store.review_count })}</span>
+            )}
           </h2>
           <div className="mt-6 max-w-3xl">
             <ReviewList reviews={reviews} storeName={store.name} />
@@ -120,12 +127,13 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const t = useT();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
       <p className="text-5xl" aria-hidden="true">🧭</p>
-      <h1 className="mt-4 text-2xl font-bold text-ink">Store not found</h1>
-      <p className="mt-2 text-slate-600">This store doesn't exist or isn't available right now.</p>
-      <a href="/" className="mt-6 font-semibold text-brand-700">← Back to Merkeb</a>
+      <h1 className="mt-4 text-2xl font-bold text-ink">{t("store.not_found")}</h1>
+      <p className="mt-2 text-slate-600">{t("store.not_found_text")}</p>
+      <a href="/" className="mt-6 font-semibold text-brand-700"><span className="inline-block rtl:rotate-180">←</span> {t("browse.back")}</a>
     </div>
   );
 }

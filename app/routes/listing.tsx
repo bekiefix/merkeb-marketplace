@@ -1,4 +1,5 @@
 import { data, Form } from "react-router";
+import { useCategoryName, useT } from "../i18n/useT";
 import { recordSponsoredClick } from "../modules/catalog/sponsored.server";
 import type { Route } from "./+types/listing";
 import { SiteHeader } from "../components/SiteHeader";
@@ -120,12 +121,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   );
 }
 
-const CONDITION_LABEL = { new: "New", used: "Used", refurbished: "Refurbished" } as const;
 const STATUS_NOTE = {
-  draft: "This is a draft. Only you can see it.",
-  paused: "This listing is paused. Only you can see it.",
-  removed: "This listing was removed by Merkeb moderators and is hidden from buyers.",
-  active: "",
+  draft: "listing.draft_note",
+  paused: "listing.paused_note",
+  removed: "listing.removed_note",
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
@@ -137,7 +136,8 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
   const discount = original ? discountPercent(original, price) : 0;
   const Icon = listing.department === "service" ? ToolIcon : listing.department === "digital" ? DownloadIcon : BoxIcon;
   const inStock = listing.department !== "physical" || (listing.stock_quantity ?? 0) > 0;
-  const dept = DEPARTMENT_PAGES[listing.department];
+  const t = useT();
+  const catName = useCategoryName();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -145,21 +145,21 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         {listing.status !== "active" && (
           <p className="mb-6 rounded-xl bg-gold-100 p-4 text-sm font-medium text-gold-900">
-            {STATUS_NOTE[listing.status]}{" "}
+            {t(STATUS_NOTE[listing.status])}{" "}
             {listing.status !== "removed" && (
-              <a href={`/seller/listings/${listing.id}`} className="underline">Edit listing</a>
+              <a href={`/seller/listings/${listing.id}`} className="underline">{t("listing.edit")}</a>
             )}
           </p>
         )}
 
-        <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-          <a href="/" className="hover:text-brand-700">Home</a>
+        <nav aria-label={t("browse.breadcrumb")} className="text-sm text-slate-600">
+          <a href="/" className="hover:text-brand-700">{t("browse.home")}</a>
           <span className="mx-2">/</span>
-          <a href={`/d/${listing.department}`} className="hover:text-brand-700">{dept.title}</a>
+          <a href={`/d/${listing.department}`} className="hover:text-brand-700">{t(`dept.${listing.department}`)}</a>
           {listing.categories && (
             <>
               <span className="mx-2">/</span>
-              <a href={`/c/${listing.categories.slug}`} className="hover:text-brand-700">{listing.categories.name}</a>
+              <a href={`/c/${listing.categories.slug}`} className="hover:text-brand-700">{catName(listing.categories.name)}</a>
             </>
           )}
         </nav>
@@ -175,7 +175,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               </div>
             )}
             {discount > 0 && (
-              <span className="absolute left-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-sm font-bold text-ink">
+              <span className="absolute start-4 top-4 rounded-full bg-gold-400 px-3 py-1 text-sm font-bold text-ink">
                 −{discount}%
               </span>
             )}
@@ -186,14 +186,15 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             <h1 className="text-2xl font-bold text-ink sm:text-3xl">{listing.title}</h1>
             {listing.review_count > 0 ? (
               <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-brand-700">
-                <Stars rating={average} /> <strong className="text-ink">{average.toFixed(1)}</strong> · {listing.review_count} review{listing.review_count === 1 ? "" : "s"}
+                <Stars rating={average} /> <strong className="text-ink">{average.toFixed(1)}</strong> ·{" "}
+                {listing.review_count === 1 ? t("listing.reviews_one") : t("listing.reviews", { count: listing.review_count })}
               </a>
             ) : (
-              <p className="mt-2 text-sm text-slate-500">No reviews yet</p>
+              <p className="mt-2 text-sm text-slate-500">{t("listing.no_reviews")}</p>
             )}
 
             <div className="mt-4 flex items-baseline gap-3">
-              {listing.department === "service" && <span className="text-sm text-slate-500">Starting at</span>}
+              {listing.department === "service" && <span className="text-sm text-slate-500">{t("card.starting_at")}</span>}
               <span className="text-3xl font-bold text-brand-700">{formatMoney(price)}</span>
               {original && <span className="text-lg text-slate-400 line-through">{formatMoney(original)}</span>}
             </div>
@@ -202,30 +203,30 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               {listing.department === "physical" && (
                 <>
                   <div className="flex gap-2">
-                    <dt className="w-28 text-slate-500">Availability</dt>
+                    <dt className="w-28 text-slate-500">{t("listing.availability")}</dt>
                     <dd className={inStock ? "font-medium text-brand-700" : "font-medium text-red-700"}>
-                      {inStock ? `In stock (${listing.stock_quantity})` : "Out of stock"}
+                      {inStock ? t("listing.in_stock", { count: listing.stock_quantity ?? 0 }) : t("listing.out_of_stock")}
                     </dd>
                   </div>
                   {listing.condition && (
                     <div className="flex gap-2">
-                      <dt className="w-28 text-slate-500">Condition</dt>
-                      <dd className="font-medium text-ink">{CONDITION_LABEL[listing.condition]}</dd>
+                      <dt className="w-28 text-slate-500">{t("listing.condition")}</dt>
+                      <dd className="font-medium text-ink">{t(`cond.${listing.condition}`)}</dd>
                     </div>
                   )}
                 </>
               )}
               {listing.department === "service" && (
                 <div className="flex gap-2">
-                  <dt className="w-28 text-slate-500">Delivery time</dt>
+                  <dt className="w-28 text-slate-500">{t("listing.delivery_time")}</dt>
                   <dd className="font-medium text-ink">
-                    {listing.delivery_days} {listing.delivery_days === 1 ? "day" : "days"}
+                    {listing.delivery_days === 1 ? t("card.day_one") : t("card.days", { count: listing.delivery_days ?? 0 })}
                   </dd>
                 </div>
               )}
               {listing.delivery_note && (
                 <div className="flex gap-2">
-                  <dt className="w-28 text-slate-500">Delivery</dt>
+                  <dt className="w-28 text-slate-500">{t("listing.delivery")}</dt>
                   <dd className="font-medium text-ink">{listing.delivery_note}</dd>
                 </div>
               )}
@@ -250,10 +251,10 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   <Form method="post" action="/messages/start" className="mt-3">
                     <input type="hidden" name="storeId" value={store.id} />
                     <input type="hidden" name="listingId" value={listing.id} />
-                    <button className="text-sm font-semibold text-brand-700 hover:underline">💬 Ask the seller a question</button>
+                    <button className="text-sm font-semibold text-brand-700 hover:underline">{t("listing.ask")}</button>
                   </Form>
                 ) : (
-                  <a href={loginHref} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">💬 Sign in to ask the seller</a>
+                  <a href={loginHref} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">{t("listing.sign_in_ask")}</a>
                 )
               )}
             </div>
@@ -271,14 +272,14 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   {store.name}
                   {store.verified && <VerifiedBadge />}
                 </span>
-                <span className="block text-sm text-slate-600">{store.city ?? "Ethiopia"} · Visit store</span>
+                <span className="block text-sm text-slate-600">{store.city ?? t("common.ethiopia")} · {t("listing.visit_store")}</span>
               </span>
-              <span aria-hidden="true" className="text-brand-700">→</span>
+              <span aria-hidden="true" className="inline-block text-brand-700 rtl:rotate-180">→</span>
             </a>
             {isOwner && listing.status === "active" && (
               <p className="mt-4 flex gap-4 text-sm font-semibold text-brand-700">
-                <a href={`/seller/listings/${listing.id}`}>Edit this listing</a>
-                <a href={`/seller/listings/${listing.id}/photos`}>Manage photos</a>
+                <a href={`/seller/listings/${listing.id}`}>{t("listing.edit_this")}</a>
+                <a href={`/seller/listings/${listing.id}/photos`}>{t("listing.manage_photos")}</a>
               </p>
             )}
           </div>
@@ -286,14 +287,17 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
         {listing.description && (
           <section className="mt-12 max-w-3xl">
-            <h2 className="text-xl font-bold text-ink">Description</h2>
+            <h2 className="text-xl font-bold text-ink">{t("listing.description")}</h2>
             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{listing.description}</p>
           </section>
         )}
 
         <section id="reviews" className="mt-12 max-w-3xl scroll-mt-24">
           <h2 className="text-xl font-bold text-ink">
-            Reviews {listing.review_count > 0 && <span className="text-base font-normal text-slate-500">· {average.toFixed(1)} out of 5 ({listing.review_count})</span>}
+            {t("listing.reviews_title")}{" "}
+            {listing.review_count > 0 && (
+              <span className="text-base font-normal text-slate-500">· {t("listing.out_of_5", { rating: average.toFixed(1), count: listing.review_count })}</span>
+            )}
           </h2>
           <div className="mt-4">
             <ReviewList reviews={reviews} storeName={store.name} />
@@ -302,7 +306,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 
         {more.length > 0 && (
           <section className="mt-16">
-            <h2 className="text-xl font-bold text-ink">More from {store.name}</h2>
+            <h2 className="text-xl font-bold text-ink">{t("listing.more_from", { store: store.name })}</h2>
             <div className="mt-6">
               <ListingGrid cards={more} />
             </div>
@@ -315,12 +319,13 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const t = useT();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
       <p className="text-5xl" aria-hidden="true">🧭</p>
-      <h1 className="mt-4 text-2xl font-bold text-ink">Listing not found</h1>
-      <p className="mt-2 text-slate-600">It may have been sold out, paused or removed.</p>
-      <a href="/" className="mt-6 font-semibold text-brand-700">← Back to Merkeb</a>
+      <h1 className="mt-4 text-2xl font-bold text-ink">{t("listing.not_found")}</h1>
+      <p className="mt-2 text-slate-600">{t("listing.not_found_text")}</p>
+      <a href="/" className="mt-6 font-semibold text-brand-700"><span className="inline-block rtl:rotate-180">←</span> {t("browse.back")}</a>
     </div>
   );
 }

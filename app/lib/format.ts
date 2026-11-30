@@ -20,3 +20,13 @@ export function formatDateTime(iso: string) {
     timeZone: MARKET_TIME_ZONE,
   });
 }
+
+// Day + month + year in the person's language (Ethiopian time zone).
+// Languages the browser doesn't know fall back to English automatically.
+export function formatDate(iso: string, locale: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
+  try {
+    return new Date(iso).toLocaleDateString(locale, { ...opts, timeZone: MARKET_TIME_ZONE });
+  } catch {
+    return new Date(iso).toLocaleDateString("en", { ...opts, timeZone: MARKET_TIME_ZONE });
+  }
+}

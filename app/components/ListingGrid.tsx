@@ -1,16 +1,18 @@
 import type { ListingCard } from "../modules/catalog/listings.server";
+import { useT } from "../i18n/useT";
 import { ProductCard } from "./ProductCard";
 import { ServiceCard } from "./ServiceCard";
 
 // Shows product cards (4 per row) and service cards (3 per row).
-export function ListingGrid({ cards, emptyText = "Nothing here yet." }: { cards: ListingCard[]; emptyText?: string }) {
+export function ListingGrid({ cards, emptyText }: { cards: ListingCard[]; emptyText?: string }) {
+  const t = useT();
   const products = cards.flatMap((c) => (c.kind === "product" ? [c.product] : []));
   const services = cards.flatMap((c) => (c.kind === "service" ? [c.service] : []));
 
   if (cards.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-brand-200 bg-white p-10 text-center">
-        <p className="font-semibold text-ink">{emptyText}</p>
+        <p className="font-semibold text-ink">{emptyText ?? t("grid.empty")}</p>
         <p className="mt-1 text-sm text-slate-600">
           Are you a seller?{" "}
           <a href="/seller" className="font-semibold text-brand-700">

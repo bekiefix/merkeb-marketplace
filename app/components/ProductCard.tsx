@@ -71,7 +71,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
             {product.store.name}
             {product.store.verified && <VerifiedBadge />}
           </p>
-          <p className="mt-1">{product.deliveryNote}</p>
+          <p className="mt-1">{product.deliveryNote === "Instant download" ? t("card.instant_download") : product.deliveryNote}</p>
         </div>
       </div>
     </article>
