@@ -46,6 +46,8 @@ export default [
   route("messages/start", "routes/messages.start.tsx"),
   route("messages/:id", "routes/messages.thread.tsx"),
   route("notifications", "routes/notifications.tsx"),
+  route("r/:code", "routes/r.tsx"),
+  route("account/referrals", "routes/account.referrals.tsx"),
 
   // Help Center and support
   route("help", "routes/help.tsx"),

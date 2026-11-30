@@ -27,6 +27,11 @@ export function readCheckoutForm(form: FormData, needsShipping: boolean) {
 export function checkoutErrorMessage(message: string): string {
   const coupon = couponErrorText(message);
   if (coupon) return `Discount code: ${coupon}`;
+  if (message.includes("VOUCHER_NOT_AVAILABLE")) return "That reward can't be used any more. Please choose again.";
+  if (message.includes("VOUCHER_MIN_ORDER")) {
+    const min = Number(message.split("VOUCHER_MIN_ORDER:")[1]) || 0;
+    return `This reward needs an order of at least ${(min / 100).toLocaleString("en")} birr.`;
+  }
   const [code, detail] = message.split(":");
   switch (code) {
     case "CART_EMPTY":
@@ -50,6 +55,7 @@ export async function placeOrder(
   supabase: SupabaseClient,
   v: ReturnType<typeof readCheckoutForm>["values"],
   couponCode: string | null = null,
+  voucherId: string | null = null,
 ) {
   const { data, error } = await supabase.rpc("place_order", {
     contact_name: v.name,
@@ -58,6 +64,7 @@ export async function placeOrder(
     ship_address: v.address || null,
     buyer_note: v.note || null,
     coupon_code: couponCode,
+    use_voucher: voucherId,
   });
   if (error) return { ok: false as const, message: checkoutErrorMessage(error.message) };
   const row = (data as { order_id: string; payment_id: string; order_number: string }[])[0];
@@ -83,6 +90,7 @@ export type BuyerOrder = {
   currency: "ETB";
   total_minor: number;
   discount_minor: number;
+  voucher_discount_minor: number;
   contact_name: string;
   contact_phone: string;
   ship_city: string | null;
@@ -100,7 +108,7 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, discount_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, discount_minor, coupon_code, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, discount_minor, voucher_discount_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, discount_minor, coupon_code, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })

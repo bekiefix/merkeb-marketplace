@@ -81,6 +81,7 @@ export const FAQ: FaqSection[] = [
     icon: "🛡️",
     title: "Account and safety",
     items: [
+      { q: "How does “Invite friends” work?", a: "Open My account → 🎁 Invite friends and share your personal link. When a friend signs up with it and pays for their first order of 300 birr or more, you both get a 100-birr reward for an order of 500 birr or more (valid 90 days, up to 20 rewards). Choose the reward at checkout." },
       { q: "How do I stay safe on Merkeb?", a: "Keep conversations and payments inside Merkeb. Never share passwords or one-time codes. Be careful with offers that look too good to be true." },
       { q: "How do I report someone?", a: "In a conversation, use “⋯ Options → Report”. You can also block the conversation. For anything urgent or serious, open a support ticket and choose “Scam, fraud or safety”." },
       { q: "Which languages are available?", a: "English today. Amharic, Afaan Oromoo, Arabic and French are coming soon." },

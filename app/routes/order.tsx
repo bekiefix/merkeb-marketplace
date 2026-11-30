@@ -242,7 +242,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
         </div>
 
         <div className="mt-4 flex justify-between rounded-2xl bg-brand-700 p-5 text-lg font-bold text-white">
-          <span>Total</span>
+          <span>Total{order.voucher_discount_minor > 0 && <span className="ml-2 text-sm font-semibold text-gold-300">🎁 reward −{money(order.voucher_discount_minor)}</span>}</span>
           <span>{money(order.total_minor)}</span>
         </div>
 

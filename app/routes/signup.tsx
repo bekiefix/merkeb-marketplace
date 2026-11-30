@@ -4,15 +4,18 @@ import { AuthShell } from "../components/AuthShell";
 import { FormField } from "../components/FormField";
 import { LANGUAGES, readSignUpForm, type FieldErrors } from "../modules/auth/validation";
 import { getSessionUser } from "../modules/auth/session.server";
+import { clearRefCookieHeader, getInviterName, readRefCookie } from "../modules/referrals/referrals.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Create your account — Merkeb" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, headers } = await getSessionUser(request);
+  const { user, headers, supabase } = await getSessionUser(request);
   if (user) throw redirect("/account", { headers });
-  return data(null, { headers });
+  // Invited by a friend? (code remembered from their /r/… link)
+  const inviterName = await getInviterName(supabase, readRefCookie(request));
+  return data({ inviterName }, { headers });
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -34,6 +37,8 @@ export async function action({ request }: Route.ActionArgs) {
         display_name: values.displayName,
         preferred_language: values.language,
         adult_confirmed: true,
+        // Links the new account to the friend who invited them (checked by the database)
+        referral_code: readRefCookie(request),
       },
       emailRedirectTo: `${origin}/auth/confirm?next=/account`,
     },
@@ -50,6 +55,8 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ status: "error" as const, errors: { form: message }, email: values.email }, { status: 400, headers });
   }
 
+  headers.append("Set-Cookie", clearRefCookieHeader()); // used once
+
   // If email confirmation is OFF, the user is signed in immediately.
   if (result.session) {
     throw redirect("/account", { headers });
@@ -60,7 +67,7 @@ export async function action({ request }: Route.ActionArgs) {
   return data({ status: "check-email" as const, errors: {} as FieldErrors, email: values.email }, { headers });
 }
 
-export default function SignUp({ actionData }: Route.ComponentProps) {
+export default function SignUp({ actionData, loaderData }: Route.ComponentProps) {
   const navigation = useNavigation();
   const busy = navigation.state === "submitting";
   const errors: FieldErrors = actionData?.errors ?? {};
@@ -80,6 +87,12 @@ export default function SignUp({ actionData }: Route.ComponentProps) {
 
   return (
     <AuthShell title="Create your Merkeb account" subtitle="One account to buy and sell. Free forever.">
+      {loaderData?.inviterName && (
+        <p className="mb-4 rounded-xl bg-gold-50 p-3 text-sm text-gold-900 ring-1 ring-gold-200">
+          🎁 <strong>{loaderData.inviterName}</strong> invited you! Sign up, and after your first order of 300 birr or more you
+          both get a <strong>100-birr reward</strong>.
+        </p>
+      )}
       {errors.form && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {errors.form}

@@ -7,6 +7,7 @@ import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getCart } from "../modules/shop/cart.server";
 import { placeOrder, readCheckoutForm, type CheckoutErrors } from "../modules/shop/orders.server";
 import { couponErrorText } from "../modules/shop/coupon-form";
+import { listUsableVouchers } from "../modules/referrals/referrals.server";
 import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
 import { formatMoney } from "../lib/money";
@@ -18,14 +19,15 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user) throw redirect("/login?redirectTo=/checkout", { headers });
-  const [cart, { data: profile }] = await Promise.all([
+  const [cart, { data: profile }, vouchers] = await Promise.all([
     getCart(supabase, user.id),
     supabase.from("profiles").select("display_name, phone").eq("id", user.id).maybeSingle(),
+    listUsableVouchers(supabase),
   ]);
   if (cart.groups.length === 0 || cart.hasProblems) throw redirect("/cart", { headers });
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
   return data(
-    { headerUser, cart, needsShipping, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
+    { headerUser, cart, needsShipping, vouchers, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -74,7 +76,13 @@ export async function action({ request }: Route.ActionArgs) {
 
   // The database checks the code again and calculates the real price
   const coupon = String(form.get("coupon") ?? "").trim().toUpperCase();
-  const result = await placeOrder(supabase, values, CODE.test(coupon) ? coupon : null);
+  const voucher = String(form.get("voucher") ?? "");
+  const result = await placeOrder(
+    supabase,
+    values,
+    CODE.test(coupon) ? coupon : null,
+    /^[0-9a-f-]{36}$/i.test(voucher) ? voucher : null,
+  );
   if (!result.ok) return data({ errors: { form: result.message } as CheckoutErrors }, { status: 400, headers });
 
   // Hand over to the payment provider (prototype: the simulated payment page)
@@ -82,7 +90,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, cart, needsShipping, defaults } = loaderData;
+  const { headerUser, cart, needsShipping, vouchers, defaults } = loaderData;
   const errors: CheckoutErrors = (actionData && "errors" in actionData ? actionData.errors : undefined) ?? {};
   const busy = useNavigation().state === "submitting";
   const couponFetcher = useFetcher<{ preview: CouponPreview }>();
@@ -90,7 +98,12 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
   const preview = couponFetcher.data?.preview;
   // Only a code that previewed successfully (and wasn't edited since) is sent with the order
   const applied = preview && !preview.error && preview.code === couponText.trim().toUpperCase() ? preview : null;
-  const totalAfter = cart.totalMinor - (applied?.totalDiscountMinor ?? 0);
+  const afterCoupon = cart.totalMinor - (applied?.totalDiscountMinor ?? 0);
+  // Merkeb reward: the database checks it again when the order is placed
+  const [voucherId, setVoucherId] = useState("");
+  const chosen = vouchers.find((v) => v.id === voucherId && afterCoupon >= v.min_order_minor);
+  const rewardMinor = chosen ? Math.max(0, Math.min(chosen.amount_minor, afterCoupon - 100)) : 0;
+  const totalAfter = afterCoupon - rewardMinor;
   const discountFor = (storeId: string) => applied?.lines.find((l) => l.storeId === storeId && l.discountMinor > 0);
 
   function applyCoupon() {
@@ -179,6 +192,34 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               ))}
             </div>
 
+            {/* Merkeb rewards (from the referral program) */}
+            {vouchers.length > 0 && (
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">🎁 Use a Merkeb reward</legend>
+                <div className="mt-1 space-y-2">
+                  <label className="flex items-center gap-3 rounded-xl border border-brand-100 px-4 py-2.5 text-sm">
+                    <input type="radio" name="voucher" value="" checked={!chosen} onChange={() => setVoucherId("")} />
+                    No reward this time
+                  </label>
+                  {vouchers.map((v) => {
+                    const ok = afterCoupon >= v.min_order_minor;
+                    return (
+                      <label key={v.id} className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm ${chosen?.id === v.id ? "border-brand-700 bg-brand-50" : "border-brand-100"} ${ok ? "" : "opacity-60"}`}>
+                        <input type="radio" name="voucher" value={v.id} disabled={!ok} checked={chosen?.id === v.id} onChange={() => setVoucherId(v.id)} />
+                        <span>
+                          <strong>{formatMoney({ amountMinor: v.amount_minor, currency: cart.currency })} off</strong>
+                          <span className="block text-xs text-slate-500">
+                            {ok ? "Paid by Merkeb · " : `Needs an order of ${formatMoney({ amountMinor: v.min_order_minor, currency: cart.currency })} · `}
+                            valid until {new Date(v.expires_at).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "Africa/Addis_Ababa" })}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+
             <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
               🧪 <strong>Prototype:</strong> the next page is a <strong>simulated payment</strong>. No real money is charged.
             </div>
@@ -215,10 +256,16 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               <span>Total</span>
               <span>{formatMoney({ amountMinor: totalAfter, currency: cart.currency })}</span>
             </div>
-            {applied && (
+            {rewardMinor > 0 && (
+              <p className="flex justify-between px-1 text-sm font-semibold text-brand-700">
+                <span>🎁 Merkeb reward</span>
+                <span>−{formatMoney({ amountMinor: rewardMinor, currency: cart.currency })}</span>
+              </p>
+            )}
+            {(applied || rewardMinor > 0) && (
               <p className="text-right text-sm text-slate-600">
                 <span className="line-through">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span> · you save{" "}
-                {formatMoney({ amountMinor: applied.totalDiscountMinor, currency: cart.currency })}
+                {formatMoney({ amountMinor: cart.totalMinor - totalAfter, currency: cart.currency })}
               </p>
             )}
           </aside>
