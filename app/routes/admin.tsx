@@ -48,19 +48,22 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
       <SiteHeader user={headerUser} />
       <AdminShell roles={roles} active="/admin" title="Dashboard">
         <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-slate-500">Needs attention</h2>
-        <div className="mt-2 grid gap-4 sm:grid-cols-3">
+        <div className="mt-2 grid gap-4 sm:grid-cols-4">
+          <Card label={`Disputes for Merkeb to decide (${n("disputes_open")} between buyer & seller)`} value={n("disputes_escalated")} href="/admin/disputes" alert={n("disputes_escalated") > 0} />
           <Card label="Support tickets waiting" value={n("tickets_open")} href={isAdmin ? "/admin/support" : undefined} alert={n("tickets_open") > 0} />
-          <Card label="Message reports (open)" value={n("reports_open")} alert={n("reports_open") > 0} />
+          <Card label="Message reports (open)" value={n("reports_open")} href="/admin/reports" alert={n("reports_open") > 0} />
           <Card label="Verification requests" value={n("verifications_pending")} href="/admin/verifications" alert={n("verifications_pending") > 0} />
         </div>
-        <p className="mt-2 text-xs text-slate-500">The message reports screen arrives in the next step of Phase 9.</p>
+        <p className="mt-2 text-xs text-slate-500">
+          Also check <a href="/admin/reviews" className="font-semibold text-brand-700 hover:underline">reported reviews</a>.
+        </p>
 
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Marketplace · last 30 days</h2>
         <div className="mt-2 grid gap-4 sm:grid-cols-4">
           <Card label="Paid orders" value={n("orders_paid_30d")} />
           <Card label="Sales (order value)" value={birr("sales_30d_minor")} />
           <Card label="Promotion income" value={birr("promotion_income_30d_minor")} />
-          <Card label="Promotions running" value={n("promotions_running")} />
+          <Card label="Refunds (test)" value={birr("refunds_30d_minor")} />
         </div>
 
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">People and catalog</h2>

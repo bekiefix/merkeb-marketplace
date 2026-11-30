@@ -38,7 +38,7 @@ export type Voucher = {
   amount_minor: number;
   min_order_minor: number;
   reason: "referral_inviter" | "referral_welcome";
-  status: "available" | "reserved" | "used";
+  status: "available" | "reserved" | "used" | "cancelled";
   expires_at: string;
   created_at: string;
 };

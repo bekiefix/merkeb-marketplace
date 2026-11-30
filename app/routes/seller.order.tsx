@@ -18,6 +18,7 @@ type SellerOrderDetail = {
   subtotal_minor: number;
   discount_minor: number;
   coupon_code: string | null;
+  refunded_minor: number;
   currency: "ETB";
   contact_name: string;
   contact_phone: string;
@@ -38,17 +39,18 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!UUID.test(params.id)) throw new Response("Not found", { status: 404, headers });
 
   // Row-level security: sellers only ever see their OWN part of an order
-  const [{ data: row }, { data: profile }] = await Promise.all([
+  const [{ data: row }, { data: profile }, { data: disputes }] = await Promise.all([
     supabase
       .from("seller_orders")
       .select(
-        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
+        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
       )
       .eq("id", params.id)
       .eq("store_id", store.id)
       .order("created_at", { referencedTable: "seller_order_events", ascending: true })
       .maybeSingle(),
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
+    supabase.from("disputes").select("id, status").eq("seller_order_id", params.id).order("created_at", { ascending: false }).limit(5),
   ]);
   const found = row as unknown as SellerOrderDetail | null;
   if (!found) throw new Response("Not found", { status: 404, headers });
@@ -61,7 +63,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const hasPhysical = found.order_items.some((i) => i.department === "physical");
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", order, steps: nextSteps(found.status, hasPhysical) },
+    {
+      displayName: profile?.display_name ?? user.email ?? "Seller",
+      order,
+      steps: nextSteps(found.status, hasPhysical),
+      disputes: (disputes as { id: string; status: string }[] | null) ?? [],
+    },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -95,7 +102,8 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function SellerOrder({ loaderData, actionData }: Route.ComponentProps) {
-  const { displayName, order, steps } = loaderData;
+  const { displayName, order, steps, disputes } = loaderData;
+  const activeDispute = disputes.find((d) => ["open", "seller_declined", "escalated"].includes(d.status));
   const busy = useNavigation().state !== "idle";
   const needsNote = steps.some((s) => s.askNote);
   const money = (m: number) => formatMoney({ amountMinor: m, currency: order.currency });
@@ -109,6 +117,15 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
         <a href="/seller/orders" className="text-sm font-semibold text-brand-700">← Orders</a>
         <h1 className="mt-3 text-2xl font-bold text-ink">{order.order_number}</h1>
         <p className="mt-1 text-sm text-slate-600">Received {new Date(order.created_at).toLocaleString("en")}</p>
+        {activeDispute && (
+          <a href={`/disputes/${activeDispute.id}`} className="mt-4 flex items-center justify-between rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-800 ring-1 ring-red-200">
+            <span>⚖️ The buyer opened a dispute about this order — please answer within 3 days.</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        {!activeDispute && disputes.length > 0 && (
+          <a href={`/disputes/${disputes[0].id}`} className="mt-3 inline-block text-sm font-semibold text-slate-600 hover:underline">⚖️ See the earlier dispute</a>
+        )}
 
         {actionData?.message && (
           <p role="status" className={`mt-6 rounded-xl p-4 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>
@@ -177,7 +194,10 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
               <p className="font-semibold text-brand-700">🏷️ Your code {order.coupon_code}: −{money(order.discount_minor)}</p>
             </div>
           )}
-          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">Your total {money(order.subtotal_minor - order.discount_minor)}</p>
+          {order.refunded_minor > 0 && (
+            <p className="border-t border-brand-50 px-5 py-2 text-right text-sm font-semibold text-red-700">💸 Refunded to the buyer −{money(order.refunded_minor)}</p>
+          )}
+          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">Your total {money(order.subtotal_minor - order.discount_minor - order.refunded_minor)}</p>
         </section>
 
         <section className="mt-6 rounded-2xl border border-brand-100 bg-white p-5 text-sm">

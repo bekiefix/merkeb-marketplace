@@ -67,6 +67,7 @@ export default function Referrals({ loaderData }: Route.ComponentProps) {
 
   function voucherState(v: (typeof vouchers)[number]) {
     if (v.status === "used") return { label: "Used", className: "bg-slate-100 text-slate-600" };
+    if (v.status === "cancelled") return { label: "Cancelled by Merkeb", className: "bg-red-100 text-red-800" };
     if (v.status === "reserved") return { label: "In an unpaid order", className: "bg-gold-100 text-gold-900" };
     if (new Date(v.expires_at).getTime() <= now) return { label: "Expired", className: "bg-slate-100 text-slate-600" };
     return { label: "Ready to use", className: "bg-brand-100 text-brand-800" };

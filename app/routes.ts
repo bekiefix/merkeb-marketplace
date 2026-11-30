@@ -47,6 +47,9 @@ export default [
   route("messages/start", "routes/messages.start.tsx"),
   route("messages/:id", "routes/messages.thread.tsx"),
   route("notifications", "routes/notifications.tsx"),
+  route("disputes", "routes/disputes.tsx"),
+  route("disputes/new", "routes/disputes.new.tsx"),
+  route("disputes/:id", "routes/disputes.thread.tsx"),
   route("r/:code", "routes/r.tsx"),
   route("account/referrals", "routes/account.referrals.tsx"),
 
@@ -63,6 +66,10 @@ export default [
   route("admin/listings", "routes/admin.listings.tsx"),
   route("admin/audit", "routes/admin.audit.tsx"),
   route("admin/verifications", "routes/admin.verifications.tsx"),
+  route("admin/disputes", "routes/admin.disputes.tsx"),
+  route("admin/reports", "routes/admin.reports.tsx"),
+  route("admin/reviews", "routes/admin.reviews.tsx"),
+  route("admin/referrals", "routes/admin.referrals.tsx"),
   route("admin/support", "routes/admin.support.tsx"),
   route("admin/support/:id", "routes/admin.support.ticket.tsx"),
 

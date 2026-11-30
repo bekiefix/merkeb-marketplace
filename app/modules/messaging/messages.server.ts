@@ -24,7 +24,7 @@ type ConvRow = {
   last_message_preview: string | null;
   buyer_last_read_at: string;
   seller_last_read_at: string;
-  blocked_by: "buyer" | "seller" | null;
+  blocked_by: "buyer" | "seller" | "staff" | null;
   stores: { name: string; slug: string } | null;
 };
 

@@ -8,6 +8,10 @@ const TABS = [
   { href: "/admin/stores", label: "🏪 Stores", roles: ["admin", "moderator"] },
   { href: "/admin/listings", label: "📦 Listings", roles: ["admin", "moderator"] },
   { href: "/admin/verifications", label: "✓ Verification", roles: ["admin", "moderator"] },
+  { href: "/admin/disputes", label: "⚖️ Disputes", roles: ["admin", "support", "moderator"] },
+  { href: "/admin/reports", label: "🚩 Reports", roles: ["admin", "moderator"] },
+  { href: "/admin/reviews", label: "⭐ Reviews", roles: ["admin", "moderator"] },
+  { href: "/admin/referrals", label: "🎁 Referrals", roles: ["admin"] },
   { href: "/admin/support", label: "🛟 Support", roles: ["admin", "support"] },
   { href: "/admin/audit", label: "📜 Audit log", roles: ["admin"] },
 ];

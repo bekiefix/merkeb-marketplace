@@ -151,6 +151,9 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                       <button className="text-xs font-semibold text-brand-700 hover:underline">💬 Message seller</button>
                     </Form>
                   )}
+                  {["paid", "processing", "shipped", "delivered", "completed"].includes(so.status) && (
+                    <a href={`/disputes/new?so=${so.id}`} className="text-xs font-semibold text-slate-600 hover:underline">⚖️ Report a problem</a>
+                  )}
                   <a href={`/help/contact?order=${so.id}`} className="text-xs font-semibold text-slate-600 hover:underline">🆘 Get help</a>
                   <span className="text-xs font-semibold text-brand-800">{SELLER_STATUS[so.status] ?? so.status}</span>
                 </span>
@@ -211,6 +214,9 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 })}
               </ul>
               <p className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">Subtotal {money(so.subtotal_minor)}</p>
+              {so.refunded_minor > 0 && (
+                <p className="px-5 pb-2 text-right text-sm font-semibold text-brand-700">💸 Refunded {money(so.refunded_minor)}</p>
+              )}
               {so.discount_minor > 0 && (
                 <p className="px-5 pb-2 text-right text-sm font-semibold text-brand-700">🏷️ Code {so.coupon_code}: −{money(so.discount_minor)}</p>
               )}
@@ -243,7 +249,10 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
 
         <div className="mt-4 flex justify-between rounded-2xl bg-brand-700 p-5 text-lg font-bold text-white">
           <span>Total{order.voucher_discount_minor > 0 && <span className="ml-2 text-sm font-semibold text-gold-300">🎁 reward −{money(order.voucher_discount_minor)}</span>}</span>
-          <span>{money(order.total_minor)}</span>
+          <span>
+            {money(order.total_minor)}
+            {order.refunded_minor > 0 && <span className="block text-right text-sm font-semibold text-gold-300">−{money(order.refunded_minor)} refunded</span>}
+          </span>
         </div>
 
         <section className="mt-6 grid gap-4 rounded-2xl border border-brand-100 bg-white p-5 text-sm sm:grid-cols-2">

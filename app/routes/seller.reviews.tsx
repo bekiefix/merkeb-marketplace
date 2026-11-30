@@ -50,6 +50,22 @@ export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
   const reviewId = String(form.get("reviewId") ?? "");
+  if (form.get("intent") === "report") {
+    if (!/^[0-9a-f-]{36}$/i.test(reviewId)) return data({ ok: false, message: "Unknown review." }, { status: 400, headers });
+    const { error } = await supabase.rpc("report_review", {
+      target_review: reviewId,
+      report_reason: String(form.get("reason") ?? ""),
+      report_details: String(form.get("details") ?? "").slice(0, 1000) || null,
+    });
+    const msg = !error
+      ? "Thanks — Merkeb staff will look at this review."
+      : error.message.includes("ALREADY_REPORTED")
+        ? "You already reported this review."
+        : error.message.includes("TOO_MANY_REPORTS")
+          ? "You've sent many reports today. Please try again tomorrow."
+          : "Couldn't send the report.";
+    return data({ ok: !error, message: msg }, { headers });
+  }
   const reply = String(form.get("reply") ?? "").slice(0, 1000);
   if (!/^[0-9a-f-]{36}$/i.test(reviewId)) return data({ ok: false, message: "Unknown review." }, { status: 400, headers });
   const { error } = await supabase.rpc("reply_to_review", { target_review: reviewId, reply_text: reply });
@@ -117,6 +133,27 @@ export default function SellerReviews({ loaderData, actionData }: Route.Componen
                     {r.seller_reply ? "Update reply" : "Publish reply"}
                   </button>
                 </Form>
+                {r.status === "published" && (
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-xs font-semibold text-slate-500 hover:text-red-700">🚩 Report this review to Merkeb</summary>
+                    <Form method="post" className="mt-2 space-y-2 rounded-xl bg-cream p-3">
+                      <input type="hidden" name="intent" value="report" />
+                      <input type="hidden" name="reviewId" value={r.id} />
+                      <label htmlFor={`reason-${r.id}`} className="sr-only">Reason</label>
+                      <select id={`reason-${r.id}`} name="reason" required defaultValue="" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm">
+                        <option value="" disabled>Why should Merkeb check it?</option>
+                        <option value="fake">It's fake / not a real buyer experience</option>
+                        <option value="offensive">Insults or hate</option>
+                        <option value="personal_info">Shares personal information</option>
+                        <option value="not_about_product">Not about the product or order</option>
+                        <option value="other">Something else</option>
+                      </select>
+                      <textarea name="details" rows={2} maxLength={1000} placeholder="Details (optional)" className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm" />
+                      <button disabled={busy} className="rounded-full border border-red-300 px-4 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">Send report</button>
+                      <p className="text-[11px] text-slate-500">Bad ratings alone are not a reason to hide a review — Merkeb only hides reviews that break the rules.</p>
+                    </Form>
+                  </details>
+                )}
               </li>
             ))}
           </ul>

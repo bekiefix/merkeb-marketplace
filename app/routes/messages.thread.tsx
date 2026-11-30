@@ -5,7 +5,6 @@ import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getThread, messageErrorText, uploadMessagePhoto } from "../modules/messaging/messages.server";
 import { MAX_ORIGINAL_BYTES, resizeImage } from "../lib/image-resize";
-import { formatDateTime } from "../lib/format";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Merkeb` }, { name: "robots", content: "noindex" }];
@@ -95,7 +94,9 @@ function closeMenu(e: FormEvent<HTMLFormElement>) {
   e.currentTarget.closest("details")?.removeAttribute("open");
 }
 
-const time = formatDateTime;
+function time(iso: string) {
+  return new Date(iso).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
 
 export default function Thread({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, thread, about } = loaderData;
@@ -257,7 +258,13 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
         {/* Write */}
         {thread.blockedBy ? (
           <p className="mt-4 rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-700">
-            🚫 {thread.iBlocked ? "You blocked this conversation." : "This conversation was blocked by the other person."} No new messages can be sent.
+            🚫{" "}
+            {thread.blockedBy === "staff"
+              ? "Merkeb closed this conversation after a safety review."
+              : thread.iBlocked
+                ? "You blocked this conversation."
+                : "This conversation was blocked by the other person."}{" "}
+            No new messages can be sent.
           </p>
         ) : (
           <sender.Form ref={formRef} method="post" onSubmit={send} className="mt-4 rounded-2xl border border-brand-100 bg-white p-3">
