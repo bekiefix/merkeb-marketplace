@@ -1,38 +1,86 @@
-import { data } from "react-router";
+import { data, redirect } from "react-router";
 import type { Route } from "./+types/admin";
 import { SiteHeader } from "../components/SiteHeader";
-import { requireRole } from "../modules/auth/roles.server";
+import { AdminShell } from "../components/AdminShell";
+import { getHeaderUser } from "../modules/auth/session.server";
+import { requireStaff } from "../modules/admin/admin.server";
+import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Admin — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Admin dashboard — Merkeb" }, { name: "robots", content: "noindex" }];
 }
 
-// Only users with the "admin" role get past requireRole().
-// Everyone else sees "Not found".
+type Stats = Record<string, number>;
+
 export async function loader({ request }: Route.LoaderArgs) {
-  const { user, roles, headers } = await requireRole(request, "admin");
+  const { roles, headers } = await requireStaff(request, ["admin", "moderator", "support"]);
+  if (!roles.includes("admin") && !roles.includes("moderator")) throw redirect("/admin/support", { headers });
+  const { headerUser, supabase } = await getHeaderUser(request);
+  const { data: stats } = await supabase.rpc("admin_dashboard_stats");
   return data(
-    { email: user.email, roles },
+    { headerUser, roles, stats: (stats as Stats | null) ?? {} },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
 
-export default function Admin({ loaderData }: Route.ComponentProps) {
+function Card({ label, value, href, alert = false }: { label: string; value: string | number; href?: string; alert?: boolean }) {
+  const body = (
+    <>
+      <p className={`text-3xl font-bold ${alert ? "text-red-700" : "text-ink"}`}>{value}</p>
+      <p className="mt-1 text-sm text-slate-600">{label}</p>
+    </>
+  );
+  return href ? (
+    <a href={href} className="rounded-2xl bg-white p-5 ring-1 ring-brand-100 hover:ring-gold-300">{body}</a>
+  ) : (
+    <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100">{body}</div>
+  );
+}
+
+export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
+  const { headerUser, roles, stats } = loaderData;
+  const n = (k: string) => Number(stats[k] ?? 0);
+  const birr = (k: string) => formatMoney({ amountMinor: n(k), currency: "ETB" });
+  const isAdmin = roles.includes("admin");
+
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName: loaderData.email ?? "Admin" }} />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-        <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">Admin area</p>
-        <h1 className="mt-2 text-3xl font-bold text-ink">Merkeb administration</h1>
-        <p className="mt-4 rounded-2xl border border-brand-100 bg-white p-6 text-slate-600">
-          ✅ Access confirmed for <strong>{loaderData.email}</strong> (roles: {loaderData.roles.join(", ")}).
-          <br />
-          The full admin dashboard — users, sellers, listings, disputes — is built in Phase 9.
-        </p>
-        <a href="/admin/support" className="mt-6 inline-block rounded-full bg-brand-700 px-6 py-2.5 font-semibold text-white hover:bg-brand-600">
-          🛟 Open the support queue
-        </a>
-      </main>
+      <SiteHeader user={headerUser} />
+      <AdminShell roles={roles} active="/admin" title="Dashboard">
+        <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-slate-500">Needs attention</h2>
+        <div className="mt-2 grid gap-4 sm:grid-cols-3">
+          <Card label="Support tickets waiting" value={n("tickets_open")} href={isAdmin ? "/admin/support" : undefined} alert={n("tickets_open") > 0} />
+          <Card label="Message reports (open)" value={n("reports_open")} alert={n("reports_open") > 0} />
+          <Card label="Verification requests" value={n("verifications_pending")} alert={n("verifications_pending") > 0} />
+        </div>
+        <p className="mt-2 text-xs text-slate-500">Reports and verification screens arrive in the next steps of Phase 9.</p>
+
+        <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Marketplace · last 30 days</h2>
+        <div className="mt-2 grid gap-4 sm:grid-cols-4">
+          <Card label="Paid orders" value={n("orders_paid_30d")} />
+          <Card label="Sales (order value)" value={birr("sales_30d_minor")} />
+          <Card label="Promotion income" value={birr("promotion_income_30d_minor")} />
+          <Card label="Promotions running" value={n("promotions_running")} />
+        </div>
+
+        <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">People and catalog</h2>
+        <div className="mt-2 grid gap-4 sm:grid-cols-4">
+          <Card label={`Users (${n("users_new_7d")} new this week)`} value={n("users_total")} href={isAdmin ? "/admin/users" : undefined} />
+          <Card label="Suspended accounts" value={n("users_suspended")} href={isAdmin ? "/admin/users?q=" : undefined} />
+          <Card label={`Stores (${n("stores_suspended")} suspended)`} value={n("stores_total")} href="/admin/stores" />
+          <Card label={`Active listings (${n("listings_removed")} removed)`} value={n("listings_active")} href="/admin/listings" />
+        </div>
+        <p className="mt-6 text-xs text-slate-500">Unpaid orders waiting right now: {n("orders_pending")}. Amounts are simulated (mock payments).</p>
+      </AdminShell>
+    </div>
+  );
+}
+
+export function ErrorBoundary() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <h1 className="text-2xl font-bold text-ink">Page not found</h1>
+      <a href="/" className="mt-6 font-semibold text-brand-700">← Home</a>
     </div>
   );
 }

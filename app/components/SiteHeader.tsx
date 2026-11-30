@@ -3,7 +3,7 @@ import { SearchIcon } from "./icons";
 
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
-  user?: { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number } | null;
+  user?: { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number; suspended?: boolean } | null;
   // Current search words (shown in the search box on the results page).
   query?: string;
 };
@@ -12,6 +12,12 @@ type SiteHeaderProps = {
 export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
   return (
     <header className="sticky top-0 z-20 border-b border-brand-100 bg-white/95 backdrop-blur">
+      {user?.suspended && (
+        <p role="alert" className="bg-red-700 px-4 py-2 text-center text-sm font-semibold text-white">
+          ⛔ Your account is suspended — you can't buy, sell or send messages.{" "}
+          <a href="/help/contact?topic=account" className="underline">Contact support</a>
+        </p>
+      )}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
         <a href="/" aria-label="Merkeb home">
           <Logo size={34} />

@@ -57,6 +57,10 @@ export default [
 
   // Staff (protected by role checks)
   route("admin", "routes/admin.tsx"),
+  route("admin/users", "routes/admin.users.tsx"),
+  route("admin/stores", "routes/admin.stores.tsx"),
+  route("admin/listings", "routes/admin.listings.tsx"),
+  route("admin/audit", "routes/admin.audit.tsx"),
   route("admin/support", "routes/admin.support.tsx"),
   route("admin/support/:id", "routes/admin.support.ticket.tsx"),
 

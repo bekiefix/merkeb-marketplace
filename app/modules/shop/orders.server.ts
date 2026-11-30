@@ -27,6 +27,7 @@ export function readCheckoutForm(form: FormData, needsShipping: boolean) {
 export function checkoutErrorMessage(message: string): string {
   const coupon = couponErrorText(message);
   if (coupon) return `Discount code: ${coupon}`;
+  if (message.includes("ACCOUNT_SUSPENDED")) return "Your account is suspended, so you can't place orders. Please contact support.";
   if (message.includes("VOUCHER_NOT_AVAILABLE")) return "That reward can't be used any more. Please choose again.";
   if (message.includes("VOUCHER_MIN_ORDER")) {
     const min = Number(message.split("VOUCHER_MIN_ORDER:")[1]) || 0;

@@ -139,6 +139,7 @@ export async function getThread(supabase: SupabaseClient, conversationId: string
 }
 
 export function messageErrorText(message: string) {
+  if (message.includes("ACCOUNT_SUSPENDED")) return "Your account is suspended, so you can't send messages. Contact support.";
   if (message.includes("BLOCKED")) return "This conversation is blocked. No new messages can be sent.";
   if (message.includes("TOO_MANY_MESSAGES")) return "You're sending messages too quickly. Wait a minute and try again.";
   if (message.includes("INVALID_MESSAGE")) return "Write a message (up to 2,000 characters) or add a photo.";

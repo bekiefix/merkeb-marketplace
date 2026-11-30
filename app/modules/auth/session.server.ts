@@ -29,7 +29,13 @@ export async function requireUser(request: Request) {
   return session as typeof session & { user: SessionUser };
 }
 
-export type HeaderUser = { displayName: string; cartCount: number; unreadMessages: number; unreadNotifications: number };
+export type HeaderUser = {
+  displayName: string;
+  cartCount: number;
+  unreadMessages: number;
+  unreadNotifications: number;
+  suspended: boolean;
+};
 
 /** Session + what the header shows: "Hi, …", cart count, unread messages and notifications. */
 export async function getHeaderUser(request: Request) {
@@ -37,7 +43,7 @@ export async function getHeaderUser(request: Request) {
   let headerUser: HeaderUser | null = null;
   if (session.user) {
     const [{ data: profile }, cartCount, { data: unread }, unreadNotifications] = await Promise.all([
-      session.supabase.from("profiles").select("display_name").eq("id", session.user.id).maybeSingle(),
+      session.supabase.from("profiles").select("display_name, suspended_at").eq("id", session.user.id).maybeSingle(),
       getCartCount(session.supabase, session.user.id),
       session.supabase.rpc("unread_conversation_count"),
       countUnreadNotifications(session.supabase),
@@ -47,6 +53,7 @@ export async function getHeaderUser(request: Request) {
       cartCount,
       unreadMessages: typeof unread === "number" ? unread : 0,
       unreadNotifications,
+      suspended: Boolean(profile?.suspended_at),
     };
   }
   return { ...session, headerUser };
