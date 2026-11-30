@@ -1,0 +1,32 @@
+# Runs on GitHub after every push: type check, automatic tests and a build.
+# A red ❌ on GitHub means something broke — open the run to see which test.
+# No secrets are needed or used here.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Automatic tests
+        run: npm test
+      - name: Build
+        run: npm run build

@@ -757,4 +757,5 @@ export const om: Partial<Messages> = {
   "err.generic_text": "Maaloo yeroo muraasa booda irra deebi'aa yaalaa.",
   "faq.safety.5.q": "Merkeb akka appiitti fe'uu nan danda'aa?",
   "faq.safety.5.a": "Eeyyee, bilisaan fi kuusaa appii malee. Android ykn kompiitara irratti, fuula kamiyyuu jalatti “📲 Appii Merkeb fe'i” tuqaa (ykn filannoo fe'uu biraawzara keessanii fayyadamaa). iPhone ykn iPad irratti, Merkeb Safari'n banaa, Qoodi ⬆️ tuqaa, achiis “Add to Home Screen” filadhaa. Interneetiin yoo hin jiraanne, appiin fuula akka deebitanii walqunnamtan isin gaafatu agarsiisa — ajajni fi ergaan keessan gonkumaa bilbila irratti hin kuufaman.",
+  "checkout.err_note": "Yaadannoon qubee 300 gadi haa ta'u.",
 };

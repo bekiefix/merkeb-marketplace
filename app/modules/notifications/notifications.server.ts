@@ -44,6 +44,6 @@ export async function markNotificationsRead(supabase: SupabaseClient, id: string
 
 /** Only links inside Merkeb ("/orders/…"), never "//evil.com". */
 export function safeLink(link: string | null): string | null {
-  if (!link || !link.startsWith("/") || link.startsWith("//") || link.includes("\\")) return null;
+  if (!link || !link.startsWith("/") || link.startsWith("//") || /[\u0000-\u001f\u007f\\]/.test(link)) return null;
   return link;
 }

@@ -757,4 +757,5 @@ export const fr: Partial<Messages> = {
   "err.generic_text": "Veuillez réessayer dans un instant.",
   "faq.safety.5.q": "Puis-je installer Merkeb comme une appli ?",
   "faq.safety.5.a": "Oui, gratuitement et sans boutique d'applis. Sur Android ou un ordinateur, appuyez sur « 📲 Installer l'appli Merkeb » en bas de n'importe quelle page (ou utilisez l'option Installer de votre navigateur). Sur iPhone ou iPad, ouvrez Merkeb dans Safari, touchez Partager ⬆️, puis « Sur l'écran d'accueil ». Sans Internet, l'appli affiche une page vous invitant à vous reconnecter — vos commandes et messages ne sont jamais enregistrés sur le téléphone.",
+  "checkout.err_note": "La remarque doit faire moins de 300 caractères.",
 };

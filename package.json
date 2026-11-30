@@ -9,7 +9,10 @@
 		"deploy": "npm run build && wrangler deploy",
 		"preview": "npm run build && vite preview",
 		"cf-typegen": "wrangler types",
-		"postinstall": "wrangler types"
+		"postinstall": "wrangler types",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"check": "npm run typecheck && npm test"
 	},
 	"dependencies": {
 		"@supabase/ssr": "^0.12.7",
@@ -29,6 +32,7 @@
 		"tailwindcss": "^4.2.2",
 		"typescript": "^5.9.3",
 		"vite": "^8.0.3",
+		"vitest": "^5.1.2",
 		"wrangler": "^4.169.0"
 	}
 }

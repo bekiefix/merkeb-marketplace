@@ -22,7 +22,7 @@ export function readCheckoutForm(form: FormData, needsShipping: boolean) {
   if (needsShipping && address.length < 3) errors.address = "checkout.err_address";
   if (city.length > 80) errors.city = "checkout.err_city_long";
   if (address.length > 200) errors.address = "checkout.err_address_long";
-  if (note.length > 300) errors.note = "Keep the note under 300 characters.";
+  if (note.length > 300) errors.note = "checkout.err_note";
   return { values: { name, phone: phone ?? "", city, address, note }, errors };
 }
 

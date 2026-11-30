@@ -55,5 +55,7 @@ export function readSignInForm(form: FormData) {
 /** Only allow redirects to pages on Merkeb itself (blocks "open redirect" attacks). */
 export function safeRedirectPath(value: FormDataEntryValue | string | null, fallback = "/account") {
   const path = typeof value === "string" ? value : "";
-  return path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\") ? path : fallback;
+  // Browsers silently remove tabs/new lines, so "/\t/evil.com" would become "//evil.com".
+  if (/[\u0000-\u001f\u007f\\]/.test(path)) return fallback;
+  return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
 }

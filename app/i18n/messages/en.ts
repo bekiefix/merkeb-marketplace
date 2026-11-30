@@ -766,6 +766,7 @@ export const en = {
   "err.generic_text": "Please try again in a moment.",
   "faq.safety.5.q": "Can I install Merkeb as an app?",
   "faq.safety.5.a": "Yes, for free and without an app store. On Android or a computer, press “📲 Install the Merkeb app” at the bottom of any page (or use your browser's Install option). On iPhone or iPad, open Merkeb in Safari, tap Share ⬆️, then “Add to Home Screen”. Without internet, the app shows a page asking you to reconnect — your orders and messages are never stored on the phone.",
+  "checkout.err_note": "Keep the note under 300 characters.",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -163,6 +163,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
             <div>
               <label htmlFor="note" className="block text-sm font-medium text-ink">{t("checkout.note")}</label>
               <textarea id="note" name="note" rows={2} maxLength={300} className="mt-1 w-full rounded-xl border border-brand-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" />
+              {errors.note && <p className="mt-1 text-sm text-red-700">{tx(errors.note)}</p>}
             </div>
 
             {/* Discount code */}
@@ -274,7 +275,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               </p>
             )}
             {(applied || rewardMinor > 0) && (
-              <p className="text-right text-sm text-slate-600">
+              <p className="text-end text-sm text-slate-600">
                 <span className="line-through">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span> ·{" "}
                 {t("checkout.you_save", { amount: formatMoney({ amountMinor: cart.totalMinor - totalAfter, currency: cart.currency }) })}
               </p>
