@@ -31,7 +31,7 @@ export const FAQ: FaqSection[] = [
   { id: "delivery", icon: "🚚", count: 3 },
   { id: "digital", icon: "💾", count: 2 },
   { id: "selling", icon: "🏪", count: 4 },
-  { id: "safety", icon: "🛡️", count: 4 },
+  { id: "safety", icon: "🛡️", count: 5 },
 ];
 
 export function timeAgo(iso: string) {

@@ -12,6 +12,7 @@ import { BadgeCheckIcon, BoxIcon, ChatIcon, DownloadIcon, ShieldIcon, ToolIcon }
 import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getNewestStores, getTopCategories } from "../modules/catalog/listings.server";
 import { useCategoryName, useT } from "../i18n/useT";
+import { InstallBanner } from "../components/InstallApp";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -20,7 +21,6 @@ export function meta({}: Route.MetaArgs) {
       name: "description",
       content: "Merkeb is Ethiopia's multi-vendor marketplace for physical products, digital products and services.",
     },
-    { name: "theme-color", content: "#0f4c4a" },
   ];
 }
 
@@ -94,6 +94,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         {/* Departments */}
+        <InstallBanner />
+
         <section id="departments" className="mx-auto max-w-6xl px-4 py-16">
           <SectionHeader eyebrow={t("home.departments_eyebrow")} title={t("home.departments_title")} />
           <div className="mt-8 grid gap-6 md:grid-cols-3">

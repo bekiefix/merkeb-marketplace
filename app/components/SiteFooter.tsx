@@ -1,5 +1,6 @@
 import { Logo } from "./Logo";
 import { useT } from "../i18n/useT";
+import { InstallAppButton } from "./InstallApp";
 
 // Bottom of every Merkeb page.
 export function SiteFooter() {
@@ -12,6 +13,9 @@ export function SiteFooter() {
         <div className="sm:col-span-2">
           <Logo variant="white" size={32} />
           <p className="mt-3 max-w-sm text-brand-200">{t("footer.tagline")}</p>
+          <div className="mt-4">
+            <InstallAppButton />
+          </div>
         </div>
         <div>
           <p className="font-semibold text-gold-300">{t("footer.marketplace")}</p>

@@ -13,6 +13,28 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
+import { ConnectionBanner } from "./components/InstallApp";
+import { useT } from "./i18n/useT";
+
+// Small script that must run before React starts (see components/InstallApp.tsx).
+// It is a fixed text written by us — never put user data in it.
+const PWA_SCRIPT = `// Merkeb app (PWA): remember the "can install" event and start the service worker.
+(function () {
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    window.__merkebInstall = e;
+    window.dispatchEvent(new Event("merkeb:installable"));
+  });
+  window.addEventListener("appinstalled", function () {
+    window.__merkebInstall = null;
+    window.dispatchEvent(new Event("merkeb:installed"));
+  });
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+    });
+  }
+})();`;
 
 // Runs for every page: which language to show.
 export async function loader({ request }: Route.LoaderArgs) {
@@ -20,6 +42,9 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export const links: Route.LinksFunction = () => [
+  { rel: "manifest", href: "/manifest.webmanifest" },
+  { rel: "icon", href: "/icons/icon.svg", type: "image/svg+xml" },
+  { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -41,6 +66,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#0f4c4a" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Merkeb" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <script dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
         {extraFont && <link rel="stylesheet" href={extraFont} />}
         <Meta />
         <Links />
@@ -55,31 +86,42 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <ConnectionBanner />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  const t = useT();
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
   let stack: string | undefined;
+  if (import.meta.env.DEV && error instanceof Error) stack = error.stack;
 
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
+  const icon = offline ? "📡" : notFound ? "🧭" : "⚠️";
+  const title = offline ? t("err.offline_title") : notFound ? t("err.not_found_title") : t("err.generic_title");
+  const text = offline ? t("err.offline_text") : notFound ? t("err.not_found_text") : t("err.generic_text");
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-16 text-center">
+      <p className="text-5xl" aria-hidden="true">{icon}</p>
+      <h1 className="mt-4 text-2xl font-bold text-ink">{title}</h1>
+      <p className="mt-2 max-w-md text-slate-600">{text}</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {!notFound && (
+          <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-brand-700 px-6 py-2.5 font-semibold text-white hover:bg-brand-600">
+            {t("err.try_again")}
+          </button>
+        )}
+        <a href="/" className="rounded-full border border-brand-200 bg-white px-6 py-2.5 font-semibold text-brand-800 hover:bg-brand-50">
+          {t("common.back_home")}
+        </a>
+      </div>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="mt-8 w-full max-w-3xl overflow-x-auto rounded-xl bg-white p-4 text-start text-xs">
           <code>{stack}</code>
         </pre>
       )}

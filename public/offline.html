@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f4c4a" />
+  <meta name="robots" content="noindex" />
+  <title>Offline — Merkeb</title>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #f7f4ec; color: #1c2b2a; padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Ethiopic", "Nyala", "Noto Sans Arabic", Tahoma, sans-serif;
+    }
+    .card { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 32px 28px; text-align: center;
+      box-shadow: 0 1px 0 #d9ebe9, 0 10px 30px rgba(15, 76, 74, .08); }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: #0f4c4a; font-weight: 700; font-size: 24px; }
+    .icon { font-size: 44px; margin-top: 24px; }
+    h1 { font-size: 22px; margin: 12px 0 8px; }
+    p { color: #475569; line-height: 1.55; margin: 0; }
+    button { margin-top: 24px; width: 100%; border: 0; border-radius: 999px; padding: 14px; font-size: 16px; font-weight: 600;
+      background: #0f4c4a; color: #fff; cursor: pointer; font-family: inherit; }
+    button:hover { background: #136260; }
+    .tip { margin-top: 16px; font-size: 13px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="brand">
+      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M12 27 L18 8 L24 19 L30 8 L36 27 Z" fill="#d4a017" />
+        <path d="M5 31 L43 31 L37 40 L11 40 Z" fill="#0f4c4a" />
+      </svg>
+      merkeb
+    </span>
+    <div class="icon" aria-hidden="true">📡</div>
+    <h1 id="title">You're offline</h1>
+    <p id="text">Merkeb needs an internet connection to show products, orders and messages. Check your mobile data or Wi-Fi.</p>
+    <button id="retry" type="button">Try again</button>
+    <p class="tip" id="tip">This page opens again by itself when you're back online.</p>
+  </main>
+  <script>
+    // Same language as the rest of Merkeb (the "merkeb_lang" cookie).
+    var T = {
+      am: ["ከኢንተርኔት ጋር አልተገናኙም", "መርከብ ምርቶችን፣ ትዕዛዞችን እና መልዕክቶችን ለማሳየት የኢንተርኔት ግንኙነት ያስፈልገዋል። የሞባይል ዳታዎን ወይም Wi-Fiዎን ያረጋግጡ።", "እንደገና ይሞክሩ", "ኢንተርኔት ሲመለስ ይህ ገጽ በራሱ ይከፈታል።", "ከመስመር ውጭ — መርከብ"],
+      om: ["Interneetii hin qabdan", "Merkeb oomisha, ajajaa fi ergaa agarsiisuuf quunnamtii interneetii barbaada. Daataa moobaayilaa ykn Wi-Fi keessan mirkaneeffadhaa.", "Irra deebi'aa yaalaa", "Yeroo interneetiin deebi'u fuulli kun ofumaan bana.", "Interneetii malee — Merkeb"],
+      ar: ["أنت غير متصل بالإنترنت", "يحتاج مركب إلى اتصال بالإنترنت لعرض المنتجات والطلبات والرسائل. تحقق من بيانات الجوال أو شبكة Wi-Fi.", "حاول مرة أخرى", "ستُفتح هذه الصفحة تلقائيًا عند عودة الاتصال.", "غير متصل — مركب"],
+      fr: ["Vous êtes hors ligne", "Merkeb a besoin d'une connexion Internet pour afficher les produits, commandes et messages. Vérifiez vos données mobiles ou votre Wi-Fi.", "Réessayer", "Cette page se rouvrira toute seule dès le retour de la connexion.", "Hors ligne — Merkeb"]
+    };
+    var m = document.cookie.match(/(?:^|;\s*)merkeb_lang=([a-z]{2})/);
+    var lang = m && T[m[1]] ? m[1] : null;
+    if (lang) {
+      var t = T[lang];
+      document.documentElement.lang = lang;
+      if (lang === "ar") document.documentElement.dir = "rtl";
+      document.getElementById("title").textContent = t[0];
+      document.getElementById("text").textContent = t[1];
+      document.getElementById("retry").textContent = t[2];
+      document.getElementById("tip").textContent = t[3];
+      document.title = t[4];
+    }
+    document.getElementById("retry").addEventListener("click", function () { location.reload(); });
+    window.addEventListener("online", function () { location.reload(); });
+  </script>
+</body>
+</html>
