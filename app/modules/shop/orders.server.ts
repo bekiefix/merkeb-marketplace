@@ -1,4 +1,5 @@
 // Orders and checkout (server-only). All writes go through database functions.
+import { couponErrorText } from "./coupon-form";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizePhone } from "../auth/profile";
 
@@ -24,6 +25,8 @@ export function readCheckoutForm(form: FormData, needsShipping: boolean) {
 
 /** Turns database error codes into friendly messages. */
 export function checkoutErrorMessage(message: string): string {
+  const coupon = couponErrorText(message);
+  if (coupon) return `Discount code: ${coupon}`;
   const [code, detail] = message.split(":");
   switch (code) {
     case "CART_EMPTY":
@@ -43,13 +46,18 @@ export function checkoutErrorMessage(message: string): string {
   }
 }
 
-export async function placeOrder(supabase: SupabaseClient, v: ReturnType<typeof readCheckoutForm>["values"]) {
+export async function placeOrder(
+  supabase: SupabaseClient,
+  v: ReturnType<typeof readCheckoutForm>["values"],
+  couponCode: string | null = null,
+) {
   const { data, error } = await supabase.rpc("place_order", {
     contact_name: v.name,
     contact_phone: v.phone,
     ship_city: v.city || null,
     ship_address: v.address || null,
     buyer_note: v.note || null,
+    coupon_code: couponCode,
   });
   if (error) return { ok: false as const, message: checkoutErrorMessage(error.message) };
   const row = (data as { order_id: string; payment_id: string; order_number: string }[])[0];
@@ -61,6 +69,8 @@ export type SellerOrder = {
   id: string;
   status: string;
   subtotal_minor: number;
+  discount_minor: number;
+  coupon_code: string | null;
   tracking_note: string | null;
   seller_order_events: { status: string; actor: string; note: string | null; created_at: string }[];
   stores: { id: string; name: string; slug: string } | null;
@@ -72,6 +82,7 @@ export type BuyerOrder = {
   status: "pending_payment" | "paid" | "cancelled";
   currency: "ETB";
   total_minor: number;
+  discount_minor: number;
   contact_name: string;
   contact_phone: string;
   ship_city: string | null;
@@ -89,7 +100,7 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, discount_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, discount_minor, coupon_code, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })

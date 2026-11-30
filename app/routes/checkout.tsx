@@ -1,10 +1,12 @@
-import { data, Form, redirect, useNavigation } from "react-router";
+import { useState } from "react";
+import { data, Form, redirect, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/checkout";
 import { SiteHeader } from "../components/SiteHeader";
 import { FormField } from "../components/FormField";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getCart } from "../modules/shop/cart.server";
 import { placeOrder, readCheckoutForm, type CheckoutErrors } from "../modules/shop/orders.server";
+import { couponErrorText } from "../modules/shop/coupon-form";
 import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
 import { formatMoney } from "../lib/money";
@@ -28,14 +30,51 @@ export async function loader({ request }: Route.LoaderArgs) {
   );
 }
 
+type CouponPreview = {
+  code: string;
+  error: string | null;
+  lines: { storeId: string; storeName: string; discountMinor: number; problem: string | null }[];
+  totalDiscountMinor: number;
+};
+
+const CODE = /^[A-Z0-9]{4,20}$/;
+
 export async function action({ request }: Route.ActionArgs) {
   const { user, supabase, headers } = await requireUser(request);
+  const form = await request.formData();
+
+  // "Apply" button: ask the database what this code takes off (nothing is saved)
+  if (form.get("intent") === "preview-coupon") {
+    const code = String(form.get("coupon") ?? "").trim().toUpperCase();
+    const preview: CouponPreview = { code, error: null, lines: [], totalDiscountMinor: 0 };
+    if (!CODE.test(code)) {
+      preview.error = "Enter a code with 4–20 letters and numbers.";
+    } else {
+      const { data: rows, error } = await supabase.rpc("preview_coupon", { coupon_code: code });
+      if (error) preview.error = couponErrorText(error.message) ?? "This code can't be checked right now.";
+      else {
+        type Row = { store_id: string; store_name: string; discount_minor: number; problem: string | null };
+        preview.lines = ((rows as Row[] | null) ?? []).map((r) => ({
+          storeId: r.store_id,
+          storeName: r.store_name,
+          discountMinor: Number(r.discount_minor),
+          problem: r.problem ? couponErrorText(r.problem) : null,
+        }));
+        preview.totalDiscountMinor = preview.lines.reduce((sum, l) => sum + l.discountMinor, 0);
+        if (preview.totalDiscountMinor === 0) preview.error = preview.lines.find((l) => l.problem)?.problem ?? "This code gives no discount on your cart.";
+      }
+    }
+    return data({ preview }, { headers });
+  }
+
   const cart = await getCart(supabase, user.id);
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
-  const { values, errors } = readCheckoutForm(await request.formData(), needsShipping);
+  const { values, errors } = readCheckoutForm(form, needsShipping);
   if (Object.keys(errors).length) return data({ errors }, { status: 400, headers });
 
-  const result = await placeOrder(supabase, values);
+  // The database checks the code again and calculates the real price
+  const coupon = String(form.get("coupon") ?? "").trim().toUpperCase();
+  const result = await placeOrder(supabase, values, CODE.test(coupon) ? coupon : null);
   if (!result.ok) return data({ errors: { form: result.message } as CheckoutErrors }, { status: 400, headers });
 
   // Hand over to the payment provider (prototype: the simulated payment page)
@@ -44,8 +83,22 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, cart, needsShipping, defaults } = loaderData;
-  const errors: CheckoutErrors = actionData?.errors ?? {};
+  const errors: CheckoutErrors = (actionData && "errors" in actionData ? actionData.errors : undefined) ?? {};
   const busy = useNavigation().state === "submitting";
+  const couponFetcher = useFetcher<{ preview: CouponPreview }>();
+  const [couponText, setCouponText] = useState("");
+  const preview = couponFetcher.data?.preview;
+  // Only a code that previewed successfully (and wasn't edited since) is sent with the order
+  const applied = preview && !preview.error && preview.code === couponText.trim().toUpperCase() ? preview : null;
+  const totalAfter = cart.totalMinor - (applied?.totalDiscountMinor ?? 0);
+  const discountFor = (storeId: string) => applied?.lines.find((l) => l.storeId === storeId && l.discountMinor > 0);
+
+  function applyCoupon() {
+    const fd = new FormData();
+    fd.set("intent", "preview-coupon");
+    fd.set("coupon", couponText);
+    couponFetcher.submit(fd, { method: "post" });
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -88,6 +141,44 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               <textarea id="note" name="note" rows={2} maxLength={300} className="mt-1 w-full rounded-xl border border-brand-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100" />
             </div>
 
+            {/* Discount code */}
+            <div>
+              <label htmlFor="coupon" className="block text-sm font-medium text-ink">🏷️ Discount code <span className="text-slate-500">(optional)</span></label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="coupon"
+                  value={couponText}
+                  onChange={(e) => setCouponText(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20))}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyCoupon();
+                    }
+                  }}
+                  autoComplete="off"
+                  placeholder="e.g. SAVE10"
+                  className="w-full rounded-xl border border-brand-200 bg-white px-4 py-2.5 font-mono text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-brand-100"
+                />
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  disabled={couponText.length < 4 || couponFetcher.state !== "idle"}
+                  className="shrink-0 rounded-full border border-brand-700 px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50"
+                >
+                  {couponFetcher.state !== "idle" ? "Checking…" : "Apply"}
+                </button>
+              </div>
+              {applied && <input type="hidden" name="coupon" value={applied.code} />}
+              {preview && preview.code === couponText && (
+                <p role="status" className={`mt-1 text-xs ${preview.error ? "text-red-700" : "font-semibold text-brand-700"}`}>
+                  {preview.error ?? `✅ ${preview.code} applied: you save ${formatMoney({ amountMinor: preview.totalDiscountMinor, currency: cart.currency })}`}
+                </p>
+              )}
+              {applied?.lines.filter((l) => l.problem).map((l) => (
+                <p key={l.storeId} className="mt-1 text-xs text-slate-500">{l.storeName}: {l.problem}</p>
+              ))}
+            </div>
+
             <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
               🧪 <strong>Prototype:</strong> the next page is a <strong>simulated payment</strong>. No real money is charged.
             </div>
@@ -96,7 +187,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               disabled={busy}
               className="w-full rounded-full bg-brand-700 py-3 font-semibold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              {busy ? "Placing order…" : `Place order · ${formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}`}
+              {busy ? "Placing order…" : `Place order · ${formatMoney({ amountMinor: totalAfter, currency: cart.currency })}`}
             </button>
           </Form>
 
@@ -112,12 +203,24 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
                     </li>
                   ))}
                 </ul>
+                {discountFor(g.store.id) && (
+                  <p className="mt-2 flex justify-between border-t border-brand-50 pt-2 text-sm font-semibold text-brand-700">
+                    <span>🏷️ {applied?.code}</span>
+                    <span>−{formatMoney({ amountMinor: discountFor(g.store.id)!.discountMinor, currency: cart.currency })}</span>
+                  </p>
+                )}
               </div>
             ))}
             <div className="flex justify-between rounded-2xl bg-brand-700 p-4 text-lg font-bold text-white">
               <span>Total</span>
-              <span>{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span>
+              <span>{formatMoney({ amountMinor: totalAfter, currency: cart.currency })}</span>
             </div>
+            {applied && (
+              <p className="text-right text-sm text-slate-600">
+                <span className="line-through">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span> · you save{" "}
+                {formatMoney({ amountMinor: applied.totalDiscountMinor, currency: cart.currency })}
+              </p>
+            )}
           </aside>
         </div>
       </main>

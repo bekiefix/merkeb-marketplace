@@ -211,6 +211,9 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 })}
               </ul>
               <p className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">Subtotal {money(so.subtotal_minor)}</p>
+              {so.discount_minor > 0 && (
+                <p className="px-5 pb-2 text-right text-sm font-semibold text-brand-700">🏷️ Code {so.coupon_code}: −{money(so.discount_minor)}</p>
+              )}
 
               {so.tracking_note && (
                 <p className="border-t border-brand-50 bg-brand-50 px-5 py-2 text-sm text-brand-800">🚚 {so.tracking_note}</p>

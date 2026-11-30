@@ -16,6 +16,8 @@ type SellerOrderDetail = {
   order_number: string;
   status: string;
   subtotal_minor: number;
+  discount_minor: number;
+  coupon_code: string | null;
   currency: "ETB";
   contact_name: string;
   contact_phone: string;
@@ -40,7 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase
       .from("seller_orders")
       .select(
-        "id, order_number, status, subtotal_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
+        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
       )
       .eq("id", params.id)
       .eq("store_id", store.id)
@@ -169,7 +171,13 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
               </li>
             ))}
           </ul>
-          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">Your total {money(order.subtotal_minor)}</p>
+          {order.discount_minor > 0 && (
+            <div className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">
+              <p>Items {money(order.subtotal_minor)}</p>
+              <p className="font-semibold text-brand-700">🏷️ Your code {order.coupon_code}: −{money(order.discount_minor)}</p>
+            </div>
+          )}
+          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">Your total {money(order.subtotal_minor - order.discount_minor)}</p>
         </section>
 
         <section className="mt-6 rounded-2xl border border-brand-100 bg-white p-5 text-sm">

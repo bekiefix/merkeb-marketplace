@@ -22,6 +22,7 @@ type Row = {
   order_number: string;
   status: string;
   subtotal_minor: number;
+  discount_minor: number;
   currency: "ETB";
   contact_name: string;
   ship_city: string | null;
@@ -38,7 +39,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   // Row-level security: only THIS store's part of each order
   let query = supabase
     .from("seller_orders")
-    .select("id, order_number, status, subtotal_minor, currency, contact_name, ship_city, created_at, order_items(count)")
+    .select("id, order_number, status, subtotal_minor, discount_minor, currency, contact_name, ship_city, created_at, order_items(count)")
     .eq("store_id", store.id)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -128,7 +129,7 @@ export default function SellerOrders({ loaderData }: Route.ComponentProps) {
                       </p>
                     </div>
                     <span className={`rounded-full px-3 py-1 text-xs font-bold ${s.style}`}>{s.label}</span>
-                    <span className="w-28 text-right font-bold text-brand-700">{formatMoney({ amountMinor: o.subtotal_minor, currency: o.currency })}</span>
+                    <span className="w-28 text-right font-bold text-brand-700">{formatMoney({ amountMinor: o.subtotal_minor - o.discount_minor, currency: o.currency })}</span>
                   </a>
                 </li>
               );
