@@ -51,9 +51,9 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
         <div className="mt-2 grid gap-4 sm:grid-cols-3">
           <Card label="Support tickets waiting" value={n("tickets_open")} href={isAdmin ? "/admin/support" : undefined} alert={n("tickets_open") > 0} />
           <Card label="Message reports (open)" value={n("reports_open")} alert={n("reports_open") > 0} />
-          <Card label="Verification requests" value={n("verifications_pending")} alert={n("verifications_pending") > 0} />
+          <Card label="Verification requests" value={n("verifications_pending")} href="/admin/verifications" alert={n("verifications_pending") > 0} />
         </div>
-        <p className="mt-2 text-xs text-slate-500">Reports and verification screens arrive in the next steps of Phase 9.</p>
+        <p className="mt-2 text-xs text-slate-500">The message reports screen arrives in the next step of Phase 9.</p>
 
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Marketplace · last 30 days</h2>
         <div className="mt-2 grid gap-4 sm:grid-cols-4">

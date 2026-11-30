@@ -146,6 +146,17 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
               <span className="font-semibold">🏷️ Discount codes</span>
               <span aria-hidden="true">→</span>
             </a>
+            {store.verification_status !== "verified" && (
+              <a
+                href="/seller/verification"
+                className="mt-3 flex items-center justify-between rounded-2xl border border-gold-300 bg-gold-50 p-5 text-ink hover:border-gold-400"
+              >
+                <span className="font-semibold">
+                  ✓ {store.verification_status === "pending" ? "Verification in review" : "Get the Verified badge"}
+                </span>
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
             <a
               href="/seller/promotions"
               className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"

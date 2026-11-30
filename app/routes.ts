@@ -23,6 +23,7 @@ export default [
   route("seller/reviews", "routes/seller.reviews.tsx"),
   route("seller/coupons", "routes/seller.coupons.tsx"),
   route("seller/promotions", "routes/seller.promotions.tsx"),
+  route("seller/verification", "routes/seller.verification.tsx"),
   route("seller/promotions/:id/pay", "routes/seller.promotions.pay.tsx"),
 
   // Public catalog
@@ -61,6 +62,7 @@ export default [
   route("admin/stores", "routes/admin.stores.tsx"),
   route("admin/listings", "routes/admin.listings.tsx"),
   route("admin/audit", "routes/admin.audit.tsx"),
+  route("admin/verifications", "routes/admin.verifications.tsx"),
   route("admin/support", "routes/admin.support.tsx"),
   route("admin/support/:id", "routes/admin.support.ticket.tsx"),
 

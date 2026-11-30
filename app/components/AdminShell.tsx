@@ -7,6 +7,7 @@ const TABS = [
   { href: "/admin/users", label: "👥 Users", roles: ["admin"] },
   { href: "/admin/stores", label: "🏪 Stores", roles: ["admin", "moderator"] },
   { href: "/admin/listings", label: "📦 Listings", roles: ["admin", "moderator"] },
+  { href: "/admin/verifications", label: "✓ Verification", roles: ["admin", "moderator"] },
   { href: "/admin/support", label: "🛟 Support", roles: ["admin", "support"] },
   { href: "/admin/audit", label: "📜 Audit log", roles: ["admin"] },
 ];

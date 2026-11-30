@@ -35,6 +35,11 @@ export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = form.get("intent");
   const id = String(form.get("id") ?? "");
+  if (UUID.test(id) && intent === "revoke") {
+    const { error } = await supabase.rpc("admin_revoke_verification", { target_store: id, reason: String(form.get("reason") ?? "").slice(0, 1000) });
+    if (error) return data({ ok: false, message: adminErrorText(error.message) }, { status: 400, headers });
+    return data({ ok: true, message: "✓ Verified badge removed. The seller was notified." }, { headers });
+  }
   if (!UUID.test(id) || (intent !== "suspend" && intent !== "reactivate")) return data({ ok: false, message: "Unknown action." }, { status: 400, headers });
   const { error } = await supabase.rpc("admin_set_store_status", {
     target_store: id,
@@ -84,7 +89,8 @@ export default function AdminStores({ loaderData, actionData }: Route.ComponentP
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${s.status === "active" ? "bg-brand-100 text-brand-800" : "bg-red-100 text-red-800"}`}>{s.status === "active" ? "Active" : "Suspended"}</span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="space-y-2 px-4 py-3 text-right">
+                    {s.verification_status === "verified" && <div><ReasonAction intent="revoke" id={s.id} label="Remove ✓" /></div>}
                     {s.status === "active" ? <ReasonAction intent="suspend" id={s.id} label="Suspend" danger /> : <ReasonAction intent="reactivate" id={s.id} label="Reactivate" />}
                   </td>
                 </tr>
