@@ -7,6 +7,7 @@ import { useLocale, useT, useTx } from "../i18n/useT";
 import { localeCookieHeader } from "../modules/i18n/locale.server";
 import { getSessionUser } from "../modules/auth/session.server";
 import { clearRefCookieHeader, getInviterName, readRefCookie } from "../modules/referrals/referrals.server";
+import { isAuthRateLimited } from "../lib/rate-limit.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Create your account — Merkeb" }];
@@ -25,6 +26,10 @@ export async function action({ request }: Route.ActionArgs) {
   const { values, errors } = readSignUpForm(form);
   if (Object.keys(errors).length) {
     return data({ status: "error" as const, errors, email: values.email }, { status: 400 });
+  }
+
+  if (await isAuthRateLimited(request, "signup")) {
+    return data({ status: "error" as const, errors: { form: "err.rate_limited" }, email: values.email }, { status: 429 });
   }
 
   const { supabase, headers } = await getSessionUser(request);

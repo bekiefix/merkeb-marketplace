@@ -15,6 +15,7 @@ import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
 import { ConnectionBanner } from "./components/InstallApp";
 import { useT } from "./i18n/useT";
+import { useNonce } from "./lib/nonce";
 
 // Small script that must run before React starts (see components/InstallApp.tsx).
 // It is a fixed text written by us — never put user data in it.
@@ -61,6 +62,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const rootData = useRouteLoaderData("root") as { locale?: string } | undefined;
   const locale = isLocale(rootData?.locale) ? rootData.locale : DEFAULT_LOCALE;
   const extraFont = fontFor(locale);
+  const nonce = useNonce();
   return (
     <html lang={locale} dir={dirOf(locale)}>
       <head>
@@ -71,15 +73,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Merkeb" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <script dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
         {extraFont && <link rel="stylesheet" href={extraFont} />}
         <Meta />
         <Links />
       </head>
       <body>
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );

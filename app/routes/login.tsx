@@ -7,6 +7,7 @@ import { getSessionUser } from "../modules/auth/session.server";
 import { useT, useTx } from "../i18n/useT";
 import { isLocale } from "../i18n/locales";
 import { localeCookieHeader } from "../modules/i18n/locale.server";
+import { isAuthRateLimited } from "../lib/rate-limit.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Sign in — Merkeb" }];
@@ -23,6 +24,10 @@ export async function action({ request }: Route.ActionArgs) {
   const { values, errors } = readSignInForm(form);
   if (Object.keys(errors).length) {
     return data({ errors, email: values.email }, { status: 400 });
+  }
+
+  if (await isAuthRateLimited(request, "login", values.email)) {
+    return data({ errors: { form: "err.rate_limited" }, email: values.email }, { status: 429 });
   }
 
   const { supabase, headers } = await getSessionUser(request);
