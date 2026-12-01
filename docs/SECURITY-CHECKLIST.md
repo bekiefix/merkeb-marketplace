@@ -23,10 +23,11 @@ in the Supabase dashboard.
   *Authentication → URL Configuration*
   - **Site URL**: your live address, e.g. `https://merkeb.<your-account>.workers.dev`
     (set this in Phase 12, after deploying).
-  - **Redirect URLs**: only
-    - `http://localhost:5173/auth/confirm`
-    - `https://<your-live-address>/auth/confirm`
-  - ❌ Remove anything with `*` that allows other websites.
+  - **Redirect URLs**: only your own addresses
+    - `http://localhost:5173/**`
+    - `https://<your-live-address>/**`
+  - ❌ Remove anything that allows other websites (like `https://*` or `*`).
+    `/**` after YOUR address is fine: it only allows pages on your own site.
 
 - [ ] **Rate limits look sensible**
   *Authentication → Rate Limits* — keep the defaults or lower them.

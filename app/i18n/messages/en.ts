@@ -22,7 +22,7 @@ export const en = {
   "header.contact_support": "Contact support",
 
   // Footer
-  "footer.tagline": "Ethiopia's marketplace for products, digital goods and services. Free to list, safe to buy.",
+  "footer.tagline": "Ethiopia's marketplace for products, digital goods and services. Free to list, safe to buy✨",
   "footer.marketplace": "Marketplace",
   "footer.help": "Help and policies",
   "footer.help_center": "Help center",
