@@ -1,4 +1,5 @@
-# Runs on GitHub after every push: type check, automatic tests and a build.
+# Runs on GitHub after every push: type check, automatic tests,
+# database security tests (in a throw-away test database) and a build.
 # A red ❌ on GitHub means something broke — open the run to see which test.
 # No secrets are needed or used here.
 name: Check
@@ -28,5 +29,7 @@ jobs:
         run: npm run typecheck
       - name: Automatic tests
         run: npm test
+      - name: Database security tests
+        run: npm run test:db
       - name: Build
         run: npm run build

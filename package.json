@@ -12,7 +12,8 @@
 		"postinstall": "wrangler types",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"check": "npm run typecheck && npm test"
+		"check": "npm run typecheck && npm test && npm run test:db",
+		"test:db": "vitest run --config vitest.db.config.ts"
 	},
 	"dependencies": {
 		"@supabase/ssr": "^0.12.7",
@@ -24,6 +25,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.70.2",
+		"@electric-sql/pglite": "^0.6.1",
 		"@react-router/dev": "^8.5.2",
 		"@tailwindcss/vite": "^4.2.2",
 		"@types/node": "^22",
