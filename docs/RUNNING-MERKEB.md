@@ -1,0 +1,146 @@
+# Running Merkeb — the owner's guide
+
+Merkeb is live at your `https://merkeb.<your-name>.workers.dev` address.
+This guide covers everyday running, fixing problems, and what must happen
+**before real users and real money**.
+
+> ⚠️ Merkeb is still a **prototype**: payments are **mock (test) only**. Do not
+> tell people to pay or sell for real until section 7 is done.
+
+---
+
+## 1. Launch check (do this once now, and after big updates)
+
+Open the live site on a phone and on a computer and tick each line:
+
+- [ ] Home page loads, padlock 🔒 in the address bar
+- [ ] Sign up → confirmation email → link returns to the **live** site, signed in
+- [ ] Sign in / sign out; wrong password 11× → "Too many attempts…"
+- [ ] Search, a category, a listing, add to cart, wishlist
+- [ ] Checkout with a discount code → **test payment** → order shows "Paid"
+- [ ] Seller: sees the new order → marks it shipped; buyer: "I received it" → review
+- [ ] A digital product downloads
+- [ ] Messages: send text + photo; 🔔 notifications appear
+- [ ] Help Center search; open a support ticket; staff replies in `/admin/support`
+- [ ] Report a problem (dispute) on an order; admin decides it in `/admin/disputes`
+- [ ] Languages: አማርኛ, Afaan Oromoo, العربية (right-to-left), Français
+- [ ] Install the app on a phone; airplane mode → "You're offline" page
+- [ ] F12 → Network → page → Response Headers: `content-security-policy`,
+      `strict-transport-security`, `x-frame-options: DENY`
+- [ ] Supabase **Security Advisor**: no errors
+- [ ] `docs/SECURITY-CHECKLIST.md` sections 1–4 ticked
+
+## 2. Updating Merkeb
+
+1. Change the code and test locally: `npm run dev`, then `npm run check`.
+2. `git add .` → `git commit -m "…"` → `git push`.
+3. Cloudflare runs all tests and goes live **only if everything is green**.
+   Watch it in *Cloudflare → Workers & Pages → merkeb → Deployments / Builds*.
+
+**Changing the database (a new migration):**
+1. Add a **new** file, e.g. `supabase/migrations/0021_something.sql`.
+   Never edit old migration files — they are already applied.
+2. Run `npm run test:db` locally — it tests the new file too.
+3. Run the file in the Supabase **SQL Editor** *before* pushing code that needs it.
+4. Then push the code.
+
+## 3. When something breaks
+
+**Step 1 — undo the last update (rollback, about 1 minute):**
+*Cloudflare → Workers & Pages → merkeb → **Deployments*** → find the last
+version that worked → **⋯** → **Rollback**.
+Or in PowerShell: `npx wrangler rollback` and pick the version from the list.
+
+- A rollback only changes the **code**. It does **not** undo database changes
+  (migrations, orders, messages) — the older code must still fit the database.
+- You can roll back to the 100 most recent versions; versions older than 30 days may be deleted.
+- Then fix the mistake on your computer and push again.
+
+**Step 2 — see the error messages:**
+- *Cloudflare → Workers & Pages → merkeb → **Logs*** (logs are switched on
+  in `wrangler.jsonc` → `"observability"`), or
+- live in PowerShell: `npx wrangler tail` (Ctrl + C to stop), then reload the broken page.
+- Supabase: *Logs* (database / auth / storage).
+
+**Common problems**
+
+| What you see | Likely cause | Fix |
+|---|---|---|
+| "Supabase is not configured" | Secret missing | `npx wrangler secret put SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` |
+| Confirmation link goes to localhost or shows an error | Supabase URL settings | *Authentication → URL Configuration*: Site URL + `https://<live>/**` |
+| No confirmation emails | Free email sender limit | Wait an hour; set up custom SMTP (section 7) |
+| Cloudflare build ❌ | A test failed | Open the build log, find the first red line, fix, push |
+| Images or fonts missing, "Content Security Policy" in Console | New outside service | Add its address in `app/lib/security-headers.ts` |
+| Old version still showing in the installed app | App cache | Close and reopen the app; it updates by itself |
+
+## 4. Staff (admin, moderator, support)
+
+People sign up normally first. Then, in the Supabase **SQL Editor**:
+
+```sql
+-- give a role (admin | moderator | support)
+insert into public.user_roles (user_id, role)
+select id, 'support' from auth.users where email = 'person@example.com';
+
+-- remove a role
+delete from public.user_roles
+where role = 'support'
+  and user_id = (select id from auth.users where email = 'person@example.com');
+
+-- who has which role
+select u.email, r.role, r.created_at
+from public.user_roles r join auth.users u on u.id = r.user_id
+order by u.email;
+```
+
+- **admin**: everything, including suspensions, refund decisions, verifications.
+- **moderator**: listings, reviews, reports — no money decisions, no suspensions.
+- **support**: help tickets only.
+- Give each person only the role they need. Remove roles when someone leaves.
+- Every staff action is saved in the audit log (`/admin/audit`) and can't be edited.
+
+## 5. Keys and secrets
+
+- The live site's Supabase settings are Cloudflare **secrets**:
+  `npx wrangler secret list` (names only).
+- To change one: `npx wrangler secret put SUPABASE_PUBLISHABLE_KEY` → paste → Enter.
+- **If a key leaks** (posted online, committed, in a screenshot):
+  1. Supabase → *Settings → API Keys* → create a new key, then delete the old one.
+  2. Put the new one in Cloudflare (`wrangler secret put …`) and in `.dev.vars`.
+- Never put the **secret** key (`sb_secret_…`) anywhere in Merkeb.
+
+## 6. Free plan limits to watch
+
+- **Cloudflare Workers (free)**: a daily request limit — check
+  *Workers & Pages → Overview* for usage. Workers Builds: 3,000 build minutes/month, one build at a time.
+- **Supabase (free)**: database and storage size limits, the project pauses
+  after a period without activity, no downloadable daily backups.
+  Check *Settings → Usage* (or *Billing → Usage*) weekly.
+
+## 7. Before real users and real money
+
+These are **not** done yet and each one needs its own building step:
+
+1. **Real payments** — connect a real Ethiopian payment provider (e.g. Telebirr,
+   Chapa, a bank gateway) with *server-side* payment confirmation (signed
+   webhooks), then remove the mock payment page. Until then, payments stay test-only.
+2. **Seller payouts** — how and when sellers receive their money, and fees.
+3. **Legal** — business registration and licences, Terms of Service, Privacy
+   Policy (Ethiopia has a personal data protection law), refund policy, and
+   rules for prohibited items. Ask a local lawyer.
+4. **Custom email sender** (SMTP) with your own domain.
+5. **Supabase Pro** — daily backups and leaked-password protection.
+6. **Own domain** (e.g. `merkeb.et`) — *Cloudflare → merkeb → Settings →
+   Domains & Routes → Add custom domain*; then update Supabase *Site URL* and *Redirect URLs*.
+7. **Native-speaker review** of Amharic, Afaan Oromoo and Arabic texts.
+8. **Real ID checks** for seller verification — only with a proper process for
+   storing and deleting documents. Until then, test documents only.
+9. **Staff training** — how to handle disputes, reports and suspensions fairly.
+
+## 8. Weekly routine (10 minutes)
+
+- [ ] Cloudflare: any failed builds? any errors in Logs?
+- [ ] Supabase: Security Advisor still clean; usage OK
+- [ ] `/admin`: escalated disputes, open reports, waiting verifications, support tickets
+- [ ] `/admin/audit`: unexpected staff actions?
+- [ ] `npm outdated` once a month; update packages on a separate day and run `npm run check`
