@@ -275,7 +275,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               </p>
             )}
             {(applied || rewardMinor > 0) && (
-              <p className="text-end text-sm text-slate-600">
+              <p className="text-right text-sm text-slate-600">
                 <span className="line-through">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span> ·{" "}
                 {t("checkout.you_save", { amount: formatMoney({ amountMinor: cart.totalMinor - totalAfter, currency: cart.currency }) })}
               </p>
