@@ -70,6 +70,8 @@ Or in PowerShell: `npx wrangler rollback` and pick the version from the list.
 | Confirmation link goes to localhost or shows an error | Supabase URL settings | *Authentication → URL Configuration*: Site URL + `https://<live>/**` |
 | No confirmation emails | Free email sender limit | Wait an hour; set up custom SMTP (section 7) |
 | Cloudflare build ❌ | A test failed | Open the build log, find the first red line, fix, push |
+| Google: "Error 400: redirect_uri_mismatch" | Address missing at Google | Google Auth Platform → Clients → add `https://<live>/auth/callback` |
+| "Google sign-in didn't finish…" every time | Google secrets missing or wrong | `npx wrangler secret put GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`; check `npx wrangler tail` |
 | Images or fonts missing, "Content Security Policy" in Console | New outside service | Add its address in `app/lib/security-headers.ts` |
 | Old version still showing in the installed app | App cache | Close and reopen the app; it updates by itself |
 
@@ -101,11 +103,13 @@ order by u.email;
 
 ## 5. Keys and secrets
 
-- The live site's Supabase settings are Cloudflare **secrets**:
-  `npx wrangler secret list` (names only).
+- The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+  `npx wrangler secret list` shows the names only.
 - To change one: `npx wrangler secret put SUPABASE_PUBLISHABLE_KEY` → paste → Enter.
 - **If a key leaks** (posted online, committed, in a screenshot):
   1. Supabase → *Settings → API Keys* → create a new key, then delete the old one.
+     (Google secret: *Google Auth Platform → Clients → Marzeneb website → Add secret*, then disable the old one.)
   2. Put the new one in Cloudflare (`wrangler secret put …`) and in `.dev.vars`.
 - Never put the **secret** key (`sb_secret_…`) anywhere in Marzeneb.
 

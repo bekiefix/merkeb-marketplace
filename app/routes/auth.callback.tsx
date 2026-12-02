@@ -1,4 +1,5 @@
-// Google (through Supabase) sends the person back here after they agree.
+// Google sends the person back here (to OUR website) after they choose an account.
+// We swap Google's one-time code for an ID token and give it to Supabase.
 import { redirect } from "react-router";
 import type { Route } from "./+types/auth.callback";
 import { createSupabaseServerClient } from "../lib/supabase.server";
@@ -6,21 +7,31 @@ import { safeRedirectPath } from "../modules/auth/validation";
 import { getLocale, localeCookieHeader } from "../modules/i18n/locale.server";
 import { isLocale } from "../i18n/locales";
 import { clearRefCookieHeader, readRefCookie } from "../modules/referrals/referrals.server";
+import { clearGoogleFlowCookie, readGoogleFlow, stateMatches } from "../lib/google-auth";
+import { exchangeGoogleCode } from "../lib/google-auth.server";
 
 const NEW_ACCOUNT_MINUTES = 10;
 
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const next = safeRedirectPath(url.searchParams.get("next"));
+  const flow = readGoogleFlow(request);
   const code = url.searchParams.get("code");
 
   const { supabase, headers } = createSupabaseServerClient(request);
+  headers.append("Set-Cookie", clearGoogleFlowCookie()); // the 10-minute cookie is used once
+  const failed = () => redirect("/login?error=google", { headers });
 
-  // No code = the person pressed "Cancel" at Google, or the link is old.
-  if (!code) throw redirect("/login?error=google", { headers });
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error || !data.user) throw redirect("/login?error=google", { headers });
+  // No code = "Cancel" at Google. No cookie / wrong state = old, copied or forged link.
+  if (!code || !flow || !stateMatches(flow.state, url.searchParams.get("state"))) throw failed();
 
+  const idToken = await exchangeGoogleCode(code, url.origin);
+  if (!idToken) throw failed();
+
+  // Supabase checks Google's signature, our Client ID and the nonce, then signs the person in.
+  const { data, error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken, nonce: flow.nonce });
+  if (error || !data.user) throw failed();
+
+  const next = safeRedirectPath(flow.next);
   const user = data.user;
   const isNew = Date.now() - new Date(user.created_at).getTime() < NEW_ACCOUNT_MINUTES * 60_000;
 

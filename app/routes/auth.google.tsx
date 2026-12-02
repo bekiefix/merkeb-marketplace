@@ -1,29 +1,30 @@
-// "Continue with Google" — sends the visitor to Google (through Supabase).
-// Google then sends them back to /auth/callback.
+// "Continue with Google" — sends the visitor to Google. Google sends them back
+// to /auth/callback on OUR website (see app/lib/google-auth.ts).
 import { redirect } from "react-router";
 import type { Route } from "./+types/auth.google";
-import { createSupabaseServerClient } from "../lib/supabase.server";
 import { safeRedirectPath } from "../modules/auth/validation";
 import { isAuthRateLimited } from "../lib/rate-limit.server";
+import { getGoogleConfig } from "../lib/google-auth.server";
+import { buildGoogleAuthUrl, googleFlowCookie, randomToken, sha256Hex } from "../lib/google-auth";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const next = safeRedirectPath(url.searchParams.get("next"));
 
-  if (await isAuthRateLimited(request, "login")) {
-    throw redirect("/login?error=rate");
-  }
+  if (await isAuthRateLimited(request, "login")) throw redirect("/login?error=rate");
 
-  const { supabase, headers } = createSupabaseServerClient(request);
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${url.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      queryParams: { prompt: "select_account" }, // let people pick which Google account
-    },
+  const config = getGoogleConfig();
+  if (!config) throw redirect("/login?error=google");
+
+  const state = randomToken();
+  const nonce = randomToken();
+  const target = buildGoogleAuthUrl({
+    clientId: config.clientId,
+    origin: url.origin,
+    state,
+    hashedNonce: await sha256Hex(nonce),
   });
 
-  if (error || !data.url) throw redirect("/login?error=google", { headers });
-  // The headers carry a short-lived security cookie (PKCE) needed when Google sends the person back.
-  throw redirect(data.url, { headers });
+  const headers = new Headers({ "Set-Cookie": googleFlowCookie({ state, nonce, next }, request) });
+  throw redirect(target, { headers });
 }
