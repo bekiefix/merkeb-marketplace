@@ -27,3 +27,8 @@ worker-configuration.d.ts
 *.keystore
 *.jks
 signing-key-info.txt
+
+# Android signing keys - never commit
+*.keystore
+*.jks
+signing-key-info.txt
