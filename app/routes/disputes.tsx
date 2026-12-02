@@ -9,7 +9,7 @@ import { formatDateTime } from "../lib/format";
 import { useLocale, useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "My disputes — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "My disputes — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

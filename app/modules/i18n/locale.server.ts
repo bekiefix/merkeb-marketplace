@@ -4,12 +4,12 @@
 import { DEFAULT_LOCALE, isLocale, LOCALES, type Locale } from "../../i18n/locales";
 import { translate, type MessageKey, type Vars } from "../../i18n/translate";
 
-export const LANG_COOKIE = "merkeb_lang";
+export const LANG_COOKIE = "marzeneb_lang";
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 function fromCookie(request: Request): Locale | null {
   const cookie = request.headers.get("Cookie") ?? "";
-  const m = cookie.match(/(?:^|;\s*)merkeb_lang=([a-z]{2})(?:;|$)/);
+  const m = cookie.match(/(?:^|;\s*)marzeneb_lang=([a-z]{2})(?:;|$)/);
   return m && isLocale(m[1]) ? m[1] : null;
 }
 

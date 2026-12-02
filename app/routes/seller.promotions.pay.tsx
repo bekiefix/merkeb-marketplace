@@ -5,7 +5,7 @@ import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Pay for promotion — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Pay for promotion — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

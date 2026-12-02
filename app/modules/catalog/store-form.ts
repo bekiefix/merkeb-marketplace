@@ -6,10 +6,10 @@ export const ETHIOPIAN_CITIES = [
   "Debre Birhan", "Nekemte", "Hosaena", "Asosa", "Gambela", "Semera",
 ];
 
-// Web addresses we keep for Merkeb itself.
+// Web addresses we keep for Marzeneb itself.
 const RESERVED = new Set([
   "admin", "api", "account", "login", "logout", "signup", "seller", "sellers", "store", "stores",
-  "new", "edit", "merkeb", "help", "support", "search", "settings", "official",
+  "new", "edit", "marzeneb", "help", "support", "search", "settings", "official",
 ]);
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

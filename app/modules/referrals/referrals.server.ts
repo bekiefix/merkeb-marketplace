@@ -1,7 +1,7 @@
 // Referral program (server-only).
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const REF_COOKIE = "merkeb_ref";
+export const REF_COOKIE = "marzeneb_ref";
 const CODE = /^[A-Z0-9]{8}$/;
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 

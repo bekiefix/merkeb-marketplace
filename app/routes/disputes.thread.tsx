@@ -12,7 +12,7 @@ import { serverT } from "../modules/i18n/locale.server";
 import { useLocale, useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Dispute — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Dispute — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -147,7 +147,7 @@ export default function DisputeThread({ loaderData, actionData }: Route.Componen
         {/* Admin decision */}
         {viewer === "staff" && isAdmin && active && (
           <Form method="post" className="mt-6 space-y-3 rounded-2xl bg-white p-5 ring-1 ring-gold-300">
-            <h2 className="font-bold text-ink">Merkeb decision (admin)</h2>
+            <h2 className="font-bold text-ink">Marzeneb decision (admin)</h2>
             <label htmlFor="amount-admin" className="block text-sm font-semibold text-ink">Refund amount (ETB) — 0 for no refund</label>
             <input id="amount-admin" name="amount" inputMode="decimal" defaultValue="0" className={box} />
             <p className="text-xs text-slate-500">Maximum {money(refundableMinor)}.</p>

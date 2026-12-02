@@ -7,7 +7,7 @@ import { adminErrorText, readSearch, requireStaff } from "../modules/admin/admin
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Listings — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Listings — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 type ListingRow = {

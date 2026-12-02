@@ -6,7 +6,7 @@ import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Orders — Seller — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Orders — Seller — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const TABS = {

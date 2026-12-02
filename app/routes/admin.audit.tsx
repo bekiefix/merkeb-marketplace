@@ -7,7 +7,7 @@ import { requireStaff } from "../modules/admin/admin.server";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Audit log — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Audit log — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 type LogRow = { id: number; actor_name: string; action: string; target_type: string; target_label: string | null; reason: string | null; created_at: string };

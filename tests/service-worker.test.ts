@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-const ORIGIN = "https://merkeb.test";
+const ORIGIN = "https://marzeneb.test";
 let listeners: Record<string, (event: any) => void>;
 let saved: Map<string, Response>;
 let online: boolean;

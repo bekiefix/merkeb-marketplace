@@ -8,7 +8,7 @@ import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getWishlist, toggleWishlist } from "../modules/shop/wishlist.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your wishlist — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your wishlist — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

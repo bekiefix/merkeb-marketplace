@@ -5,7 +5,7 @@ export const TICKET_CATEGORIES = [
   { value: "payment", label: "Payment or checkout" },
   { value: "delivery", label: "Delivery or shipping" },
   { value: "digital", label: "Digital download" },
-  { value: "selling", label: "Selling on Merkeb / my store" },
+  { value: "selling", label: "Selling on Marzeneb / my store" },
   { value: "account", label: "My account" },
   { value: "safety", label: "Scam, fraud or safety" },
   { value: "other", label: "Something else" },
@@ -16,8 +16,8 @@ export function categoryLabel(value: string) {
 }
 
 export const TICKET_STATUS: Record<string, { label: string; className: string }> = {
-  open: { label: "Waiting for Merkeb", className: "bg-gold-100 text-gold-900" },
-  answered: { label: "Merkeb replied", className: "bg-brand-100 text-brand-800" },
+  open: { label: "Waiting for Marzeneb", className: "bg-gold-100 text-gold-900" },
+  answered: { label: "Marzeneb replied", className: "bg-brand-100 text-brand-800" },
   closed: { label: "Closed", className: "bg-slate-100 text-slate-600" },
 };
 

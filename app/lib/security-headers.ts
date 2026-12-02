@@ -3,11 +3,11 @@
 //
 //  • Content-Security-Policy (CSP): the page may only run OUR scripts (each page
 //    gets a new random "nonce" that only our own <script> tags carry), and may
-//    only load files from Merkeb, Supabase and Google Fonts.
-//  • X-Frame-Options / frame-ancestors: other websites can't show Merkeb inside a
+//    only load files from Marzeneb, Supabase and Google Fonts.
+//  • X-Frame-Options / frame-ancestors: other websites can't show Marzeneb inside a
 //    frame (stops "clickjacking" — tricking people into clicking hidden buttons).
 //  • X-Content-Type-Options: the browser trusts the file type we send.
-//  • Referrer-Policy: other sites don't see the full Merkeb address people came from.
+//  • Referrer-Policy: other sites don't see the full Marzeneb address people came from.
 //  • Permissions-Policy: no camera, microphone, location or payment access.
 //  • Strict-Transport-Security (HSTS): always use https after the first visit.
 //

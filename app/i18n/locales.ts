@@ -1,4 +1,4 @@
-// The 5 Merkeb languages. Safe for the browser.
+// The 5 Marzeneb languages. Safe for the browser.
 export const LOCALES = ["en", "am", "om", "ar", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";

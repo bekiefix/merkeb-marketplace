@@ -8,6 +8,9 @@ export default [
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
   route("auth/confirm", "routes/auth.confirm.tsx"),
+  route("auth/google", "routes/auth.google.tsx"),
+  route("auth/callback", "routes/auth.callback.tsx"),
+  route("welcome", "routes/welcome.tsx"),
   route("account", "routes/account.tsx"),
 
   // Sellers

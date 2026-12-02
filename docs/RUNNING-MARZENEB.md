@@ -1,10 +1,10 @@
-# Running Merkeb — the owner's guide
+# Running Marzeneb — the owner's guide
 
-Merkeb is live at your `https://merkeb.<your-name>.workers.dev` address.
+Marzeneb is live at your `https://marzeneb.<your-name>.workers.dev` address.
 This guide covers everyday running, fixing problems, and what must happen
 **before real users and real money**.
 
-> ⚠️ Merkeb is still a **prototype**: payments are **mock (test) only**. Do not
+> ⚠️ Marzeneb is still a **prototype**: payments are **mock (test) only**. Do not
 > tell people to pay or sell for real until section 7 is done.
 
 ---
@@ -30,12 +30,12 @@ Open the live site on a phone and on a computer and tick each line:
 - [ ] Supabase **Security Advisor**: no errors
 - [ ] `docs/SECURITY-CHECKLIST.md` sections 1–4 ticked
 
-## 2. Updating Merkeb
+## 2. Updating Marzeneb
 
 1. Change the code and test locally: `npm run dev`, then `npm run check`.
 2. `git add .` → `git commit -m "…"` → `git push`.
 3. Cloudflare runs all tests and goes live **only if everything is green**.
-   Watch it in *Cloudflare → Workers & Pages → merkeb → Deployments / Builds*.
+   Watch it in *Cloudflare → Workers & Pages → marzeneb → Deployments / Builds*.
 
 **Changing the database (a new migration):**
 1. Add a **new** file, e.g. `supabase/migrations/0021_something.sql`.
@@ -47,7 +47,7 @@ Open the live site on a phone and on a computer and tick each line:
 ## 3. When something breaks
 
 **Step 1 — undo the last update (rollback, about 1 minute):**
-*Cloudflare → Workers & Pages → merkeb → **Deployments*** → find the last
+*Cloudflare → Workers & Pages → marzeneb → **Deployments*** → find the last
 version that worked → **⋯** → **Rollback**.
 Or in PowerShell: `npx wrangler rollback` and pick the version from the list.
 
@@ -57,7 +57,7 @@ Or in PowerShell: `npx wrangler rollback` and pick the version from the list.
 - Then fix the mistake on your computer and push again.
 
 **Step 2 — see the error messages:**
-- *Cloudflare → Workers & Pages → merkeb → **Logs*** (logs are switched on
+- *Cloudflare → Workers & Pages → marzeneb → **Logs*** (logs are switched on
   in `wrangler.jsonc` → `"observability"`), or
 - live in PowerShell: `npx wrangler tail` (Ctrl + C to stop), then reload the broken page.
 - Supabase: *Logs* (database / auth / storage).
@@ -107,7 +107,7 @@ order by u.email;
 - **If a key leaks** (posted online, committed, in a screenshot):
   1. Supabase → *Settings → API Keys* → create a new key, then delete the old one.
   2. Put the new one in Cloudflare (`wrangler secret put …`) and in `.dev.vars`.
-- Never put the **secret** key (`sb_secret_…`) anywhere in Merkeb.
+- Never put the **secret** key (`sb_secret_…`) anywhere in Marzeneb.
 
 ## 6. Free plan limits to watch
 
@@ -130,7 +130,7 @@ These are **not** done yet and each one needs its own building step:
    rules for prohibited items. Ask a local lawyer.
 4. **Custom email sender** (SMTP) with your own domain.
 5. **Supabase Pro** — daily backups and leaked-password protection.
-6. **Own domain** (e.g. `merkeb.et`) — *Cloudflare → merkeb → Settings →
+6. **Own domain** (e.g. `marzeneb.et`) — *Cloudflare → marzeneb → Settings →
    Domains & Routes → Add custom domain*; then update Supabase *Site URL* and *Redirect URLs*.
 7. **Native-speaker review** of Amharic, Afaan Oromoo and Arabic texts.
 8. **Real ID checks** for seller verification — only with a proper process for

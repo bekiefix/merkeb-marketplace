@@ -14,7 +14,7 @@ import { formatDateTime, formatTime } from "../lib/format";
 import { useLocale, useT, useTx } from "../i18n/useT";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Merkeb` }, { name: "robots", content: "noindex" }];
+  return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Marzeneb` }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

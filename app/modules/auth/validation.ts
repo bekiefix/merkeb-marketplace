@@ -52,7 +52,7 @@ export function readSignInForm(form: FormData) {
   return { values: { email, password }, errors };
 }
 
-/** Only allow redirects to pages on Merkeb itself (blocks "open redirect" attacks). */
+/** Only allow redirects to pages on Marzeneb itself (blocks "open redirect" attacks). */
 export function safeRedirectPath(value: FormDataEntryValue | string | null, fallback = "/account") {
   const path = typeof value === "string" ? value : "";
   // Browsers silently remove tabs/new lines, so "/\t/evil.com" would become "//evil.com".

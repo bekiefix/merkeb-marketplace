@@ -9,7 +9,7 @@ import { useLocale, useT, useTx } from "../i18n/useT";
 import { formatDateTime } from "../lib/format";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Merkeb` }, { name: "robots", content: "noindex" }];
+  return [{ title: `${loaderData?.thread.otherName ?? "Conversation"} — Messages — Marzeneb` }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -23,7 +23,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (!thread) throw new Response("Not found", { status: 404, headers });
   if (thread.unread) await supabase.rpc("mark_conversation_read", { target_conversation: params.id });
 
-  // Optional context for the next message: "About: <listing>" / "Order MK-…"
+  // Optional context for the next message: "About: <listing>" / "Order MZ-…"
   const url = new URL(request.url);
   const listingId = url.searchParams.get("listing");
   const orderId = url.searchParams.get("order");

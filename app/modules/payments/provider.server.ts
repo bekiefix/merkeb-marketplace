@@ -1,6 +1,6 @@
 // Payment providers (server-only).
 //
-// Merkeb talks to payment companies through ONE interface, so real
+// Marzeneb talks to payment companies through ONE interface, so real
 // providers (Telebirr, banks, cards…) can be added later WITHOUT changing
 // checkout code. The prototype ships ONLY the mock provider: no real money.
 
@@ -11,7 +11,7 @@ export interface PaymentProvider {
   checkoutUrl(paymentId: string): string;
 }
 
-/** Simulated provider: sends the buyer to Merkeb's own test payment page. */
+/** Simulated provider: sends the buyer to Marzeneb's own test payment page. */
 export const mockPaymentProvider: PaymentProvider = {
   name: "mock",
   checkoutUrl: (paymentId) => `/pay/mock/${paymentId}`,

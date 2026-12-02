@@ -15,7 +15,7 @@ import {
 } from "../modules/catalog/listing-form";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Add a listing — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Add a listing — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 function readDepartment(url: URL): Department | null {

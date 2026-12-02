@@ -7,7 +7,7 @@ import { getMyStore } from "../modules/catalog/stores.server";
 import { readStoreForm, storeErrorMessage, type StoreFormErrors } from "../modules/catalog/store-form";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your store — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your store — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

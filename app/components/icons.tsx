@@ -1,4 +1,4 @@
-// Simple line icons for Merkeb (inline SVG, no icon library needed).
+// Simple line icons for Marzeneb (inline SVG, no icon library needed).
 type IconProps = { className?: string };
 
 const base = {

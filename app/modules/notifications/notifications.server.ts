@@ -42,7 +42,7 @@ export async function markNotificationsRead(supabase: SupabaseClient, id: string
   return supabase.rpc("mark_notifications_read", { target_notification: id });
 }
 
-/** Only links inside Merkeb ("/orders/…"), never "//evil.com". */
+/** Only links inside Marzeneb ("/orders/…"), never "//evil.com". */
 export function safeLink(link: string | null): string | null {
   if (!link || !link.startsWith("/") || link.startsWith("//") || /[\u0000-\u001f\u007f\\]/.test(link)) return null;
   return link;

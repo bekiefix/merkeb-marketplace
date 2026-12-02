@@ -8,9 +8,10 @@ import { localeCookieHeader } from "../modules/i18n/locale.server";
 import { getSessionUser } from "../modules/auth/session.server";
 import { clearRefCookieHeader, getInviterName, readRefCookie } from "../modules/referrals/referrals.server";
 import { isAuthRateLimited } from "../lib/rate-limit.server";
+import { GoogleButton } from "../components/GoogleButton";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Create your account — Merkeb" }];
+  return [{ title: "Create your account — Marzeneb" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -108,6 +109,7 @@ export default function SignUp({ actionData, loaderData }: Route.ComponentProps)
           {tx(errors.form)}
         </p>
       )}
+      <GoogleButton next="/account" />
       <Form method="post" className="space-y-4" noValidate>
         <FormField label={t("signup.name")} name="displayName" autoComplete="name" required error={tx(errors.displayName)} />
         <FormField

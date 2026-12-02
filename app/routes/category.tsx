@@ -13,10 +13,10 @@ import { findListings, getCategoryWithFamily, getTopCategories } from "../module
 import { DEPARTMENT_PAGES, readSort } from "../modules/catalog/browse";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Category not found — Merkeb" }];
+  if (!loaderData) return [{ title: "Category not found — Marzeneb" }];
   return [
-    { title: `${loaderData.category.name} — Merkeb` },
-    { name: "description", content: `Shop ${loaderData.category.name} from sellers across Ethiopia on Merkeb.` },
+    { title: `${loaderData.category.name} — Marzeneb` },
+    { name: "description", content: `Shop ${loaderData.category.name} from sellers across Ethiopia on Marzeneb.` },
   ];
 }
 

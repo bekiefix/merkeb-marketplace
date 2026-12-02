@@ -14,11 +14,11 @@ import { averageRating, findListings, getReviews, readSort } from "../modules/ca
 import { ReviewList, Stars } from "../components/ReviewList";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Store not found — Merkeb" }];
+  if (!loaderData) return [{ title: "Store not found — Marzeneb" }];
   const { store } = loaderData;
   return [
-    { title: `${store.name} — Merkeb` },
-    { name: "description", content: store.tagline ?? `Shop ${store.name} on Merkeb.` },
+    { title: `${store.name} — Marzeneb` },
+    { name: "description", content: store.tagline ?? `Shop ${store.name} on Marzeneb.` },
   ];
 }
 

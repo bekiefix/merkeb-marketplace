@@ -51,16 +51,16 @@ describe("language files", () => {
 });
 
 describe("choosing the language", () => {
-  const req = (headers: Record<string, string>) => new Request("https://merkeb.test/", { headers });
+  const req = (headers: Record<string, string>) => new Request("https://marzeneb.test/", { headers });
   it("uses the cookie first", () => {
-    expect(getLocale(req({ Cookie: "a=1; merkeb_lang=ar", "Accept-Language": "fr" }))).toBe("ar");
+    expect(getLocale(req({ Cookie: "a=1; marzeneb_lang=ar", "Accept-Language": "fr" }))).toBe("ar");
   });
   it("then the browser languages, best first", () => {
     expect(getLocale(req({ "Accept-Language": "de-DE,am;q=0.8,fr;q=0.9" }))).toBe("fr");
   });
   it("ignores unknown or forged values", () => {
-    expect(getLocale(req({ Cookie: "merkeb_lang=xx" }))).toBe("en");
-    expect(getLocale(req({ Cookie: "merkeb_lang=en<script>" }))).toBe("en");
+    expect(getLocale(req({ Cookie: "marzeneb_lang=xx" }))).toBe("en");
+    expect(getLocale(req({ Cookie: "marzeneb_lang=en<script>" }))).toBe("en");
     expect(getLocale(req({}))).toBe("en");
   });
   it("knows all 5 languages", () => {

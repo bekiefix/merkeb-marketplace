@@ -9,8 +9,8 @@ import { useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Help Center — Merkeb" },
-    { name: "description", content: "Answers about buying, payments, delivery, digital downloads and selling on Merkeb." },
+    { title: "Help Center — Marzeneb" },
+    { name: "description", content: "Answers about buying, payments, delivery, digital downloads and selling on Marzeneb." },
   ];
 }
 

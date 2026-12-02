@@ -1,4 +1,4 @@
-// Server-only Supabase helpers for Merkeb.
+// Server-only Supabase helpers for Marzeneb.
 // The ".server" in the file name tells React Router this code must NEVER
 // be sent to the browser.
 import { env } from "cloudflare:workers";

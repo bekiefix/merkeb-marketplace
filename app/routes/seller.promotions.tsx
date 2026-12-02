@@ -8,7 +8,7 @@ import { formatMoney } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Promote listings — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Promote listings — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

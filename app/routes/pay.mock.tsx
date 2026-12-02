@@ -5,12 +5,12 @@ import { requireUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
 import { useT } from "../i18n/useT";
 
-// MERKEB TEST PAYMENT PAGE — stands in for a real payment provider.
+// MARZENEB TEST PAYMENT PAGE — stands in for a real payment provider.
 // No real money. With a real provider, the buyer pays on the provider's site
-// and the provider notifies Merkeb's server through a verified webhook.
+// and the provider notifies Marzeneb's server through a verified webhook.
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Test payment — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Test payment — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

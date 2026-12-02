@@ -7,7 +7,7 @@ import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { averageRating } from "../modules/catalog/listings.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Reviews — Seller — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Reviews — Seller — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 type Row = {
@@ -58,7 +58,7 @@ export async function action({ request }: Route.ActionArgs) {
       report_details: String(form.get("details") ?? "").slice(0, 1000) || null,
     });
     const msg = !error
-      ? "Thanks — Merkeb staff will look at this review."
+      ? "Thanks — Marzeneb staff will look at this review."
       : error.message.includes("ALREADY_REPORTED")
         ? "You already reported this review."
         : error.message.includes("TOO_MANY_REPORTS")
@@ -113,7 +113,7 @@ export default function SellerReviews({ loaderData, actionData }: Route.Componen
                 </div>
                 <p className="mt-1 text-sm text-slate-600">
                   <strong className="text-ink">{r.reviewer_name}</strong> on <em>{r.listings?.title ?? "a removed listing"}</em>
-                  {r.status === "hidden" && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs">Hidden by Merkeb</span>}
+                  {r.status === "hidden" && <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs">Hidden by Marzeneb</span>}
                 </p>
                 {r.comment && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{r.comment}</p>}
                 <Form method="post" className="mt-3">
@@ -135,13 +135,13 @@ export default function SellerReviews({ loaderData, actionData }: Route.Componen
                 </Form>
                 {r.status === "published" && (
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-xs font-semibold text-slate-500 hover:text-red-700">🚩 Report this review to Merkeb</summary>
+                    <summary className="cursor-pointer text-xs font-semibold text-slate-500 hover:text-red-700">🚩 Report this review to Marzeneb</summary>
                     <Form method="post" className="mt-2 space-y-2 rounded-xl bg-cream p-3">
                       <input type="hidden" name="intent" value="report" />
                       <input type="hidden" name="reviewId" value={r.id} />
                       <label htmlFor={`reason-${r.id}`} className="sr-only">Reason</label>
                       <select id={`reason-${r.id}`} name="reason" required defaultValue="" className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm">
-                        <option value="" disabled>Why should Merkeb check it?</option>
+                        <option value="" disabled>Why should Marzeneb check it?</option>
                         <option value="fake">It's fake / not a real buyer experience</option>
                         <option value="offensive">Insults or hate</option>
                         <option value="personal_info">Shares personal information</option>
@@ -150,7 +150,7 @@ export default function SellerReviews({ loaderData, actionData }: Route.Componen
                       </select>
                       <textarea name="details" rows={2} maxLength={1000} placeholder="Details (optional)" className="w-full rounded-xl border border-brand-200 px-3 py-2 text-sm" />
                       <button disabled={busy} className="rounded-full border border-red-300 px-4 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50">Send report</button>
-                      <p className="text-[11px] text-slate-500">Bad ratings alone are not a reason to hide a review — Merkeb only hides reviews that break the rules.</p>
+                      <p className="text-[11px] text-slate-500">Bad ratings alone are not a reason to hide a review — Marzeneb only hides reviews that break the rules.</p>
                     </Form>
                   </details>
                 )}

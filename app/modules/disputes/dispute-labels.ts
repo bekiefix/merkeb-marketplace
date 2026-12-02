@@ -15,7 +15,7 @@ export function reasonLabel(v: string) {
 export const DISPUTE_STATUS: Record<string, { label: string; className: string }> = {
   open: { label: "Waiting for the seller", className: "bg-gold-100 text-gold-900" },
   seller_declined: { label: "Seller declined", className: "bg-red-100 text-red-800" },
-  escalated: { label: "Merkeb is reviewing", className: "bg-brand-100 text-brand-800" },
+  escalated: { label: "Marzeneb is reviewing", className: "bg-brand-100 text-brand-800" },
   resolved: { label: "Resolved", className: "bg-slate-100 text-slate-700" },
   closed: { label: "Closed", className: "bg-slate-100 text-slate-600" },
 };

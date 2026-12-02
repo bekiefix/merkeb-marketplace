@@ -13,7 +13,7 @@ import {
 } from "../modules/catalog/files.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Download files — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Download files — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

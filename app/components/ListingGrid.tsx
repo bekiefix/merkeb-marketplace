@@ -16,7 +16,7 @@ export function ListingGrid({ cards, emptyText }: { cards: ListingCard[]; emptyT
         <p className="mt-1 text-sm text-slate-600">
           Are you a seller?{" "}
           <a href="/seller" className="font-semibold text-brand-700">
-            List it on Merkeb for free
+            List it on Marzeneb for free
           </a>
           .
         </p>

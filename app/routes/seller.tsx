@@ -7,7 +7,7 @@ import { getMyStore } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Seller dashboard — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Seller dashboard — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

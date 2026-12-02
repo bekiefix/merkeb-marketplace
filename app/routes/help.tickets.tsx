@@ -8,7 +8,7 @@ import { useT, useTimeAgo, useTx } from "../i18n/useT";
 import { listMyTickets } from "../modules/support/support.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "My support tickets — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "My support tickets — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

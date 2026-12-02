@@ -11,7 +11,7 @@ import { DEPARTMENT_INFO, readStatusIntent } from "../modules/catalog/listing-fo
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your listings — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your listings — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -64,7 +64,7 @@ const STATUS_STYLE = {
   removed: "bg-red-50 text-red-800",
 } as const;
 
-const STATUS_LABEL = { active: "Live", draft: "Draft", paused: "Paused", removed: "Removed by Merkeb" } as const;
+const STATUS_LABEL = { active: "Live", draft: "Draft", paused: "Paused", removed: "Removed by Marzeneb" } as const;
 
 export default function SellerListings({ loaderData, actionData }: Route.ComponentProps) {
   const { displayName, store, listings } = loaderData;

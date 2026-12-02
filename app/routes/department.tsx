@@ -13,8 +13,8 @@ import { findListings, getDepartmentCategories, getTopCategories } from "../modu
 import { DEPARTMENT_PAGES, readSort, type Department } from "../modules/catalog/browse";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Not found — Merkeb" }];
-  return [{ title: `${loaderData.page.title} — Merkeb` }, { name: "description", content: loaderData.page.intro }];
+  if (!loaderData) return [{ title: "Not found — Marzeneb" }];
+  return [{ title: `${loaderData.page.title} — Marzeneb` }, { name: "description", content: loaderData.page.intro }];
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

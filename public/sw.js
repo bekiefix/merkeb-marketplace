@@ -1,4 +1,4 @@
-// Merkeb service worker — makes Merkeb installable and shows a friendly
+// Marzeneb service worker — makes Marzeneb installable and shows a friendly
 // page when there is no internet.
 //
 // SAFETY RULES (please keep them):
@@ -10,7 +10,7 @@
 //  • Only GET requests from our own website. Supabase, fonts, uploads,
 //    downloads and every form (POST) go straight to the network.
 
-const VERSION = "merkeb-v1"; // change this to refresh everything saved
+const VERSION = "marzeneb-v1"; // change this to refresh everything saved
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = ["/icons/icon-192.png", "/icons/icon.svg", "/manifest.webmanifest"];
 

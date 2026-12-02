@@ -1,4 +1,4 @@
-// Money helpers for Merkeb.
+// Money helpers for Marzeneb.
 //
 // RULE: money is ALWAYS stored as an integer number of minor units
 // (ETB 1,250.50 is stored as 125050 santim) together with a currency code.

@@ -8,7 +8,7 @@ import { formatMoney } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Invite friends — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Invite friends — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 type Referral = { id: string; referred_name: string; status: "signed_up" | "rewarded" | "not_rewarded"; created_at: string; rewarded_at: string | null };
@@ -52,7 +52,7 @@ export default function Referrals({ loaderData }: Route.ComponentProps) {
   const [copied, setCopied] = useState(false);
   const money = (minor: number) => formatMoney({ amountMinor: minor, currency: "ETB" });
   const earned = referrals.filter((r) => r.status === "rewarded").length;
-  const shareText = "Join me on Merkeb — buy and sell in Ethiopia. Sign up with my link and we both get a 100-birr reward:";
+  const shareText = "Join me on Marzeneb — buy and sell in Ethiopia. Sign up with my link and we both get a 100-birr reward:";
 
   async function copy() {
     if (!link) return;
@@ -67,7 +67,7 @@ export default function Referrals({ loaderData }: Route.ComponentProps) {
 
   function voucherState(v: (typeof vouchers)[number]) {
     if (v.status === "used") return { label: "Used", className: "bg-slate-100 text-slate-600" };
-    if (v.status === "cancelled") return { label: "Cancelled by Merkeb", className: "bg-red-100 text-red-800" };
+    if (v.status === "cancelled") return { label: "Cancelled by Marzeneb", className: "bg-red-100 text-red-800" };
     if (v.status === "reserved") return { label: "In an unpaid order", className: "bg-gold-100 text-gold-900" };
     if (new Date(v.expires_at).getTime() <= now) return { label: "Expired", className: "bg-slate-100 text-slate-600" };
     return { label: "Ready to use", className: "bg-brand-100 text-brand-800" };

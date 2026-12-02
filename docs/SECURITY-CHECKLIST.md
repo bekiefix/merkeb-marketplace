@@ -1,4 +1,4 @@
-# Merkeb — Security checklist before going online
+# Marzeneb — Security checklist before going online
 
 Tick each box (change `[ ]` to `[x]`) when it's done. Dashboard menu names
 can move a little over time — if you can't find a setting, use the search box
@@ -21,7 +21,7 @@ in the Supabase dashboard.
 
 - [ ] **Allowed web addresses (URL Configuration)**
   *Authentication → URL Configuration*
-  - **Site URL**: your live address, e.g. `https://merkeb.<your-account>.workers.dev`
+  - **Site URL**: your live address, e.g. `https://marzeneb.<your-account>.workers.dev`
     (set this in Phase 12, after deploying).
   - **Redirect URLs**: only your own addresses
     - `http://localhost:5173/**`
@@ -31,7 +31,7 @@ in the Supabase dashboard.
 
 - [ ] **Rate limits look sensible**
   *Authentication → Rate Limits* — keep the defaults or lower them.
-  Merkeb also limits sign-in and sign-up to 10 tries per minute itself.
+  Marzeneb also limits sign-in and sign-up to 10 tries per minute itself.
 
 - [ ] **Real email sender before launch** (Custom SMTP)
   *Authentication → Emails → SMTP Settings*
@@ -53,7 +53,7 @@ in the Supabase dashboard.
   *Settings → Data API → Exposed schemas*: `public` (and `graphql_public`) only.
   ❌ Never add `private` — it holds the internal safety checks.
 
-- [ ] **All 20 migrations are applied** and `npm run test:db` is green.
+- [ ] **All 21 migrations are applied** and `npm run test:db` is green.
 
 - [ ] **Storage buckets**
   *Storage*: `verification-docs`, `digital-files` and `message-attachments`
@@ -83,15 +83,15 @@ in the Supabase dashboard.
   click the page → *Response Headers* shows `content-security-policy`,
   `strict-transport-security` and `x-frame-options: DENY`.
 
-## 5. Already built into Merkeb (no action needed)
+## 5. Already built into Marzeneb (no action needed)
 
-- Row-level security on every table; tested by `npm run test:db` (46 tests).
+- Row-level security on every table; tested by `npm run test:db` (50 tests).
 - Prices, stock, discounts and refunds are calculated by the database only.
 - Payments are **mock** (test) only — no real payment provider is connected.
 - Every admin action needs a reason and is saved in an audit log nobody can edit.
 - Security headers: script rule with a new nonce per page, no framing,
   no camera/microphone/location access, https only.
 - Sign-in / sign-up limited to 10 tries per minute per address and per email.
-- Sign-in links can only point to pages on Merkeb.
+- Sign-in links can only point to pages on Marzeneb.
 - The app (service worker) never stores pages with private data.
 - Translations are drafts — have native speakers review Amharic and Afaan Oromoo.

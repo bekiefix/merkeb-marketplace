@@ -39,14 +39,14 @@ type DetailRow = {
 };
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Listing not found — Merkeb" }];
+  if (!loaderData) return [{ title: "Listing not found — Marzeneb" }];
   const { listing, store, images } = loaderData;
   return [
-    { title: `${listing.title} — ${store.name} — Merkeb` },
+    { title: `${listing.title} — ${store.name} — Marzeneb` },
     { name: "description", content: (listing.description ?? listing.title).slice(0, 155) },
     // Link previews when sharing on Telegram, WhatsApp, Facebook…
     { property: "og:title", content: listing.title },
-    { property: "og:description", content: (listing.description ?? `Sold by ${store.name} on Merkeb`).slice(0, 155) },
+    { property: "og:description", content: (listing.description ?? `Sold by ${store.name} on Marzeneb`).slice(0, 155) },
     ...(images[0] ? [{ property: "og:image", content: images[0].url }] : []),
     ...(listing.status !== "active" ? [{ name: "robots", content: "noindex" }] : []),
   ];

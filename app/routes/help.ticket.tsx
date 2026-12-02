@@ -9,7 +9,7 @@ import { useT, useTx } from "../i18n/useT";
 import { getTicket, supportErrorText } from "../modules/support/support.server";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.ticket.ticket_number ?? "Ticket"} — Support — Merkeb` }, { name: "robots", content: "noindex" }];
+  return [{ title: `${loaderData?.ticket.ticket_number ?? "Ticket"} — Support — Marzeneb` }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

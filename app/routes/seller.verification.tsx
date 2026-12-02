@@ -17,7 +17,7 @@ import { formatDateTime } from "../lib/format";
 const MAX_DOCS = 3; // same limit as the server and database
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Get verified — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Get verified — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -100,7 +100,7 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 flex items-center gap-3 text-3xl font-bold text-ink">Get verified <VerifiedBadge /></h1>
         <p className="mt-2 text-slate-600">
-          The ✓ Verified badge shows buyers that Merkeb checked who runs <strong>{store.name}</strong>. Verified stores earn more trust.
+          The ✓ Verified badge shows buyers that Marzeneb checked who runs <strong>{store.name}</strong>. Verified stores earn more trust.
         </p>
 
         {store.verification === "verified" && (
@@ -114,7 +114,7 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
           <Form method="post" encType="multipart/form-data" className="mt-6 space-y-5 rounded-2xl bg-white p-6 ring-1 ring-brand-100" noValidate>
             <h2 className="text-lg font-bold text-ink">{store.verification === "rejected" ? "Send a new request" : "Send a request"}</h2>
             <p className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
-              🧪 <strong>Test version:</strong> upload a <em>sample</em> document only (for example a page with the words "TEST LICENCE"). Never upload a real ID card or licence while Merkeb is a prototype.
+              🧪 <strong>Test version:</strong> upload a <em>sample</em> document only (for example a page with the words "TEST LICENCE"). Never upload a real ID card or licence while Marzeneb is a prototype.
             </p>
             {errors.form && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{errors.form}</p>}
 
@@ -140,7 +140,7 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
 
             <div>
               <label htmlFor="documents" className="text-sm font-semibold text-ink">Documents (1–3)</label>
-              <p className="text-xs text-slate-500">Trade licence or ID · PDF, JPG, PNG or WebP · max 5 MB each. Only you and Merkeb staff can open them, and they are deleted after the decision.</p>
+              <p className="text-xs text-slate-500">Trade licence or ID · PDF, JPG, PNG or WebP · max 5 MB each. Only you and Marzeneb staff can open them, and they are deleted after the decision.</p>
               <input id="documents" name="documents" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"
                 onChange={(e) => setCount(e.currentTarget.files?.length ?? 0)}
                 className="mt-2 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-semibold file:text-brand-800" />
@@ -178,7 +178,7 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
                     Sent {formatDateTime(r.created_at)} · {r.document_count} document{r.document_count === 1 ? "" : "s"}
                     {r.documents_deleted_at ? " · documents deleted" : ""}
                   </p>
-                  {r.decision_reason && <p className="mt-2 text-slate-700">Merkeb: “{r.decision_reason}”</p>}
+                  {r.decision_reason && <p className="mt-2 text-slate-700">Marzeneb: “{r.decision_reason}”</p>}
                 </li>
               ))}
             </ul>

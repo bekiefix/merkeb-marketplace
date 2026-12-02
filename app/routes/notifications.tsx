@@ -8,7 +8,7 @@ import { NOTIFICATION_ICONS, notificationTitle } from "../i18n/notification-titl
 import { formatDate } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Notifications — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Notifications — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

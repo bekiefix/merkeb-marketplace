@@ -1,11 +1,11 @@
-// DEVELOPMENT-ONLY page: checks that Merkeb can reach Supabase.
+// DEVELOPMENT-ONLY page: checks that Marzeneb can reach Supabase.
 // Open http://localhost:5173/dev/supabase-check
 // It never shows your full key.
 import type { Route } from "./+types/dev.supabase-check";
 import { createSupabaseServerClient, getSupabaseConfig } from "../lib/supabase.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Supabase connection check — Merkeb (dev)" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Supabase connection check — Marzeneb (dev)" }, { name: "robots", content: "noindex" }];
 }
 
 type Check = { label: string; ok: boolean; detail: string };
@@ -55,7 +55,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     //  - "Invalid API key" / 401 → key REJECTED ❌
     try {
       const { supabase } = createSupabaseServerClient(request);
-      const { error, status } = await supabase.from("merkeb_connection_test").select("*").limit(1);
+      const { error, status } = await supabase.from("marzeneb_connection_test").select("*").limit(1);
       const message = error?.message ?? "";
       const rejected = status === 401 || status === 403 || /api key|jwt|unauthor/i.test(message);
       checks.push({
@@ -106,7 +106,7 @@ export default function SupabaseCheck({ loaderData }: Route.ComponentProps) {
           allOk ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"
         }`}
       >
-        {allOk ? "✅ Merkeb is connected to Supabase." : "❌ Something needs fixing. See below."}
+        {allOk ? "✅ Marzeneb is connected to Supabase." : "❌ Something needs fixing. See below."}
       </div>
 
       <ul className="mt-6 space-y-3">

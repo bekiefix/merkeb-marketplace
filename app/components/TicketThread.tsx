@@ -1,7 +1,7 @@
 import { formatDateTime } from "../lib/format";
 import { useLocale, useT } from "../i18n/useT";
 
-// Messages in a support ticket. Customers see "Merkeb Support";
+// Messages in a support ticket. Customers see "Marzeneb Support";
 // staff also see internal notes (yellow) that customers never get.
 type Message = {
   id: string;

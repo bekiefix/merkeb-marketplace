@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Merkeb — Ethiopia's marketplace",
-  "short_name": "Merkeb",
+  "name": "Marzeneb — Ethiopia's marketplace",
+  "short_name": "Marzeneb",
   "description": "Buy and sell products, digital goods and services in Ethiopia. Prices in birr.",
   "start_url": "/?source=app",
   "scope": "/",
@@ -23,6 +23,6 @@
     { "name": "Search", "url": "/search?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "My orders", "url": "/orders?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Messages", "url": "/messages?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Sell on Merkeb", "url": "/seller?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Sell on Marzeneb", "url": "/seller?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

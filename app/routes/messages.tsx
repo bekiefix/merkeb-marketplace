@@ -7,7 +7,7 @@ import { useLocale, useT } from "../i18n/useT";
 import { formatDate, formatTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Messages — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Messages — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

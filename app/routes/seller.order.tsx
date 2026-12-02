@@ -8,7 +8,7 @@ import { OrderTimeline, type TimelineEvent } from "../components/OrderTimeline";
 import { nextSteps } from "../modules/shop/fulfillment";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Seller — Merkeb` }, { name: "robots", content: "noindex" }];
+  return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Seller — Marzeneb` }, { name: "robots", content: "noindex" }];
 }
 
 type SellerOrderDetail = {

@@ -20,7 +20,7 @@ export function AdminShell({ roles, active, title, children }: { roles: string[]
   const tabs = TABS.filter((t) => t.roles.some((r) => roles.includes(r)));
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">Merkeb staff · {roles.join(", ")}</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">Marzeneb staff · {roles.join(", ")}</p>
       <nav aria-label="Staff sections" className="mt-3 flex flex-wrap gap-2 border-b border-brand-100 pb-3">
         {tabs.map((t) => (
           <a

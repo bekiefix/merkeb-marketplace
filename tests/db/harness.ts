@@ -1,4 +1,4 @@
-// A throw-away copy of the Merkeb database for tests.
+// A throw-away copy of the Marzeneb database for tests.
 //
 // It runs ALL files in supabase/migrations inside PGlite (a real PostgreSQL that
 // runs in memory — no internet, no Supabase account, nothing is saved).
@@ -13,7 +13,7 @@ create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 create schema extensions;
-create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', created_at timestamptz not null default now());
 create function auth.uid() returns uuid language sql stable
   as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 grant usage on schema auth to anon, authenticated;

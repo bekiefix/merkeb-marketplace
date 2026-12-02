@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n/useT";
 
-// A card for one of Merkeb's three departments.
+// A card for one of Marzeneb's three departments.
 type DepartmentCardProps = {
   title: string;
   description: string;

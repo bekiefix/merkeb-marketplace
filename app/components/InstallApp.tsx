@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useT } from "../i18n/useT";
 
-// "Install the Merkeb app" (Progressive Web App).
-// The browser announces that Merkeb can be installed with a
+// "Install the Marzeneb app" (Progressive Web App).
+// The browser announces that Marzeneb can be installed with a
 // "beforeinstallprompt" event. A tiny script in root.tsx saves that event in
-// window.__merkebInstall (it can arrive before React is ready).
+// window.__marzenebInstall (it can arrive before React is ready).
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -13,7 +13,7 @@ type InstallPromptEvent = Event & {
 
 declare global {
   interface Window {
-    __merkebInstall?: InstallPromptEvent | null;
+    __marzenebInstall?: InstallPromptEvent | null;
   }
 }
 
@@ -30,29 +30,29 @@ function isIosSafari() {
   return ios && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
 }
 
-/** Can Merkeb be installed right now? ("prompt" = button works, "ios" = show instructions) */
+/** Can Marzeneb be installed right now? ("prompt" = button works, "ios" = show instructions) */
 export function useInstallState() {
   const [state, setState] = useState<"none" | "prompt" | "ios" | "installed">("none");
 
   useEffect(() => {
     if (isStandalone()) return setState("installed");
-    const update = () => setState(window.__merkebInstall ? "prompt" : isIosSafari() ? "ios" : "none");
+    const update = () => setState(window.__marzenebInstall ? "prompt" : isIosSafari() ? "ios" : "none");
     const installed = () => setState("installed");
     update();
-    window.addEventListener("merkeb:installable", update);
-    window.addEventListener("merkeb:installed", installed);
+    window.addEventListener("marzeneb:installable", update);
+    window.addEventListener("marzeneb:installed", installed);
     return () => {
-      window.removeEventListener("merkeb:installable", update);
-      window.removeEventListener("merkeb:installed", installed);
+      window.removeEventListener("marzeneb:installable", update);
+      window.removeEventListener("marzeneb:installed", installed);
     };
   }, []);
 
   async function install() {
-    const event = window.__merkebInstall;
+    const event = window.__marzenebInstall;
     if (!event) return;
     await event.prompt();
     const { outcome } = await event.userChoice;
-    window.__merkebInstall = null; // the browser allows one prompt per event
+    window.__marzenebInstall = null; // the browser allows one prompt per event
     setState(outcome === "accepted" ? "installed" : "none");
   }
 
@@ -74,7 +74,7 @@ export function InstallAppButton() {
   return null;
 }
 
-const DISMISS_KEY = "merkeb_install_dismissed";
+const DISMISS_KEY = "marzeneb_install_dismissed";
 
 /** A card on the home page. "Not now" hides it for 30 days on this device. */
 export function InstallBanner() {

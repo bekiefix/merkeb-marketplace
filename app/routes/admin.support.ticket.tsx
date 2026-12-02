@@ -9,7 +9,7 @@ import { getTicket, supportErrorText } from "../modules/support/support.server";
 import { formatDateTime } from "../lib/format";
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.ticket.ticket_number ?? "Ticket"} — Support queue — Merkeb staff` }, { name: "robots", content: "noindex" }];
+  return [{ title: `${loaderData?.ticket.ticket_number ?? "Ticket"} — Support queue — Marzeneb staff` }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

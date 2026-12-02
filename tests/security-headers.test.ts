@@ -15,11 +15,11 @@ describe("Content-Security-Policy", () => {
     expect(csp["script-src"]).not.toContain("'unsafe-eval'");
   });
 
-  it("no other website may put Merkeb in a frame (clickjacking)", () => {
+  it("no other website may put Marzeneb in a frame (clickjacking)", () => {
     expect(csp["frame-ancestors"]).toEqual(["'none'"]);
   });
 
-  it("only talks to Merkeb and our own Supabase project", () => {
+  it("only talks to Marzeneb and our own Supabase project", () => {
     expect(csp["connect-src"]).toEqual(["'self'", SUPABASE]);
     expect(csp["img-src"]).toContain(SUPABASE);
     expect(csp["default-src"]).toEqual(["'self'"]);
@@ -72,7 +72,7 @@ describe("sign-in speed limit", () => {
       },
     };
   };
-  const request = (ip: string) => new Request("https://merkeb.test/login", { method: "POST", headers: { "CF-Connecting-IP": ip } });
+  const request = (ip: string) => new Request("https://marzeneb.test/login", { method: "POST", headers: { "CF-Connecting-IP": ip } });
 
   it("blocks the 11th try from the same address", async () => {
     const limiter = fakeLimiter();

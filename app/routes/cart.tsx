@@ -9,7 +9,7 @@ import { addToCart, getCart, removeCartItem, updateCartQuantity } from "../modul
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your cart — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your cart — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

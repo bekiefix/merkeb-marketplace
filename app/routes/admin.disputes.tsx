@@ -10,11 +10,11 @@ import { formatMoney } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Disputes — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Disputes — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 const FILTERS = [
-  { key: "escalated", label: "Merkeb must decide" },
+  { key: "escalated", label: "Marzeneb must decide" },
   { key: "active", label: "Between buyer & seller" },
   { key: "done", label: "Finished" },
 ] as const;

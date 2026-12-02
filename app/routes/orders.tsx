@@ -8,7 +8,7 @@ import { formatDate } from "../lib/format";
 import { useLocale, useT } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "My orders — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "My orders — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 type Row = {

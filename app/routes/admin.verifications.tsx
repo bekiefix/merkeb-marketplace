@@ -14,7 +14,7 @@ import {
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Verification — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Verification — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

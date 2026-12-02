@@ -8,7 +8,7 @@ import { serverT } from "../modules/i18n/locale.server";
 import { useT, useTx } from "../i18n/useT";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Contact support — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Contact support — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

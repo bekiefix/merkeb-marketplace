@@ -13,7 +13,7 @@ import {
 } from "../modules/catalog/images.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Listing photos — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Listing photos — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

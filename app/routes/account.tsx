@@ -8,7 +8,7 @@ import { LANGUAGES } from "../modules/auth/validation";
 import { readMode, readProfileForm, type ProfileErrors } from "../modules/auth/profile";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your account — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Your account — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const PRIVATE = { "Cache-Control": "private, no-store" };

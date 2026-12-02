@@ -8,7 +8,7 @@ import { formatDateTime } from "../lib/format";
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Referrals — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Referrals — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 type Voucher = { id: string; owner: "inviter" | "friend"; status: string; amount_minor: number };

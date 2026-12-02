@@ -16,7 +16,7 @@ import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Checkout — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Checkout — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -110,7 +110,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
   // Only a code that previewed successfully (and wasn't edited since) is sent with the order
   const applied = preview && !preview.error && preview.code === couponText.trim().toUpperCase() ? preview : null;
   const afterCoupon = cart.totalMinor - (applied?.totalDiscountMinor ?? 0);
-  // Merkeb reward: the database checks it again when the order is placed
+  // Marzeneb reward: the database checks it again when the order is placed
   const [voucherId, setVoucherId] = useState("");
   const chosen = vouchers.find((v) => v.id === voucherId && afterCoupon >= v.min_order_minor);
   const rewardMinor = chosen ? Math.max(0, Math.min(chosen.amount_minor, afterCoupon - 100)) : 0;
@@ -204,7 +204,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               ))}
             </div>
 
-            {/* Merkeb rewards (from the referral program) */}
+            {/* Marzeneb rewards (from the referral program) */}
             {vouchers.length > 0 && (
               <fieldset>
                 <legend className="text-sm font-medium text-ink">{t("checkout.reward_title")}</legend>

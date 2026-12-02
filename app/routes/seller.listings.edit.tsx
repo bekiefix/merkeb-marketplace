@@ -13,7 +13,7 @@ import {
 import { readListingForm, readStatusIntent, type ListingFormErrors } from "../modules/catalog/listing-form";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Edit listing — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Edit listing — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;

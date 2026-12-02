@@ -8,7 +8,7 @@ import { categoryLabel, TICKET_STATUS, timeAgo } from "../modules/support/help-c
 import { countQueue, listQueue, QUEUE_FILTERS, type QueueFilter } from "../modules/support/support.server";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Support queue — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Support queue — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -64,7 +64,7 @@ export default function SupportQueue({ loaderData }: Route.ComponentProps) {
           <form method="get" className="flex gap-2">
             <input type="hidden" name="status" value={filter} />
             <label htmlFor="q" className="sr-only">Search tickets</label>
-            <input id="q" name="q" type="search" defaultValue={search} placeholder="ST-…, MK-…, name, subject" className="w-56 rounded-full border border-brand-200 px-4 py-2 text-sm" />
+            <input id="q" name="q" type="search" defaultValue={search} placeholder="ST-…, MZ-… or MK-…, name, subject" className="w-56 rounded-full border border-brand-200 px-4 py-2 text-sm" />
             <button className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-ink">Search</button>
           </form>
         </div>

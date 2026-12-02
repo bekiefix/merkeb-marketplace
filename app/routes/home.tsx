@@ -16,10 +16,10 @@ import { InstallBanner } from "../components/InstallApp";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "Merkeb — Buy and sell products, digital goods and services" },
+    { title: "Marzeneb — Buy and sell products, digital goods and services" },
     {
       name: "description",
-      content: "Merkeb is Ethiopia's multi-vendor marketplace for physical products, digital products and services.",
+      content: "Marzeneb is Ethiopia's multi-vendor marketplace for physical products, digital products and services.",
     },
   ];
 }

@@ -46,7 +46,7 @@ export function StoreForm({ mode, defaults = {}, errors = {}, busy }: StoreFormP
               errors.slug ? "border-red-400 focus-within:ring-red-100" : "border-brand-200 focus-within:ring-brand-100"
             }`}
           >
-            <span className="bg-cream px-3 py-2.5 text-slate-500">merkeb…/store/</span>
+            <span className="bg-cream px-3 py-2.5 text-slate-500">marzeneb…/store/</span>
             <input
               id="slug"
               name="slug"

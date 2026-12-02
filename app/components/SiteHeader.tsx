@@ -10,7 +10,7 @@ type SiteHeaderProps = {
   query?: string;
 };
 
-// Top bar of every Merkeb page: logo, search, language, account links.
+// Top bar of every Marzeneb page: logo, search, language, account links.
 export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
   const t = useT();
   const unreadN = user?.unreadNotifications ?? 0;

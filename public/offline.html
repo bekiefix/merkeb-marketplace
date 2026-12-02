@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0f4c4a" />
   <meta name="robots" content="noindex" />
-  <title>Offline — Merkeb</title>
+  <title>Offline — Marzeneb</title>
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <style>
     * { box-sizing: border-box; }
@@ -29,27 +29,27 @@
 <body>
   <main class="card">
     <span class="brand">
-      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
-        <path d="M12 27 L18 8 L24 19 L30 8 L36 27 Z" fill="#d4a017" />
-        <path d="M5 31 L43 31 L37 40 L11 40 Z" fill="#0f4c4a" />
-      </svg>
-      merkeb
+      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16 H36 Q38 16 38.3 18 L41 41 Q41.3 44 38 44 H10 Q6.7 44 7 41 L9.7 18 Q10 16 12 16 Z" fill="#0f4c4a"/>
+    <path d="M18 21 V13 Q18 6.5 24 6.5 Q30 6.5 30 13 V21" fill="none" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="18" cy="21" r="1.9" fill="#d4a017"/><circle cx="30" cy="21" r="1.9" fill="#d4a017"/>
+    <g transform="translate(24 33)"><rect x="-5.8" y="-5.8" width="11.6" height="11.6" fill="#d4a017"/><rect x="-5.8" y="-5.8" width="11.6" height="11.6" fill="#d4a017" transform="rotate(45)"/><circle r="2.3" fill="#ffffff"/></g></svg>
+      marzeneb
     </span>
     <div class="icon" aria-hidden="true">📡</div>
     <h1 id="title">You're offline</h1>
-    <p id="text">Merkeb needs an internet connection to show products, orders and messages. Check your mobile data or Wi-Fi.</p>
+    <p id="text">Marzeneb needs an internet connection to show products, orders and messages. Check your mobile data or Wi-Fi.</p>
     <button id="retry" type="button">Try again</button>
     <p class="tip" id="tip">This page opens again by itself when you're back online.</p>
   </main>
   <script>
-    // Same language as the rest of Merkeb (the "merkeb_lang" cookie).
+    // Same language as the rest of Marzeneb (the "marzeneb_lang" cookie).
     var T = {
-      am: ["ከኢንተርኔት ጋር አልተገናኙም", "መርከብ ምርቶችን፣ ትዕዛዞችን እና መልዕክቶችን ለማሳየት የኢንተርኔት ግንኙነት ያስፈልገዋል። የሞባይል ዳታዎን ወይም Wi-Fiዎን ያረጋግጡ።", "እንደገና ይሞክሩ", "ኢንተርኔት ሲመለስ ይህ ገጽ በራሱ ይከፈታል።", "ከመስመር ውጭ — መርከብ"],
-      om: ["Interneetii hin qabdan", "Merkeb oomisha, ajajaa fi ergaa agarsiisuuf quunnamtii interneetii barbaada. Daataa moobaayilaa ykn Wi-Fi keessan mirkaneeffadhaa.", "Irra deebi'aa yaalaa", "Yeroo interneetiin deebi'u fuulli kun ofumaan bana.", "Interneetii malee — Merkeb"],
-      ar: ["أنت غير متصل بالإنترنت", "يحتاج مركب إلى اتصال بالإنترنت لعرض المنتجات والطلبات والرسائل. تحقق من بيانات الجوال أو شبكة Wi-Fi.", "حاول مرة أخرى", "ستُفتح هذه الصفحة تلقائيًا عند عودة الاتصال.", "غير متصل — مركب"],
-      fr: ["Vous êtes hors ligne", "Merkeb a besoin d'une connexion Internet pour afficher les produits, commandes et messages. Vérifiez vos données mobiles ou votre Wi-Fi.", "Réessayer", "Cette page se rouvrira toute seule dès le retour de la connexion.", "Hors ligne — Merkeb"]
+      am: ["ከኢንተርኔት ጋር አልተገናኙም", "Marzeneb ምርቶችን፣ ትዕዛዞችን እና መልዕክቶችን ለማሳየት የኢንተርኔት ግንኙነት ያስፈልገዋል። የሞባይል ዳታዎን ወይም Wi-Fiዎን ያረጋግጡ።", "እንደገና ይሞክሩ", "ኢንተርኔት ሲመለስ ይህ ገጽ በራሱ ይከፈታል።", "ከመስመር ውጭ — Marzeneb"],
+      om: ["Interneetii hin qabdan", "Marzeneb oomisha, ajajaa fi ergaa agarsiisuuf quunnamtii interneetii barbaada. Daataa moobaayilaa ykn Wi-Fi keessan mirkaneeffadhaa.", "Irra deebi'aa yaalaa", "Yeroo interneetiin deebi'u fuulli kun ofumaan bana.", "Interneetii malee — Marzeneb"],
+      ar: ["أنت غير متصل بالإنترنت", "يحتاج Marzeneb إلى اتصال بالإنترنت لعرض المنتجات والطلبات والرسائل. تحقق من بيانات الجوال أو شبكة Wi-Fi.", "حاول مرة أخرى", "ستُفتح هذه الصفحة تلقائيًا عند عودة الاتصال.", "غير متصل — Marzeneb"],
+      fr: ["Vous êtes hors ligne", "Marzeneb a besoin d'une connexion Internet pour afficher les produits, commandes et messages. Vérifiez vos données mobiles ou votre Wi-Fi.", "Réessayer", "Cette page se rouvrira toute seule dès le retour de la connexion.", "Hors ligne — Marzeneb"]
     };
-    var m = document.cookie.match(/(?:^|;\s*)merkeb_lang=([a-z]{2})/);
+    var m = document.cookie.match(/(?:^|;\s*)marzeneb_lang=([a-z]{2})/);
     var lang = m && T[m[1]] ? m[1] : null;
     if (lang) {
       var t = T[lang];

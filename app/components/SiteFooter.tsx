@@ -2,7 +2,7 @@ import { Logo } from "./Logo";
 import { useT } from "../i18n/useT";
 import { InstallAppButton } from "./InstallApp";
 
-// Bottom of every Merkeb page.
+// Bottom of every Marzeneb page.
 export function SiteFooter() {
   const t = useT();
   const year = new Date().getFullYear();
@@ -38,7 +38,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="border-t border-brand-800 py-5 text-center text-xs text-brand-300">
-        © {year} Merkeb. {t("footer.prototype")}
+        © {year} Marzeneb. {t("footer.prototype")}
       </p>
     </footer>
   );

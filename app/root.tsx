@@ -19,16 +19,16 @@ import { useNonce } from "./lib/nonce";
 
 // Small script that must run before React starts (see components/InstallApp.tsx).
 // It is a fixed text written by us — never put user data in it.
-const PWA_SCRIPT = `// Merkeb app (PWA): remember the "can install" event and start the service worker.
+const PWA_SCRIPT = `// Marzeneb app (PWA): remember the "can install" event and start the service worker.
 (function () {
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
-    window.__merkebInstall = e;
-    window.dispatchEvent(new Event("merkeb:installable"));
+    window.__marzenebInstall = e;
+    window.dispatchEvent(new Event("marzeneb:installable"));
   });
   window.addEventListener("appinstalled", function () {
-    window.__merkebInstall = null;
-    window.dispatchEvent(new Event("merkeb:installed"));
+    window.__marzenebInstall = null;
+    window.dispatchEvent(new Event("marzeneb:installed"));
   });
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
@@ -71,7 +71,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content="#0f4c4a" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Merkeb" />
+        <meta name="apple-mobile-web-app-title" content="Marzeneb" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
         {extraFont && <link rel="stylesheet" href={extraFont} />}

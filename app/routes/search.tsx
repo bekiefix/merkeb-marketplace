@@ -12,7 +12,7 @@ import { useT } from "../i18n/useT";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const q = loaderData?.filters.q;
-  return [{ title: q ? `“${q}” — Search Merkeb` : "Search — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: q ? `“${q}” — Search Marzeneb` : "Search — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

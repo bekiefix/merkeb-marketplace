@@ -9,7 +9,7 @@ import { formatMoney } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Discount codes — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Discount codes — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 const COLUMNS =

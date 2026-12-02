@@ -7,7 +7,7 @@ import { requireStaff } from "../modules/admin/admin.server";
 import { formatMoney } from "../lib/money";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Admin dashboard — Merkeb" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Admin dashboard — Marzeneb" }, { name: "robots", content: "noindex" }];
 }
 
 type Stats = Record<string, number>;
@@ -49,7 +49,7 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
       <AdminShell roles={roles} active="/admin" title="Dashboard">
         <h2 className="mt-6 text-sm font-semibold uppercase tracking-wider text-slate-500">Needs attention</h2>
         <div className="mt-2 grid gap-4 sm:grid-cols-4">
-          <Card label={`Disputes for Merkeb to decide (${n("disputes_open")} between buyer & seller)`} value={n("disputes_escalated")} href="/admin/disputes" alert={n("disputes_escalated") > 0} />
+          <Card label={`Disputes for Marzeneb to decide (${n("disputes_open")} between buyer & seller)`} value={n("disputes_escalated")} href="/admin/disputes" alert={n("disputes_escalated") > 0} />
           <Card label="Support tickets waiting" value={n("tickets_open")} href={isAdmin ? "/admin/support" : undefined} alert={n("tickets_open") > 0} />
           <Card label="Message reports (open)" value={n("reports_open")} href="/admin/reports" alert={n("reports_open") > 0} />
           <Card label="Verification requests" value={n("verifications_pending")} href="/admin/verifications" alert={n("verifications_pending") > 0} />

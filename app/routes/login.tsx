@@ -8,9 +8,10 @@ import { useT, useTx } from "../i18n/useT";
 import { isLocale } from "../i18n/locales";
 import { localeCookieHeader } from "../modules/i18n/locale.server";
 import { isAuthRateLimited } from "../lib/rate-limit.server";
+import { GoogleButton } from "../components/GoogleButton";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Sign in — Merkeb" }];
+  return [{ title: "Sign in — Marzeneb" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -58,6 +59,8 @@ export default function Login({ actionData }: Route.ComponentProps) {
   const errors: FieldErrors = actionData?.errors ?? {};
   const confirmed = searchParams.get("confirmed") === "1";
   const confirmFailed = searchParams.get("error") === "confirm";
+  const googleFailed = searchParams.get("error") === "google";
+  const rateLimited = searchParams.get("error") === "rate";
   const t = useT();
   const tx = useTx();
 
@@ -71,6 +74,12 @@ export default function Login({ actionData }: Route.ComponentProps) {
           {t("login.confirm_failed")}
         </p>
       )}
+      {(googleFailed || rateLimited) && (
+        <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          {googleFailed ? t("login.google_failed") : t("err.rate_limited")}
+        </p>
+      )}
+      <GoogleButton next={searchParams.get("redirectTo") ?? "/account"} />
       {errors.form && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {tx(errors.form)}

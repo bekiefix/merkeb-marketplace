@@ -22,7 +22,7 @@ const EVIL = [
 ];
 
 describe("safeRedirectPath (where to go after signing in)", () => {
-  it("allows pages on Merkeb", () => {
+  it("allows pages on Marzeneb", () => {
     expect(safeRedirectPath("/orders")).toBe("/orders");
     expect(safeRedirectPath("/orders/123?payment=paid#top")).toBe("/orders/123?payment=paid#top");
   });
@@ -35,7 +35,7 @@ describe("safeRedirectPath (where to go after signing in)", () => {
 });
 
 describe("safeLink (links inside notifications)", () => {
-  it("allows Merkeb pages", () => {
+  it("allows Marzeneb pages", () => {
     expect(safeLink("/orders/abc")).toBe("/orders/abc");
   });
   it.each(EVIL)("blocks %j", (bad) => {
@@ -48,7 +48,7 @@ describe("passwords", () => {
     expect(validatePassword("Short1")).toBe("err.password_short");
     expect(validatePassword("alllowercase1")).toBe("err.password_mix");
     expect(validatePassword("NoNumbersHere")).toBe("err.password_mix");
-    expect(validatePassword("Merkeb2026ok")).toBeUndefined();
+    expect(validatePassword("Marzeneb2026ok")).toBeUndefined();
   });
   it("refuses more than 72 characters (bcrypt limit)", () => {
     expect(validatePassword("Aa1" + "x".repeat(70))).toBe("err.password_long");
@@ -64,14 +64,14 @@ describe("sign-up and sign-in forms", () => {
 
   it("accepts a correct sign-up and cleans the email", () => {
     const { values, errors } = readSignUpForm(
-      form({ displayName: "Abebe", email: "  Abebe@Example.COM ", password: "Merkeb2026ok", language: "am", adult: "yes" }),
+      form({ displayName: "Abebe", email: "  Abebe@Example.COM ", password: "Marzeneb2026ok", language: "am", adult: "yes" }),
     );
     expect(errors).toEqual({});
     expect(values.email).toBe("abebe@example.com");
   });
 
   it("requires the 18+ box and a known language", () => {
-    const { errors } = readSignUpForm(form({ displayName: "Abebe", email: "a@b.co", password: "Merkeb2026ok", language: "xx" }));
+    const { errors } = readSignUpForm(form({ displayName: "Abebe", email: "a@b.co", password: "Marzeneb2026ok", language: "xx" }));
     expect(errors.adult).toBe("err.adult");
     expect(errors.language).toBe("err.language");
   });

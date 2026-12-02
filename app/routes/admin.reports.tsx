@@ -7,7 +7,7 @@ import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
 import { formatDateTime } from "../lib/format";
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Message reports — Merkeb staff" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Message reports — Marzeneb staff" }, { name: "robots", content: "noindex" }];
 }
 
 type ReportRow = {
