@@ -22,3 +22,8 @@ worker-configuration.d.ts
 .dev.vars
 .dev.vars.*
 !.env.example
+
+# Android signing keys - never commit
+*.keystore
+*.jks
+signing-key-info.txt

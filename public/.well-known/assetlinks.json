@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.marzeneb.app",
+        "sha256_cert_fingerprints": ["7A:26:9A:93:C3:96:41:8C:4F:73:17:94:C2:C9:AE:AE:C0:BA:02:1E:5F:26:18:EA:0C:37:EE:C1:6E:D0:AC:83"]
+      }
+    }]
