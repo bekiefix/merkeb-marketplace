@@ -870,4 +870,11 @@ export const ar: Partial<Messages> = {
   "notif.courier_rated": "تقييم جديد لتوصيلك",
   "notif.promotion_active": "ترويجك يعمل الآن",
   "notif.promotion_payment_rejected": "لم يتم العثور على دفعة الترويج",
+  // Digital product review — DRAFT
+  "listing.digital_ask": "اقرأ الوصف واسأل البائع عن أي شيء قبل الشراء. بعد الدفع يوافق البائع على تنزيلك (خلال 48 ساعة).",
+  "order.download_waiting": "💾 بانتظار موافقة البائع على تنزيلك (قبل {time}).",
+  "order.download_late": "⚠️ لم يوافق البائع على تنزيلك خلال 48 ساعة. راسل البائع، أو استخدم “⚖️ الإبلاغ عن مشكلة” لطلب استرداد المبلغ.",
+  "notif.listing_approved": "تمت الموافقة على منتجك",
+  "notif.listing_rejected": "منتجك يحتاج إلى تعديلات",
+  "notif.download_approved": "التنزيل جاهز",
 };

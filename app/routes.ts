@@ -75,6 +75,7 @@ export default [
   route("admin/users", "routes/admin.users.tsx"),
   route("admin/stores", "routes/admin.stores.tsx"),
   route("admin/listings", "routes/admin.listings.tsx"),
+  route("admin/digital", "routes/admin.digital.tsx"),
   route("admin/audit", "routes/admin.audit.tsx"),
   route("admin/verifications", "routes/admin.verifications.tsx"),
   route("admin/disputes", "routes/admin.disputes.tsx"),

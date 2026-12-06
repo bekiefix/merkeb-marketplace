@@ -870,4 +870,11 @@ export const fr: Partial<Messages> = {
   "notif.courier_rated": "Nouvelle note pour votre livraison",
   "notif.promotion_active": "Votre promotion est en ligne",
   "notif.promotion_payment_rejected": "Paiement de la promotion introuvable",
+  // Digital product review — DRAFT
+  "listing.digital_ask": "Lisez la description et posez vos questions au vendeur avant d'acheter. Après le paiement, le vendeur valide votre téléchargement (sous 48 heures).",
+  "order.download_waiting": "💾 En attente de la validation du téléchargement par le vendeur (avant {time}).",
+  "order.download_late": "⚠️ Le vendeur n'a pas validé votre téléchargement sous 48 heures. Écrivez-lui ou utilisez « ⚖️ Signaler un problème » pour demander un remboursement.",
+  "notif.listing_approved": "Votre produit a été approuvé",
+  "notif.listing_rejected": "Votre produit doit être modifié",
+  "notif.download_approved": "Votre téléchargement est prêt",
 };

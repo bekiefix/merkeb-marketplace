@@ -16,12 +16,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { roles, headers } = await requireStaff(request, ["admin", "moderator", "support"]);
   if (!roles.includes("admin") && !roles.includes("moderator")) throw redirect("/admin/support", { headers });
   const { headerUser, supabase } = await getHeaderUser(request);
-  const [{ data: stats }, { data: promos }] = await Promise.all([
+  const [{ data: stats }, { data: promos }, { data: digital }] = await Promise.all([
     supabase.rpc("admin_dashboard_stats"),
     roles.includes("admin") ? supabase.rpc("admin_promotion_payments", { max_rows: 500 }) : Promise.resolve({ data: [] }),
+    supabase.rpc("staff_digital_review_queue"),
   ]);
   return data(
-    { headerUser, roles, stats: (stats as Stats | null) ?? {}, promotionsToCheck: ((promos as unknown[] | null) ?? []).length },
+    { headerUser, roles, stats: (stats as Stats | null) ?? {}, promotionsToCheck: ((promos as unknown[] | null) ?? []).length, digitalToReview: ((digital as unknown[] | null) ?? []).length },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -41,7 +42,7 @@ function Card({ label, value, href, alert = false }: { label: string; value: str
 }
 
 export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
-  const { headerUser, roles, stats, promotionsToCheck } = loaderData;
+  const { headerUser, roles, stats, promotionsToCheck, digitalToReview } = loaderData;
   const n = (k: string) => Number(stats[k] ?? 0);
   const birr = (k: string) => formatMoney({ amountMinor: n(k), currency: "ETB" });
   const isAdmin = roles.includes("admin");
@@ -56,6 +57,9 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <Card label="Support tickets waiting" value={n("tickets_open")} href={isAdmin ? "/admin/support" : undefined} alert={n("tickets_open") > 0} />
           <Card label="Message reports (open)" value={n("reports_open")} href="/admin/reports" alert={n("reports_open") > 0} />
           <Card label="Verification requests" value={n("verifications_pending")} href="/admin/verifications" alert={n("verifications_pending") > 0} />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-4">
+          <Card label="Digital products to review" value={digitalToReview} href="/admin/digital" alert={digitalToReview > 0} />
         </div>
         <p className="mt-2 text-xs text-slate-500">
           Also check <a href="/admin/reviews" className="font-semibold text-brand-700 hover:underline">reported reviews</a>

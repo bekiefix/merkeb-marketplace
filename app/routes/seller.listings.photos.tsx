@@ -24,7 +24,7 @@ async function loadOwnListing(request: Request, id: string) {
   if (!UUID.test(id)) throw new Response("Not found", { status: 404, headers: session.headers });
   const { data: listing } = await session.supabase
     .from("listings")
-    .select("id, slug, title, status")
+    .select("id, slug, title, status, department")
     .eq("id", id)
     .eq("store_id", store.id)
     .maybeSingle();
@@ -41,7 +41,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return data(
     {
       displayName: profile?.display_name ?? user.email ?? "Seller",
-      listing: { id: listing.id as string, title: listing.title as string, status: listing.status as string },
+      listing: { id: listing.id as string, title: listing.title as string, status: listing.status as string, department: listing.department as string },
       publicHref: `/store/${store.slug}/${listing.slug}`,
       images,
       maxPhotos: MAX_PHOTOS,
@@ -91,6 +91,9 @@ export default function ListingPhotos({ loaderData, actionData }: Route.Componen
           ← Your listings
         </a>
         <h1 className="mt-4 text-3xl font-bold text-ink">Photos</h1>
+        {listing.department === "digital" && (
+          <p className="mt-2 rounded-xl bg-gold-50 p-3 text-sm text-gold-900">🔎 Marzeneb checks every new photo of a digital product before buyers can see it. Your approved photos stay visible meanwhile.</p>
+        )}
         <p className="mt-1 text-slate-600">{listing.title}</p>
 
         {params.get("new") === "1" && !actionData && (

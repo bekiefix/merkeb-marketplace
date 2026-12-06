@@ -870,4 +870,11 @@ export const am: Partial<Messages> = {
   "notif.courier_rated": "ለማድረስዎ አዲስ ደረጃ",
   "notif.promotion_active": "ማስታወቂያዎ ስራ ጀምሯል",
   "notif.promotion_payment_rejected": "የማስታወቂያ ክፍያ አልተገኘም",
+  // Digital product review — DRAFT
+  "listing.digital_ask": "ከመግዛትዎ በፊት መግለጫውን ያንብቡ እና ሻጩን ማንኛውንም ነገር ይጠይቁ። ከክፍያ በኋላ ሻጩ ማውረድዎን ያጸድቃል (በ48 ሰዓታት ውስጥ)።",
+  "order.download_waiting": "💾 ሻጩ ማውረድዎን እስኪያጸድቅ በመጠበቅ ላይ (እስከ {time})።",
+  "order.download_late": "⚠️ ሻጩ ማውረድዎን በ48 ሰዓታት ውስጥ አላጸደቀም። ለሻጩ መልዕክት ይላኩ፣ ወይም ገንዘብ እንዲመለስ “⚖️ ችግር ሪፖርት ያድርጉ” ይጠቀሙ።",
+  "notif.listing_approved": "ምርትዎ ጸድቋል",
+  "notif.listing_rejected": "ምርትዎ ማስተካከያ ያስፈልገዋል",
+  "notif.download_approved": "ማውረጃዎ ዝግጁ ነው",
 };

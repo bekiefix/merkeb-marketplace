@@ -238,6 +238,16 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                   );
                 })}
               </ul>
+              {so.order_items.some((i) => i.department === "digital") && !so.download_approved_at && ["paid", "processing", "shipped", "delivered"].includes(so.status) && (() => {
+                const paidAt = so.seller_order_events.find((e) => e.status === "paid")?.created_at;
+                const deadline = paidAt ? new Date(new Date(paidAt).getTime() + 48 * 3600 * 1000) : null;
+                const late = deadline !== null && deadline.getTime() < Date.now();
+                return (
+                  <p className={`border-t px-5 py-3 text-sm ${late ? "border-red-100 bg-red-50 text-red-800" : "border-gold-200 bg-gold-50 text-gold-900"}`}>
+                    {late ? t("order.download_late") : t("order.download_waiting", { time: deadline ? formatDateTime(deadline.toISOString(), locale) : "48 h" })}
+                  </p>
+                );
+              })()}
               <p className="border-t border-brand-50 px-5 py-2 text-end text-sm text-slate-600">{t("order.subtotal", { amount: money(so.subtotal_minor) })}</p>
               {so.refunded_minor > 0 && (
                 <p className="px-5 pb-2 text-end text-sm font-semibold text-brand-700">{t("order.refunded", { amount: money(so.refunded_minor) })}</p>

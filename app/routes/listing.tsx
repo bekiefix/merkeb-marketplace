@@ -252,6 +252,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                     <input type="hidden" name="storeId" value={store.id} />
                     <input type="hidden" name="listingId" value={listing.id} />
                     <button className="text-sm font-semibold text-brand-700 hover:underline">{t("listing.ask")}</button>
+                    {listing.department === "digital" && <p className="mt-1 text-xs text-slate-500">{t("listing.digital_ask")}</p>}
                   </Form>
                 ) : (
                   <a href={loginHref} className="mt-3 inline-block text-sm font-semibold text-brand-700 hover:underline">{t("listing.sign_in_ask")}</a>

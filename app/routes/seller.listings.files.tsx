@@ -81,6 +81,7 @@ export default function ListingFiles({ loaderData, actionData }: Route.Component
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <a href="/seller/listings" className="text-sm font-semibold text-brand-700">← Your listings</a>
         <h1 className="mt-4 text-3xl font-bold text-ink">Download files</h1>
+        <p className="mt-2 rounded-xl bg-gold-50 p-3 text-sm text-gold-900">🔎 Marzeneb checks every new file of a digital product before buyers can see it. Your approved version stays on sale meanwhile.</p>
         <p className="mt-1 text-slate-600">{listing.title}</p>
 
         {params.get("new") === "1" && !actionData && (

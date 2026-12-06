@@ -42,6 +42,7 @@ type SellerOrderDetail = {
   direct_reference: string | null;
   direct_reported_at: string | null;
   direct_seller_note: string | null;
+  download_approved_at: string | null;
   seller_order_events: TimelineEvent[];
   order_items: { id: string; title: string; department: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
 };
@@ -58,7 +59,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase
       .from("seller_orders")
       .select(
-        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, commission_bps, commission_minor, direct_status, direct_method, direct_reference, direct_reported_at, direct_seller_note, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
+        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, commission_bps, commission_minor, direct_status, direct_method, direct_reference, direct_reported_at, direct_seller_note, download_approved_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
       )
       .eq("id", params.id)
       .eq("store_id", store.id)
@@ -97,6 +98,15 @@ export async function action({ request, params }: Route.ActionArgs) {
   // Courier box (hand-over, rating)
   const deliveryResult = await handleDeliveryAction(supabase, form);
   if (deliveryResult) return data<ActionResult>({ ok: deliveryResult.ok, message: "", key: deliveryResult.key }, { headers });
+
+  // Digital products: the seller approves the buyer's download
+  if (form.get("intent") === "approve-download") {
+    const { error } = await supabase.rpc("seller_approve_download", { target_seller_order: params.id });
+    return data<ActionResult>(
+      error ? { ok: false, message: "The download can't be approved now. Refresh the page." } : { ok: true, message: "✅ Download approved. The buyer can download the file now." },
+      { headers },
+    );
+  }
 
   // "Pay each other": the seller checks their own account and answers
   if (form.get("intent") === "confirm-payment") {
@@ -187,6 +197,19 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
           {STATUS_LABEL[order.status] ?? order.status}
           {order.tracking_note && <span className="mt-1 block font-normal">Tracking: {order.tracking_note}</span>}
         </p>
+
+        {/* Digital products: approve the download */}
+        {order.order_items.some((i) => i.department === "digital") && !order.download_approved_at && ["paid", "processing", "shipped", "delivered"].includes(order.status) && (
+          <Form method="post" className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-gold-300 bg-gold-50 p-5 text-sm">
+            <span className="flex-1">
+              <strong>💾 The buyer is waiting for the download.</strong> Approve it within 48 hours, otherwise the buyer can report a problem
+              and ask for a refund. Use 💬 Message buyer if you have questions first.
+            </span>
+            <button name="intent" value="approve-download" disabled={busy} className="rounded-full bg-brand-700 px-5 py-2.5 font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
+              Approve download
+            </button>
+          </Form>
+        )}
 
         {/* "Pay each other": check the money arrived */}
         {order.direct_status && order.status === "awaiting_payment" && (

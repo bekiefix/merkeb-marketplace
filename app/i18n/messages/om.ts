@@ -870,4 +870,11 @@ export const om: Partial<Messages> = {
   "notif.courier_rated": "Madaallii haaraa geejjiba keetiif",
   "notif.promotion_active": "Beeksisni kee hojii jalqabeera",
   "notif.promotion_payment_rejected": "Kaffaltiin beeksisaa hin argamne",
+  // Digital product review — DRAFT
+  "listing.digital_ask": "Osoo hin bitatin dura ibsa dubbisiitii gurgurtaa waan barbaaddu gaafadhu. Kaffaltii booda gurgurtaan buufannaa kee ni hayyama (sa'aatii 48 keessatti).",
+  "order.download_waiting": "💾 Gurgurtaan buufannaa kee hanga hayyamutti eegaa jira ({time} dura).",
+  "order.download_late": "⚠️ Gurgurtaan sa'aatii 48 keessatti buufannaa kee hin hayyamne. Gurgurtaaf ergaa ergi, ykn maallaqni akka deebi'uuf “⚖️ Rakkoo gabaasi” fayyadami.",
+  "notif.listing_approved": "Oomishni kee raggaafameera",
+  "notif.listing_rejected": "Oomishni kee jijjiirama barbaada",
+  "notif.download_approved": "Buufanni kee qophaa'eera",
 };

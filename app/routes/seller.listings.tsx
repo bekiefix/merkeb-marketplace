@@ -7,6 +7,7 @@ import {
   SELLER_LISTING_COLUMNS,
   type SellerListingRow,
 } from "../modules/catalog/seller-listings.server";
+import { reviewBadge } from "../modules/catalog/review-badge";
 import { DEPARTMENT_INFO, readStatusIntent } from "../modules/catalog/listing-form";
 import { formatMoney } from "../lib/money";
 
@@ -49,10 +50,11 @@ export async function action({ request }: Route.ActionArgs) {
     .update({ status })
     .eq("id", id)
     .eq("store_id", store.id)
-    .select("id");
+    .select("id, review_status");
   if (error || !updated?.length) return data({ message: "Couldn't update that listing." }, { status: 400, headers });
+  const inReview = status === "active" && updated[0].review_status !== "approved";
   return data(
-    { message: status === "active" ? "Listing is live." : status === "paused" ? "Listing paused." : "Moved to drafts." },
+    { message: inReview ? "Sent to Marzeneb for review. It goes live once approved (usually within a day)." : status === "active" ? "Listing is live." : status === "paused" ? "Listing paused." : "Moved to drafts." },
     { headers },
   );
 }
@@ -93,7 +95,7 @@ export default function SellerListings({ loaderData, actionData }: Route.Compone
 
         {(actionData?.message || saved) && (
           <p role="status" className="mt-6 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
-            {actionData?.message ?? (saved === "active" ? "🎉 Your listing is live!" : "Saved.")}
+            {actionData?.message ?? (saved === "active" ? "🎉 Your listing is live!" : saved === "review" ? "⏳ Sent to Marzeneb for review. Digital products go live once approved; until then buyers see the approved version (if any)." : "Saved.")}
           </p>
         )}
 
@@ -117,6 +119,12 @@ export default function SellerListings({ loaderData, actionData }: Route.Compone
                     {l.department === "physical" ? ` · ${l.stock_quantity} in stock` : ""}
                   </p>
                 </div>
+                {(() => {
+                  const r = reviewBadge(l);
+                  return r ? (
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${r.className}`} title={r.note ?? undefined}>{r.label}</span>
+                  ) : null;
+                })()}
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[l.status]}`}>
                   {STATUS_LABEL[l.status]}
                 </span>

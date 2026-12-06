@@ -153,6 +153,15 @@ order by u.email;
 - **ID documents** (couriers and seller verification) are deleted after the
   decision; couriers keep only the last 4 ID digits.
 
+### Digital products (`/admin/digital`, admin and moderator)
+
+- New digital products, and changes to the title, description, photos or files
+  of live ones, wait in **💾 Digital review**. Open the file, check it matches the
+  description and isn't pirated or harmful, then **Approve** or **Send back**
+  with a reason. For changes, the approved version stays on sale meanwhile.
+- After payment the seller taps **Approve download** on the order (or marks it
+  delivered). If they don't within 48 hours, the buyer is told to report a problem.
+
 ## 5. Keys and secrets
 
 - The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,

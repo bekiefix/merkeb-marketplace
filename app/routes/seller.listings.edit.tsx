@@ -40,7 +40,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     getCategoryOptions(supabase, listing.department),
   ]);
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", listing, categories, storeSlug: store.slug },
+    // The form shows the seller's waiting changes (if any), not the approved live version
+    { displayName: profile?.display_name ?? user.email ?? "Seller", listing: { ...listing, ...(listing.pending_changes ?? {}) } as SellerListingRow, categories, storeSlug: store.slug },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -62,6 +63,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     .eq("store_id", store.id);
   if (error) return data({ errors: { form: listingErrorMessage(error.message) } as ListingFormErrors }, { status: 400, headers });
 
+  // Digital products: changes and publishing go through Marzeneb's review
+  if (listing.department === "digital") {
+    const { data: after } = await supabase.from("listings").select("review_status, submitted_at, pending_changes").eq("id", listing.id).maybeSingle();
+    if (after && (after.submitted_at || after.pending_changes)) throw redirect("/seller/listings?saved=review", { headers });
+  }
   throw redirect(`/seller/listings?saved=${status}`, { headers });
 }
 
@@ -94,6 +100,13 @@ export default function EditListing({ loaderData, actionData }: Route.ComponentP
               📷 Photos
             </a>
           </div>
+        {listing.department === "digital" && (
+          <div className="mt-4 rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
+            {listing.review_status === "rejected" && listing.review_note && <p className="mb-2 font-semibold text-red-800">Marzeneb asked for changes: “{listing.review_note}”</p>}
+            {listing.pending_changes && <p className="mb-2">⏳ Your last changes are waiting for review. Buyers still see the approved version. Saving again replaces the waiting changes.</p>}
+            <p>🔎 Digital products are checked by Marzeneb before they go live. Any change (title, description, category, price, photos or files) is also checked; the approved version stays on sale meanwhile. Pausing doesn't need a check.</p>
+          </div>
+        )}
         </div>
         <div className="mt-8 rounded-2xl border border-brand-100 bg-white p-6 sm:p-8">
           <ListingForm

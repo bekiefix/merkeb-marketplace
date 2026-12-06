@@ -33,7 +33,7 @@ export async function requireMyStore(supabase: SupabaseClient, userId: string, h
 }
 
 export const SELLER_LISTING_COLUMNS =
-  "id, slug, title, department, category_id, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, updated_at, categories(name)";
+  "id, slug, title, department, category_id, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, updated_at, review_status, submitted_at, pending_changes, review_note, categories(name)";
 
 export type SellerListingRow = {
   id: string;
@@ -51,8 +51,14 @@ export type SellerListingRow = {
   delivery_days: number | null;
   delivery_note: string | null;
   updated_at: string;
+  /** Digital products are reviewed by Marzeneb staff. */
+  review_status: "approved" | "pending" | "rejected";
+  submitted_at: string | null;
+  pending_changes: Record<string, unknown> | null;
+  review_note: string | null;
   categories: { name: string } | null;
 };
+
 
 export function listingErrorMessage(message: string) {
   if (/category/i.test(message)) return "That category doesn't fit this type of listing.";
