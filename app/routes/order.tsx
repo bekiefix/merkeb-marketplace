@@ -53,6 +53,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       courier,
       payUrl: latest && latest.status === "initiated" ? mockPaymentProvider.checkoutUrl(latest.id) : null,
       canRetry: order.status === "pending_payment" && (!latest || latest.status !== "initiated"),
+      // Online payment (Chapa / card / PayPal) — the page lists only gateways that are switched on
+      gatewayPayUrl: order.payment_mode === "platform" && order.status === "pending_payment" ? `/pay/order/${order.id}` : null,
+      paymentNotice: ["pending", "failed", "late"].includes(new URL(request.url).searchParams.get("payment") ?? "") ? (new URL(request.url).searchParams.get("payment") as "pending" | "failed" | "late") : null,
     },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
@@ -113,7 +116,7 @@ const BANNER_STYLE: Record<string, string> = {
 };
 
 export default function OrderPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, order, files, myReviews, accounts, courier, payUrl, canRetry } = loaderData;
+  const { headerUser, order, files, myReviews, accounts, courier, payUrl, canRetry, gatewayPayUrl, paymentNotice } = loaderData;
   useAutoRefresh(courier.deliveries.some((d) => ["accepted", "picked_up", "arrived"].includes(d.status)), 30000);
   const direct = order.payment_mode === "direct";
   // In "pay each other" mode only parts the buyer hasn't reported paying can be cancelled
@@ -131,6 +134,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        {paymentNotice && <p role="alert" className="mb-6 rounded-xl bg-gold-50 p-4 text-sm font-medium text-gold-900">{t(`pay.notice_${paymentNotice}`)}</p>}
         {params.get("placed") === "1" && direct && !actionData && (
           <p role="status" className="mb-6 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800">{t("order.banner_placed_direct")}</p>
         )}
@@ -153,6 +157,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
               {direct ? t("order.direct_pay_before", { time: formatDateTime(order.expires_at, locale) }) : t("order.pay_before", { time: expires })}
             </p>
             {payUrl && <a href={payUrl} className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">{t("order.pay_now")}</a>}
+            {gatewayPayUrl && <a href={gatewayPayUrl} className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">💳 {t("pay.online")}</a>}
             {canRetry && (
               <Form method="post"><button name="intent" value="retry" className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">{t("order.retry")}</button></Form>
             )}

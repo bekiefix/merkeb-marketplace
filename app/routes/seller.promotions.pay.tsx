@@ -5,6 +5,8 @@ import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
 import { getPaymentSettings } from "../modules/payments/settings.server";
 import { methodName } from "../modules/payments/settings";
+import { getGatewayKeys, getServerSecret } from "../modules/payments/gateways.server";
+import type { GatewayName } from "../modules/payments/gateways";
 
 type Account = { method: string; provider_name: string | null; account_name: string; account_number: string };
 type Promo = {
@@ -30,12 +32,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     .maybeSingle();
   if (!promo) throw new Response("Not found", { status: 404, headers });
   if (promo.status !== "pending_payment") throw redirect("/seller/promotions", { headers });
-  const [settings, { data: accounts }] = await Promise.all([
+  const [settings, { data: accounts }, { data: gws }] = await Promise.all([
     getPaymentSettings(supabase),
     supabase.from("marzeneb_payment_accounts").select("method, provider_name, account_name, account_number").order("created_at"),
+    supabase.from("payment_gateways").select("name").eq("enabled", true),
   ]);
+  const keys = getGatewayKeys();
+  const onlineReady = ((gws as { name: GatewayName }[] | null) ?? []).some((g) => keys[g.name]) && getServerSecret() !== null;
+  const notice = new URL(request.url).searchParams.get("payment");
   return data(
-    { headerUser, promo: promo as unknown as Promo, testPayments: settings.testPayments, accounts: (accounts as Account[] | null) ?? [] },
+    { headerUser, promo: promo as unknown as Promo, testPayments: settings.testPayments, accounts: (accounts as Account[] | null) ?? [], onlineReady, notice: notice === "pending" || notice === "failed" || notice === "late" ? (notice as "pending" | "failed" | "late") : null },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -74,7 +80,8 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function PayPromotion({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, promo, testPayments, accounts } = loaderData;
+  const { headerUser, promo, testPayments, accounts, onlineReady, notice } = loaderData;
+  const NOTICE = { pending: "The payment isn't confirmed yet. If money left your account, wait a minute and reload this page.", failed: "The online payment didn't go through. Nothing was charged — you can try again.", late: "Your payment arrived after this promotion had closed. Marzeneb will refund it." } as const;
   const busy = useNavigation().state === "submitting";
   return (
     <div className="flex min-h-screen flex-col">
@@ -88,6 +95,11 @@ export default function PayPromotion({ loaderData, actionData }: Route.Component
             <div className="flex justify-between gap-4"><dt className="text-slate-600">Duration</dt><dd className="font-semibold text-ink">{promo.days} days</dd></div>
             <div className="flex justify-between gap-4 border-t border-brand-50 pt-2 text-base"><dt className="font-semibold text-ink">Total</dt><dd className="font-bold text-brand-700">{formatMoney({ amountMinor: promo.price_minor, currency: "ETB" })}</dd></div>
           </dl>
+          {notice && <p role="alert" className="mt-4 rounded-xl bg-gold-50 p-3 text-sm text-gold-900">{NOTICE[notice]}</p>}
+          {onlineReady && !promo.pay_reported_at && (
+            <a href={`/pay/promotion/${promo.id}`} className="mt-4 block w-full rounded-full bg-brand-700 py-3 text-center font-semibold text-white hover:bg-brand-600">💳 Pay online now (Chapa, card or PayPal)</a>
+          )}
+          {onlineReady && !promo.pay_reported_at && accounts.length > 0 && !testPayments && <p className="mt-3 text-center text-xs text-slate-500">— or pay by transfer —</p>}
           {actionData?.message && <p role={actionData.failed ? "alert" : "status"} className={`mt-4 rounded-xl p-3 text-sm ${actionData.failed ? "bg-red-50 text-red-800" : "bg-brand-50 text-brand-800"}`}>{actionData.message}</p>}
           {!testPayments ? (
             <div className="mt-4 space-y-4 text-sm">

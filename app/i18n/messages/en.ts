@@ -886,6 +886,21 @@ export const en = {
   "welcome.title": "Welcome to Marzeneb",
   "welcome.subtitle": "One last step: check your name and confirm your age.",
   "welcome.continue": "Continue",
+  "notif.payment_late": "Your payment arrived late — it will be refunded",
+  "pay.online": "Pay online",
+  "pay.choose": "Choose how to pay",
+  "pay.redirecting": "Taking you to the payment page…",
+  "pay.continue": "Continue",
+  "pay.none": "Online payment isn't available right now. Please try again later.",
+  "pay.test_mode": "Test mode — no real money",
+  "pay.secure": "You pay on the provider's secure page. Marzeneb never sees your card or PIN.",
+  "pay.back": "Back",
+  "pay.err_unavailable": "This payment option isn't available. Choose another one.",
+  "pay.err_closed": "This can't be paid any more. It may have expired.",
+  "pay.err_gateway": "The payment provider didn't respond. Please try again or choose another option.",
+  "pay.notice_pending": "Your payment isn't confirmed yet. If money left your account, wait a minute and reload this page.",
+  "pay.notice_failed": "The online payment didn't go through. Nothing was charged — you can try again.",
+  "pay.notice_late": "Your payment arrived after this order had closed. Marzeneb will refund it.",
 } as const;
 
 export type MessageKey = keyof typeof en;

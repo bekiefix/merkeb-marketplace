@@ -44,7 +44,7 @@ export function buildContentSecurityPolicy({ nonce, supabaseUrl }: { nonce: stri
     "media-src": ["'self'", "blob:", supabase],
     "connect-src": ["'self'", supabase],
     // Downloads end with a jump to a short-lived Supabase file link
-    "form-action": ["'self'", supabase],
+    "form-action": ["'self'", supabase, "https://checkout.chapa.co", "https://checkout.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
     "frame-ancestors": ["'none'"],
     "frame-src": ["'none'"],
     "object-src": ["'none'"],

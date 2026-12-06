@@ -12,7 +12,11 @@ import {
 
 /** The current mode and fees (anyone may read them). */
 export async function getPaymentSettings(supabase: SupabaseClient): Promise<PaymentSettings> {
-  const { data } = await supabase.rpc("payment_settings");
+  const [{ data }, { data: gws }] = await Promise.all([
+    supabase.rpc("payment_settings"),
+    supabase.from("payment_gateways").select("name").eq("enabled", true).order("sort"),
+  ]);
+  const enabled = ((gws as { name: string }[] | null) ?? []).map((g) => g.name);
   type Row = { payment_mode: string; commission_bps: number; service_fee_bps: number; service_fee_fixed_minor: number; test_payments_enabled: boolean; gateway_name: string | null };
   const row = (data as Row[] | null)?.[0];
   if (!row) return DEFAULT_PAYMENT_SETTINGS;
@@ -22,7 +26,8 @@ export async function getPaymentSettings(supabase: SupabaseClient): Promise<Paym
     serviceFeeBps: Number(row.service_fee_bps),
     serviceFeeFixedMinor: Number(row.service_fee_fixed_minor),
     testPayments: row.test_payments_enabled === true,
-    gateway: row.gateway_name ?? null,
+    // Switched-on gateways (Chapa, Stripe, PayPal) — or the older single gateway name
+    gateway: enabled.length > 0 ? enabled.join(", ") : (row.gateway_name ?? null),
   };
 }
 

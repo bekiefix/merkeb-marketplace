@@ -38,6 +38,7 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   dispute_resolved: "⚖️",
   payment_reported: "💰",
   payment_confirmed: "✅",
+  payment_late: "⚠️",
   payment_rejected: "⚠️",
   delivery_accepted: "🛵",
   delivery_arrived: "📍",
@@ -101,6 +102,7 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "dispute_escalated":
     case "payment_reported":
     case "payment_confirmed":
+    case "payment_late":
     case "payment_rejected":
     case "delivery_accepted":
     case "delivery_arrived":

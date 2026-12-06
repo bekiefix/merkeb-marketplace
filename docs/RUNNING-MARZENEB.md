@@ -226,3 +226,27 @@ These are **not** done yet and each one needs its own building step:
 - [ ] `/admin`: escalated disputes, open reports, waiting verifications, support tickets
 - [ ] `/admin/audit`: unexpected staff actions?
 - [ ] `npm outdated` once a month; update packages on a separate day and run `npm run check`
+
+## 9. Payment gateways (Chapa, Stripe, PayPal)
+
+Admin → **🔌 Payment gateways** switches each provider on/off and picks TEST or LIVE.
+The **secret keys never go in the admin panel, the database, git or chat** — only in Cloudflare secrets (and `.dev.vars` on your own computer).
+
+**One-time: the payment server secret** (lets only your server confirm payments)
+1. Make a random secret in PowerShell:
+   `-join ((48..57)+(65..90)+(97..122) | Get-Random -Count 48 | % {[char]$_})`
+2. Supabase → SQL Editor: `select private.set_payment_server_secret('PASTE-IT-HERE');` → Run. (Only a fingerprint is stored.)
+3. `npx wrangler secret put PAYMENT_SERVER_SECRET` → paste the same value. Locally add `PAYMENT_SERVER_SECRET=...` to `.dev.vars`.
+
+**Each gateway's keys** (`npx wrangler secret put NAME`, then paste the key when asked):
+| Gateway | Secrets | Where to get them | Webhook to add |
+|---|---|---|---|
+| Chapa | `CHAPA_SECRET_KEY` | dashboard.chapa.co → Settings → API (test key starts `CHASECK_TEST`) | `https://YOUR-DOMAIN/webhooks/chapa` |
+| Stripe | `STRIPE_SECRET_KEY` | dashboard.stripe.com → Developers → API keys (`sk_test_…`) | `https://YOUR-DOMAIN/webhooks/stripe`, event `checkout.session.completed` |
+| PayPal | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | developer.paypal.com → Apps & Credentials (Sandbox for test) | none needed |
+
+**Safe order:** test keys → switch gateway ON in TEST mode → pay a small order with the provider's test card/number → check the order turns *Paid* → only then replace with live keys and choose LIVE.
+
+How it stays safe: the browser's "I paid" is never trusted. The server asks the gateway with your secret key, the database checks the exact amount and currency, and a payment that arrives after the order expired is marked **late** for you to refund (listed on the gateways page).
+
+PayPal charges in US dollars at the rate you set (birr per 1 USD) — update it when the rate moves. Telebirr is available through Chapa; a direct Telebirr connection needs Ethio Telecom's merchant API documents and agreement first.
