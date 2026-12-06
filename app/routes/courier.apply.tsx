@@ -146,10 +146,9 @@ export default function CourierApply({ loaderData, actionData }: Route.Component
           {!contactOnly && (
             <fieldset className="space-y-4">
               <legend className="font-semibold text-ink">ID check</legend>
-              <p className="rounded-xl bg-gold-50 p-3 text-sm text-gold-900">
-                🧪 <strong>Test version:</strong> upload a <em>sample</em> ID card (for example a paper with the words "TEST ID")
-                — never a real ID while Marzeneb is a prototype. Only you and Marzeneb staff can open the ID card photo.
-                Buyers and sellers of your deliveries see your face photo, name, phone and the last 4 digits of the ID number.
+              <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900">
+                🔒 Only Marzeneb staff can open your ID card photo. It is <strong>deleted after review</strong> and only the last 4
+                digits of the ID number are kept. Buyers and sellers of your deliveries see your face photo, name, phone and those 4 digits.
               </p>
               {field("idNumber", "ID number (Fayda, kebele ID, passport or driving licence)", <input id="idNumber" name="idNumber" maxLength={30} dir="ltr" autoComplete="off" className={input(errors.idNumber)} />, courier ? "Enter it again for security." : undefined)}
               <div className="grid gap-4 sm:grid-cols-2">

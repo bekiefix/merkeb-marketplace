@@ -26,6 +26,7 @@ type PromotionRow = {
   impressions: number;
   clicks: number;
   created_at: string;
+  pay_reported_at: string | null;
   listings: { title: string } | null;
 };
 
@@ -39,7 +40,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     supabase.from("listings").select("id, title").eq("store_id", store.id).eq("status", "active").order("title").limit(500),
     supabase
       .from("promotions")
-      .select("id, plan_id, days, price_minor, currency, status, starts_at, ends_at, impressions, clicks, created_at, listings(title)")
+      .select("id, plan_id, days, price_minor, currency, status, starts_at, ends_at, impressions, clicks, created_at, pay_reported_at, listings(title)")
       .eq("store_id", store.id)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -96,7 +97,8 @@ export async function action({ request }: Route.ActionArgs) {
 
 function stateOf(p: PromotionRow, now: number) {
   if (p.status === "active" && p.ends_at && new Date(p.ends_at).getTime() <= now) return { label: "Ended", className: "bg-slate-100 text-slate-600" };
-  if (p.status === "pending_payment" && new Date(p.created_at).getTime() < now - 30 * 60 * 1000) return { label: "Expired", className: "bg-slate-100 text-slate-600" };
+  if (p.status === "pending_payment" && p.pay_reported_at) return { label: "Payment being checked", className: "bg-brand-50 text-brand-800" };
+  if (p.status === "pending_payment" && new Date(p.created_at).getTime() < now - 24 * 60 * 60 * 1000) return { label: "Expired", className: "bg-slate-100 text-slate-600" };
   return {
     active: { label: "Running", className: "bg-brand-100 text-brand-800" },
     pending_payment: { label: "Waiting for payment", className: "bg-gold-100 text-gold-900" },

@@ -6,7 +6,7 @@ import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
 import { getPaymentSettings, readSettingsForm, savePaymentSettings, type SettingsFormErrors } from "../modules/payments/settings.server";
-import { bpsToPercentText, LIMITS, parseBirr, parsePercent, percentOf } from "../modules/payments/settings";
+import { bpsToPercentText, canUsePlatformMode, LIMITS, parseBirr, parsePercent, percentOf } from "../modules/payments/settings";
 import { formatMoney } from "../lib/money";
 import { formatDateTime } from "../lib/format";
 
@@ -42,7 +42,9 @@ export async function action({ request }: Route.ActionArgs) {
   if (Object.keys(errors).length) return data({ ok: false, errors, message: "Please fix the fields marked in red." }, { status: 400, headers });
   const problem = await savePaymentSettings(supabase, values);
   if (problem) {
-    const message = problem.includes("INVALID_SETTING") ? "One of the values is outside the allowed range." : adminErrorText(problem);
+    const message = problem.includes("GATEWAY_NOT_CONFIGURED")
+      ? "“Pay through Marzeneb” needs a connected payment gateway (Chapa, Stripe…). It isn't configured yet, so buyers keep paying sellers directly."
+      : problem.includes("INVALID_SETTING") ? "One of the values is outside the allowed range." : adminErrorText(problem);
     return data({ ok: false, errors: {} as SettingsFormErrors, message }, { status: 400, headers });
   }
   return data({
@@ -63,6 +65,7 @@ export default function AdminPayments({ loaderData, actionData }: Route.Componen
   const { headerUser, roles, settings, summary, changes } = loaderData;
   const errors: SettingsFormErrors = actionData?.errors ?? {};
   const busy = useNavigation().state === "submitting";
+  const platformPossible = canUsePlatformMode(settings);
   const [mode, setMode] = useState(settings.mode);
   const [commission, setCommission] = useState(bpsToPercentText(settings.commissionBps));
   const [feePercent, setFeePercent] = useState(bpsToPercentText(settings.serviceFeeBps));
@@ -102,7 +105,7 @@ export default function AdminPayments({ loaderData, actionData }: Route.Componen
           </div>
           <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100">
             <p className="text-3xl font-bold text-ink">{birr(n("commission_30d_minor") + n("service_fees_30d_minor"))}</p>
-            <p className="mt-1 text-sm text-slate-600">Commission + service fees, last 30 days (test money)</p>
+            <p className="mt-1 text-sm text-slate-600">Commission + service fees, last 30 days{settings.testPayments ? " (test money)" : ""}</p>
           </div>
           <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100">
             <p className="text-3xl font-bold text-ink">{n("platform_orders_30d")} / {n("direct_orders_30d")}</p>
@@ -114,17 +117,27 @@ export default function AdminPayments({ loaderData, actionData }: Route.Componen
           </div>
         </div>
 
-        <Form method="post" className="mt-6 max-w-3xl space-y-6 rounded-2xl border border-brand-100 bg-white p-6" noValidate>
+        <p className={`mt-6 max-w-3xl rounded-xl p-4 text-sm ${settings.gateway ? "bg-brand-50 text-brand-800" : settings.testPayments ? "bg-gold-50 text-gold-900" : "bg-slate-100 text-slate-700"}`}>
+          {settings.gateway
+            ? `✅ Payment gateway connected: ${settings.gateway}.`
+            : settings.testPayments
+              ? "🧪 TEST database: payments are simulated. Never switch this on for the live site."
+              : "💳 Payment gateway: not configured. Buyers pay sellers directly (“pay each other”). “Pay through Marzeneb” becomes available once a gateway such as Chapa is connected."}
+        </p>
+
+        <Form method="post" className="mt-4 max-w-3xl space-y-6 rounded-2xl border border-brand-100 bg-white p-6" noValidate>
           <fieldset>
             <legend className="font-semibold text-ink">How do buyers pay?</legend>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {([
                 ["direct", "🤝 Pay each other (free)", "Buyers send money to the seller's telebirr, CBE or other account shown on their order, then type the transaction number. The seller confirms. Marzeneb takes no commission or fee and never holds the money."],
-                ["platform", "🏦 Pay through Marzeneb", "Buyers pay Marzeneb at checkout (simulated in this prototype). You can charge sellers a commission and buyers a service fee."],
+                ["platform", "🏦 Pay through Marzeneb", platformPossible
+                  ? `Buyers pay Marzeneb at checkout${settings.testPayments ? " (simulated on this test database)" : ""}. You can charge sellers a commission and buyers a service fee.`
+                  : "Not available: no payment gateway is configured yet."],
               ] as const).map(([value, title, text]) => (
-                <label key={value} className={`cursor-pointer rounded-2xl border p-4 ${mode === value ? "border-brand-700 bg-brand-50 ring-1 ring-brand-700" : "border-brand-100 hover:border-brand-300"}`}>
+                <label key={value} className={`rounded-2xl border p-4 ${value === "platform" && !platformPossible ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${mode === value ? "border-brand-700 bg-brand-50 ring-1 ring-brand-700" : "border-brand-100 hover:border-brand-300"}`}>
                   <span className="flex items-center gap-2 font-semibold text-ink">
-                    <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
+                    <input type="radio" name="mode" value={value} checked={mode === value} disabled={value === "platform" && !platformPossible} onChange={() => setMode(value)} />
                     {title}
                   </span>
                   <span className="mt-2 block text-sm text-slate-600">{text}</span>

@@ -1,4 +1,5 @@
 import { data, Form, redirect, useNavigation } from "react-router";
+import { getPaymentSettings } from "../modules/payments/settings.server";
 import type { Route } from "./+types/pay.mock";
 import { Logo } from "../components/Logo";
 import { requireUser } from "../modules/auth/session.server";
@@ -18,6 +19,8 @@ const UUID = /^[0-9a-f-]{36}$/i;
 export async function loader({ request, params }: Route.LoaderArgs) {
   const { supabase, headers } = await requireUser(request);
   if (!UUID.test(params.paymentId)) throw new Response("Not found", { status: 404, headers });
+  // The simulated payment page only exists on test databases
+  if (!(await getPaymentSettings(supabase)).testPayments) throw new Response("Not found", { status: 404, headers });
   const { data: payment } = await supabase
     .from("payments")
     .select("id, status, amount_minor, currency, provider, orders(id, order_number, status)")

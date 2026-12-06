@@ -15,9 +15,18 @@ export type PaymentSettings = {
   commissionBps: number;
   serviceFeeBps: number;
   serviceFeeFixedMinor: number;
+  /** Simulated payments allowed (test databases only — never on the live site). */
+  testPayments: boolean;
+  /** Real payment gateway connected (e.g. "chapa"), or null. */
+  gateway: string | null;
 };
 
-export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = { mode: "platform", commissionBps: 0, serviceFeeBps: 0, serviceFeeFixedMinor: 0 };
+export const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = { mode: "direct", commissionBps: 0, serviceFeeBps: 0, serviceFeeFixedMinor: 0, testPayments: false, gateway: null };
+
+/** "Pay through Marzeneb" needs a connected gateway (or test payments on a test database). */
+export function canUsePlatformMode(s: PaymentSettings) {
+  return s.testPayments || s.gateway !== null;
+}
 
 /** Highest values the admin may set (the database checks them too). */
 export const LIMITS = { commissionBps: 3000, serviceFeeBps: 2000, serviceFeeFixedMinor: 100000 } as const;

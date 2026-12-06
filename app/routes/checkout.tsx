@@ -121,7 +121,7 @@ export async function action({ request }: Route.ActionArgs) {
 
   // "Pay each other": no Marzeneb payment — the order page shows the sellers' accounts
   if (!result.payment_id) throw redirect(`/orders/${result.order_id}?placed=1`, { headers });
-  // Hand over to the payment provider (prototype: the simulated payment page)
+  // Hand over to the payment page (test databases: the simulated payment page)
   throw redirect(mockPaymentProvider.checkoutUrl(result.payment_id), { headers });
 }
 
@@ -319,11 +319,11 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
                 <p className="mt-1">{t("checkout.direct_info")}</p>
                 {cart.groups.length > 1 && <p className="mt-1">{t("checkout.direct_many", { count: cart.groups.length })}</p>}
               </div>
-            ) : (
+            ) : payment.testPayments ? (
               <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
                 {t("checkout.prototype")}
               </div>
-            )}
+            ) : null}
             <button
               type="submit"
               disabled={busy}

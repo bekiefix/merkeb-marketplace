@@ -113,8 +113,8 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
         {canApply && (
           <Form method="post" encType="multipart/form-data" className="mt-6 space-y-5 rounded-2xl bg-white p-6 ring-1 ring-brand-100" noValidate>
             <h2 className="text-lg font-bold text-ink">{store.verification === "rejected" ? "Send a new request" : "Send a request"}</h2>
-            <p className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
-              🧪 <strong>Test version:</strong> upload a <em>sample</em> document only (for example a page with the words "TEST LICENCE"). Never upload a real ID card or licence while Marzeneb is a prototype.
+            <p className="rounded-xl bg-brand-50 p-3 text-xs text-brand-900">
+              🔒 Your documents are private: only Marzeneb staff can open them, and they are <strong>deleted after the review</strong>.
             </p>
             {errors.form && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{errors.form}</p>}
 

@@ -13,7 +13,7 @@ import {
 import { directPaymentErrorKey, readAccountForm, readSettingsForm } from "../app/modules/payments/settings.server";
 import { isMessageKey } from "../app/i18n/translate";
 
-const platform: PaymentSettings = { mode: "platform", commissionBps: 500, serviceFeeBps: 200, serviceFeeFixedMinor: 1000 };
+const platform: PaymentSettings = { mode: "platform", commissionBps: 500, serviceFeeBps: 200, serviceFeeFixedMinor: 1000, testPayments: false, gateway: "chapa" };
 
 describe("fees", () => {
   it("uses the same whole-santim rounding as the database", () => {
@@ -93,5 +93,14 @@ describe("payment accounts and references", () => {
     for (const code of ["INVALID_REFERENCE", "INVALID_METHOD", "PAYMENT_ALREADY_HANDLED", "???"]) {
       expect(isMessageKey(directPaymentErrorKey(code)), code).toBe(true);
     }
+  });
+});
+
+describe("live site", () => {
+  it("'pay through Marzeneb' needs a gateway (or a test database)", async () => {
+    const { canUsePlatformMode } = await import("../app/modules/payments/settings");
+    expect(canUsePlatformMode({ ...platform, gateway: null, testPayments: false })).toBe(false);
+    expect(canUsePlatformMode({ ...platform, gateway: null, testPayments: true })).toBe(true);
+    expect(canUsePlatformMode(platform)).toBe(true);
   });
 });

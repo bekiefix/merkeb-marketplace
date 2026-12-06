@@ -139,6 +139,20 @@ order by u.email;
   delivered. The map tiles come from OpenStreetMap (free, fair-use limits —
   plan a paid map provider before heavy traffic).
 
+### Live site rules (migration 0025)
+
+- **No simulated payments on the live site.** `test_payments_enabled` is off, so
+  the test payment pages are gone and nobody can mark anything "paid" with them.
+  Only switch it on in a *separate test* Supabase project:
+  `update public.platform_settings set test_payments_enabled = true where id;`
+- **"Pay through Marzeneb"** stays unavailable until a real gateway (Chapa,
+  Stripe…) is built in. The developer then sets `gateway_name` — never before.
+- **Promotions**: add Marzeneb's telebirr / bank account in `/admin/promotions`.
+  Sellers pay there and type the transaction number; check your app or
+  statement, then click **Money received** (or **Not found**).
+- **ID documents** (couriers and seller verification) are deleted after the
+  decision; couriers keep only the last 4 ID digits.
+
 ## 5. Keys and secrets
 
 - The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,
@@ -163,9 +177,8 @@ order by u.email;
 
 These are **not** done yet and each one needs its own building step:
 
-1. **Real payments** — connect a real Ethiopian payment provider (e.g. Telebirr,
-   Chapa, a bank gateway) with *server-side* payment confirmation (signed
-   webhooks), then remove the mock payment page. Until then, payments stay test-only.
+1. **Payment gateway** — connect a real provider (e.g. Chapa) with *server-side*
+   payment confirmation (signed webhooks). Until then buyers pay sellers directly.
 2. **Seller payouts** — how and when sellers receive their money when buyers pay
    through Marzeneb (commission and service fee can already be set in `/admin/payments`).
    Before charging real fees, check licensing and VAT with your accountant.

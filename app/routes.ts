@@ -82,6 +82,7 @@ export default [
   route("admin/reviews", "routes/admin.reviews.tsx"),
   route("admin/referrals", "routes/admin.referrals.tsx"),
   route("admin/payments", "routes/admin.payments.tsx"),
+  route("admin/promotions", "routes/admin.promotions.tsx"),
   route("admin/couriers", "routes/admin.couriers.tsx"),
   route("admin/deliveries", "routes/admin.deliveries.tsx"),
   route("admin/support", "routes/admin.support.tsx"),

@@ -4,7 +4,7 @@ import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
-import { COURIER_COLUMNS, ID_CARD_BUCKET, PHOTO_BUCKET, signedImage, type CourierRow } from "../modules/delivery/delivery.server";
+import { COURIER_COLUMNS, ID_CARD_BUCKET, PHOTO_BUCKET, removeCourierImage, signedImage, type CourierRow } from "../modules/delivery/delivery.server";
 import { averageRating, VEHICLE_EMOJI, type Vehicle } from "../modules/delivery/delivery";
 import { methodName } from "../modules/payments/settings";
 import { formatDateTime } from "../lib/format";
@@ -39,7 +39,13 @@ export async function action({ request }: Route.ActionArgs) {
   const id = String(form.get("id") ?? "");
   const decision = String(form.get("intent") ?? "");
   if (!UUID.test(id) || !["approve", "reject", "suspend", "restore"].includes(decision)) return data({ ok: false, message: "Unknown action." }, { status: 400, headers });
+  const { data: before } = await supabase.from("couriers").select("id_card_path").eq("user_id", id).maybeSingle();
   const { error } = await supabase.rpc("staff_review_courier", { target_user: id, decision, reason: String(form.get("reason") ?? "").slice(0, 1000) });
+  if (!error && (decision === "approve" || decision === "reject")) {
+    // Privacy: the ID card photo is not kept after the decision
+    await removeCourierImage(supabase, ID_CARD_BUCKET, (before as { id_card_path: string | null } | null)?.id_card_path);
+    await supabase.rpc("staff_forget_courier_id", { target_user: id });
+  }
   if (error) {
     const message = error.message.includes("INVALID_DECISION") ? "That isn't possible for this courier's current status. Refresh the page." : adminErrorText(error.message);
     return data({ ok: false, message }, { status: 400, headers });
@@ -55,7 +61,7 @@ export default function AdminCouriers({ loaderData, actionData }: Route.Componen
       <AdminShell roles={roles} active="/admin/couriers" title="Couriers">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Check that the face photo matches the ID card photo and the name and number match the form.
-          Prototype: applicants must use <strong>sample</strong> IDs only — reject anything that looks like a real ID card.
+          After you approve or reject, the ID card photo is deleted and only the last 4 digits of the ID number are kept.
         </p>
         <nav className="mt-4 flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -77,7 +83,7 @@ export default function AdminCouriers({ loaderData, actionData }: Route.Componen
               </div>
               <div className="min-w-0 text-sm">
                 <p className="text-lg font-bold text-ink">{VEHICLE_EMOJI[c.vehicle as Vehicle] ?? "🛵"} {c.full_name}</p>
-                <p className="text-slate-600">{c.city} · <span dir="ltr">{c.phone}</span> · ID <span className="font-mono" dir="ltr">{c.id_number}</span></p>
+                <p className="text-slate-600">{c.city} · <span dir="ltr">{c.phone}</span> · ID <span className="font-mono" dir="ltr">{c.id_number ?? `…${c.id_last4 ?? ""}`}</span></p>
                 <p className="text-slate-600">Tips: {methodName(c.payout_method, c.payout_provider_name)} <span dir="ltr">{c.payout_account_number}</span> ({c.payout_account_name})</p>
                 <p className="text-slate-600">
                   Applied {formatDateTime(c.created_at)} · {c.deliveries_done} deliveries ·{" "}
@@ -88,7 +94,7 @@ export default function AdminCouriers({ loaderData, actionData }: Route.Componen
                   <a href={c.idCardUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block rounded-full border border-brand-300 px-3 py-1 text-xs font-semibold text-brand-800 hover:bg-brand-50">🪪 Open ID card (5-minute link)</a>
                 )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {(c.status === "pending" || c.status === "rejected") && <ReasonAction intent="approve" id={c.user_id} label="Approve" placeholder="e.g. Sample ID and photo match" />}
+                  {(c.status === "pending" || c.status === "rejected") && <ReasonAction intent="approve" id={c.user_id} label="Approve" placeholder="e.g. ID and photo match" />}
                   {c.status === "pending" && <ReasonAction intent="reject" id={c.user_id} label="Reject" danger placeholder="What must they fix? (sent to them)" />}
                   {c.status === "approved" && <ReasonAction intent="suspend" id={c.user_id} label="Suspend" danger placeholder="Why (sent to them)" />}
                   {c.status === "suspended" && <ReasonAction intent="restore" id={c.user_id} label="Restore" placeholder="Why (sent to them)" />}

@@ -44,8 +44,9 @@ export type CourierRow = {
   phone: string;
   city: string;
   vehicle: string;
-  id_number: string;
-  id_card_path: string;
+  id_number: string | null;
+  id_last4: string | null;
+  id_card_path: string | null;
   photo_path: string;
   payout_method: string;
   payout_provider_name: string | null;
@@ -60,7 +61,7 @@ export type CourierRow = {
   created_at: string;
 };
 export const COURIER_COLUMNS =
-  "user_id, full_name, phone, city, vehicle, id_number, id_card_path, photo_path, payout_method, payout_provider_name, payout_account_name, payout_account_number, status, review_note, reviewed_at, rating_sum, rating_count, deliveries_done, created_at";
+  "user_id, full_name, phone, city, vehicle, id_number, id_last4, id_card_path, photo_path, payout_method, payout_provider_name, payout_account_name, payout_account_number, status, review_note, reviewed_at, rating_sum, rating_count, deliveries_done, created_at";
 
 export async function getMyCourier(supabase: SupabaseClient, userId: string) {
   const { data } = await supabase.from("couriers").select(COURIER_COLUMNS).eq("user_id", userId).maybeSingle();

@@ -1,11 +1,13 @@
 import { Logo } from "./Logo";
 import { useT } from "../i18n/useT";
 import { InstallAppButton } from "./InstallApp";
+import { useTestMode } from "../i18n/useTestMode";
 
 // Bottom of every Marzeneb page.
 export function SiteFooter() {
   const t = useT();
   const year = new Date().getFullYear();
+  const testMode = useTestMode();
 
   return (
     <footer className="mt-20 bg-brand-900 text-brand-100">
@@ -38,7 +40,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="border-t border-brand-800 py-5 text-center text-xs text-brand-300">
-        © {year} Marzeneb. {t("footer.prototype")}
+        © {year} Marzeneb.{testMode && <> {t("footer.prototype")}</>}
       </p>
     </footer>
   );

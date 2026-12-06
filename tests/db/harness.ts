@@ -68,6 +68,9 @@ export async function createTestDatabase() {
     }
   }
 
+  // Test databases use simulated payments (the live site never does: migration 0025)
+  await db.exec(`update public.platform_settings set test_payments_enabled = true, payment_mode = 'platform' where id;`);
+
   // --- Test data ---
   await db.exec(`
     insert into auth.users (id, email, raw_user_meta_data) values

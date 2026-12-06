@@ -16,9 +16,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { roles, headers } = await requireStaff(request, ["admin", "moderator", "support"]);
   if (!roles.includes("admin") && !roles.includes("moderator")) throw redirect("/admin/support", { headers });
   const { headerUser, supabase } = await getHeaderUser(request);
-  const { data: stats } = await supabase.rpc("admin_dashboard_stats");
+  const [{ data: stats }, { data: promos }] = await Promise.all([
+    supabase.rpc("admin_dashboard_stats"),
+    roles.includes("admin") ? supabase.rpc("admin_promotion_payments", { max_rows: 500 }) : Promise.resolve({ data: [] }),
+  ]);
   return data(
-    { headerUser, roles, stats: (stats as Stats | null) ?? {} },
+    { headerUser, roles, stats: (stats as Stats | null) ?? {}, promotionsToCheck: ((promos as unknown[] | null) ?? []).length },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -38,7 +41,7 @@ function Card({ label, value, href, alert = false }: { label: string; value: str
 }
 
 export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
-  const { headerUser, roles, stats } = loaderData;
+  const { headerUser, roles, stats, promotionsToCheck } = loaderData;
   const n = (k: string) => Number(stats[k] ?? 0);
   const birr = (k: string) => formatMoney({ amountMinor: n(k), currency: "ETB" });
   const isAdmin = roles.includes("admin");
@@ -55,7 +58,9 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <Card label="Verification requests" value={n("verifications_pending")} href="/admin/verifications" alert={n("verifications_pending") > 0} />
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Also check <a href="/admin/reviews" className="font-semibold text-brand-700 hover:underline">reported reviews</a>.
+          Also check <a href="/admin/reviews" className="font-semibold text-brand-700 hover:underline">reported reviews</a>
+          {isAdmin && <>, <a href="/admin/promotions" className="font-semibold text-brand-700 hover:underline">promotion payments ({promotionsToCheck})</a></>}
+          {" "}and <a href="/admin/couriers" className="font-semibold text-brand-700 hover:underline">courier applications</a>.
         </p>
 
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Marketplace · last 30 days</h2>
@@ -63,7 +68,7 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <Card label="Paid orders" value={n("orders_paid_30d")} />
           <Card label="Sales (order value)" value={birr("sales_30d_minor")} />
           <Card label="Promotion income" value={birr("promotion_income_30d_minor")} />
-          <Card label="Refunds (test)" value={birr("refunds_30d_minor")} />
+          <Card label="Refunds recorded" value={birr("refunds_30d_minor")} />
         </div>
 
         <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">People and catalog</h2>
@@ -73,7 +78,7 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           <Card label={`Stores (${n("stores_suspended")} suspended)`} value={n("stores_total")} href="/admin/stores" />
           <Card label={`Active listings (${n("listings_removed")} removed)`} value={n("listings_active")} href="/admin/listings" />
         </div>
-        <p className="mt-6 text-xs text-slate-500">Unpaid orders waiting right now: {n("orders_pending")}. Amounts are simulated (mock payments).</p>
+        <p className="mt-6 text-xs text-slate-500">Unpaid orders waiting right now: {n("orders_pending")}.</p>
       </AdminShell>
     </div>
   );

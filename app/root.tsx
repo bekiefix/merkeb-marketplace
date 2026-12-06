@@ -10,6 +10,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { getTestMode } from "./modules/payments/site-mode.server";
 import "./app.css";
 import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
@@ -37,9 +38,9 @@ const PWA_SCRIPT = `// Marzeneb app (PWA): remember the "can install" event and 
   }
 })();`;
 
-// Runs for every page: which language to show.
+// Runs for every page: which language to show, and whether payments are simulated (test databases only).
 export async function loader({ request }: Route.LoaderArgs) {
-  return data({ locale: getLocale(request) }, { headers: { Vary: "Cookie, Accept-Language" } });
+  return data({ locale: getLocale(request), testMode: await getTestMode() }, { headers: { Vary: "Cookie, Accept-Language" } });
 }
 
 export const links: Route.LinksFunction = () => [
