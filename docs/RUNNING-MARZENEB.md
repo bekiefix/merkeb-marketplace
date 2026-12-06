@@ -162,6 +162,22 @@ order by u.email;
 - After payment the seller taps **Approve download** on the order (or marks it
   delivered). If they don't within 48 hours, the buyer is told to report a problem.
 
+### Invite programme (`/admin/referrals`, admin only)
+
+- **Settings**: points per counted invite, what 1 point is worth in birr, welcome
+  points for the friend, the friend's minimum completed order (default 200 birr)
+  and the minimum withdrawal. Every change needs a reason (audit log).
+- An invite **counts** when the friend's order reaches the minimum and is
+  **completed**. The inviter is paid only after their own first completed purchase.
+- **Withdrawals**: send the money from Marzeneb's telebirr/bank, then click
+  **Paid** with the transfer reference — or **Reject** (points return).
+- **Milestones** (100 / 1,000 / 10,000 / 100,000 by default): points (money) are
+  added automatically; gifts appear in "Milestone gifts to hand over".
+- **Competitions**: create dates and prizes; the board shows "First L." and counts.
+  You pay prizes yourself (or add points with "Correct points").
+- Watch for fake accounts (⚠️ = 20+ invites). Ask your accountant how to record
+  payouts and prizes (tax), and a lawyer about promotion rules.
+
 ## 5. Keys and secrets
 
 - The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,

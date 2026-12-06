@@ -113,7 +113,7 @@ export const om: Partial<Messages> = {
   "login.create": "Herrega uumaa",
   "signup.title": "Herrega Marzeneb keessan uumaa",
   "signup.subtitle": "Herrega tokko bituu fi gurguruuf. Yeroo hundaaf bilisa.",
-  "signup.invited": "🎁 {name} isin afeereera! Galmaa'aa; ajaja jalqabaa birrii 300 ykn isaa ol booda, lamaan keessanuu badhaasa birrii 100 ni argattu.",
+  "signup.invited": "🎁 {name} gara Marzeneb si afeere! Galmaa'iitii bitadhu — ajajni kee jalqabaa xumurame hiriyaan kee badhaasa akka argatu gargaara.",
   "signup.name": "Maqaa keessan",
   "signup.password_hint": "Yoo xiqqaate qubee 10; qubee gurguddaa, qubee xixiqqaa fi lakkoofsa qabaachuu qaba.",
   "signup.language": "Afaan filattan",
@@ -877,4 +877,7 @@ export const om: Partial<Messages> = {
   "notif.listing_approved": "Oomishni kee raggaafameera",
   "notif.listing_rejected": "Oomishni kee jijjiirama barbaada",
   "notif.download_approved": "Buufanni kee qophaa'eera",
+  "notif.referral_points": "Qabxii Marzeneb argatteetta",
+  "notif.referral_milestone": "Sadarkaa afeerraa irra geesseetta",
+  "notif.referral_withdrawal": "Odeeffannoo baasii qabxii keetii",
 };

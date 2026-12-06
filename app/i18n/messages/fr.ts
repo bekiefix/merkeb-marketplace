@@ -113,7 +113,7 @@ export const fr: Partial<Messages> = {
   "login.create": "Créer un compte",
   "signup.title": "Créez votre compte Marzeneb",
   "signup.subtitle": "Un seul compte pour acheter et vendre. Gratuit pour toujours.",
-  "signup.invited": "🎁 {name} vous a invité ! Inscrivez-vous : après votre première commande de 300 birr ou plus, vous recevrez chacun une récompense de 100 birr.",
+  "signup.invited": "🎁 {name} vous invite sur Marzeneb ! Inscrivez-vous et achetez — votre première commande terminée aide votre ami à gagner une récompense.",
   "signup.name": "Votre nom",
   "signup.password_hint": "Au moins 10 caractères, avec majuscules, minuscules et un chiffre.",
   "signup.language": "Langue préférée",
@@ -877,4 +877,7 @@ export const fr: Partial<Messages> = {
   "notif.listing_approved": "Votre produit a été approuvé",
   "notif.listing_rejected": "Votre produit doit être modifié",
   "notif.download_approved": "Votre téléchargement est prêt",
+  "notif.referral_points": "Vous avez gagné des points Marzeneb",
+  "notif.referral_milestone": "Vous avez atteint un palier d'invitations",
+  "notif.referral_withdrawal": "Mise à jour de votre retrait de points",
 };

@@ -113,7 +113,7 @@ export const ar: Partial<Messages> = {
   "login.create": "أنشئ حسابًا",
   "signup.title": "أنشئ حسابك في Marzeneb",
   "signup.subtitle": "حساب واحد للشراء والبيع. مجاني دائمًا.",
-  "signup.invited": "🎁 دعاك {name}! سجّل الآن، وبعد طلبك الأول بقيمة 300 بر أو أكثر يحصل كل منكما على مكافأة بقيمة 100 بر.",
+  "signup.invited": "🎁 دعاك {name} إلى Marzeneb! سجّل وتسوّق — طلبك الأول المكتمل يساعد صديقك على كسب مكافأة.",
   "signup.name": "اسمك",
   "signup.password_hint": "10 أحرف على الأقل، تتضمن حروفًا كبيرة وصغيرة ورقمًا.",
   "signup.language": "اللغة المفضلة",
@@ -877,4 +877,7 @@ export const ar: Partial<Messages> = {
   "notif.listing_approved": "تمت الموافقة على منتجك",
   "notif.listing_rejected": "منتجك يحتاج إلى تعديلات",
   "notif.download_approved": "التنزيل جاهز",
+  "notif.referral_points": "لقد ربحت نقاط Marzeneb",
+  "notif.referral_milestone": "وصلت إلى إنجاز جديد في الدعوات",
+  "notif.referral_withdrawal": "تحديث بشأن سحب نقاطك",
 };

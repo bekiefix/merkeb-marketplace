@@ -113,7 +113,7 @@ export const am: Partial<Messages> = {
   "login.create": "መለያ ይፍጠሩ",
   "signup.title": "የMarzeneb መለያዎን ይፍጠሩ",
   "signup.subtitle": "ለመግዛትና ለመሸጥ አንድ መለያ። ለዘለቄታው ነጻ።",
-  "signup.invited": "🎁 {name} ጋብዘዎታል! ይመዝገቡ፤ 300 ብር ወይም ከዚያ በላይ ከሆነው የመጀመሪያ ትዕዛዝዎ በኋላ ሁለታችሁም የ100 ብር ሽልማት ታገኛላችሁ።",
+  "signup.invited": "🎁 {name} ወደ Marzeneb ጋብዞዎታል! ይመዝገቡ እና ይግዙ — የመጀመሪያው የተጠናቀቀ ትዕዛዝዎ ጓደኛዎ ሽልማት እንዲያገኝ ያግዛል።",
   "signup.name": "ስምዎ",
   "signup.password_hint": "ቢያንስ 10 ቁምፊዎች፤ ትልቅ ፊደል፣ ትንሽ ፊደል እና ቁጥር ያካትቱ።",
   "signup.language": "የሚመርጡት ቋንቋ",
@@ -877,4 +877,7 @@ export const am: Partial<Messages> = {
   "notif.listing_approved": "ምርትዎ ጸድቋል",
   "notif.listing_rejected": "ምርትዎ ማስተካከያ ያስፈልገዋል",
   "notif.download_approved": "ማውረጃዎ ዝግጁ ነው",
+  "notif.referral_points": "የMarzeneb ነጥቦችን አግኝተዋል",
+  "notif.referral_milestone": "የግብዣ ደረጃ ላይ ደርሰዋል",
+  "notif.referral_withdrawal": "ስለ ነጥብ ማውጣትዎ መረጃ",
 };
