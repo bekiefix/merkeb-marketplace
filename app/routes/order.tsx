@@ -14,6 +14,9 @@ import { formatDateTime, formatTime } from "../lib/format";
 import { useLocale, useT, useTx } from "../i18n/useT";
 import { directPaymentErrorKey, getOrderPaymentAccounts } from "../modules/payments/settings.server";
 import { methodName } from "../modules/payments/settings";
+import { handleDeliveryAction, loadDeliveriesFor } from "../modules/delivery/delivery.server";
+import { CourierPanel } from "../components/CourierPanel";
+import { useAutoRefresh } from "../components/DeliveryMap";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Marzeneb` }, { name: "robots", content: "noindex" }];
@@ -38,6 +41,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const completedItemIds = order.seller_orders.filter((so) => so.status === "completed").flatMap((so) => so.order_items.map((i) => i.id));
   const myReviews = await getMyReviews(supabase, completedItemIds);
   // "Pay each other": the sellers' accounts, only while something is still unpaid
+  const courier = await loadDeliveriesFor(supabase, user.id, { orderId: order.id });
   const accounts = order.payment_mode === "direct" && order.status === "pending_payment" ? await getOrderPaymentAccounts(supabase, order.id) : [];
   return data(
     {
@@ -46,6 +50,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       files,
       myReviews,
       accounts,
+      courier,
       payUrl: latest && latest.status === "initiated" ? mockPaymentProvider.checkoutUrl(latest.id) : null,
       canRetry: order.status === "pending_payment" && (!latest || latest.status !== "initiated"),
     },
@@ -57,6 +62,8 @@ export async function action({ request, params }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
   const intent = form.get("intent");
+  const deliveryResult = await handleDeliveryAction(supabase, form);
+  if (deliveryResult) return data({ message: deliveryResult.key }, { status: deliveryResult.ok ? 200 : 400, headers });
   if (intent === "review") {
     const itemId = String(form.get("itemId") ?? "");
     const stars = Number(form.get("stars"));
@@ -106,7 +113,8 @@ const BANNER_STYLE: Record<string, string> = {
 };
 
 export default function OrderPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, order, files, myReviews, accounts, payUrl, canRetry } = loaderData;
+  const { headerUser, order, files, myReviews, accounts, courier, payUrl, canRetry } = loaderData;
+  useAutoRefresh(courier.deliveries.some((d) => ["accepted", "picked_up", "arrived"].includes(d.status)), 30000);
   const direct = order.payment_mode === "direct";
   // In "pay each other" mode only parts the buyer hasn't reported paying can be cancelled
   const canCancel = !direct || order.seller_orders.some((so) => so.status === "awaiting_payment" && (so.direct_status === "awaiting" || so.direct_status === "rejected"));
@@ -304,7 +312,12 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 <p className="border-t border-brand-50 bg-brand-50 px-5 py-2 text-sm text-brand-800">🚚 {so.tracking_note}</p>
               )}
 
-              {(so.status === "shipped" || so.status === "delivered") && (
+              {(() => {
+                const d = courier.deliveries.find((x) => x.seller_order_id === so.id);
+                return d ? <CourierPanel role="buyer" delivery={d} card={courier.cards[d.id] ?? null} myRating={courier.ratings.find((r) => r.delivery_id === d.id) ?? null} /> : null;
+              })()}
+
+              {(so.status === "shipped" || so.status === "delivered") && !courier.deliveries.some((x) => x.seller_order_id === so.id && x.status !== "cancelled") && (
                 <Form method="post" className="flex flex-wrap items-center justify-between gap-3 border-t border-gold-200 bg-gold-50 px-5 py-3">
                   <input type="hidden" name="sellerOrderId" value={so.id} />
                   <span className="text-sm text-gold-900">{t("order.got_everything")}</span>

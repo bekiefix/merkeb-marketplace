@@ -8,7 +8,8 @@
 //    frame (stops "clickjacking" — tricking people into clicking hidden buttons).
 //  • X-Content-Type-Options: the browser trusts the file type we send.
 //  • Referrer-Policy: other sites don't see the full Marzeneb address people came from.
-//  • Permissions-Policy: no camera, microphone, location or payment access.
+//  • Permissions-Policy: no camera, microphone or payment access; location only
+//    for Marzeneb itself (delivery pins and the courier's live location).
 //  • Strict-Transport-Security (HSTS): always use https after the first visit.
 //
 // If you add a new outside service (e.g. analytics or a map), add its address
@@ -38,7 +39,8 @@ export function buildContentSecurityPolicy({ nonce, supabaseUrl }: { nonce: stri
     "script-src": ["'self'", `'nonce-${nonce}'`],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com"],
-    "img-src": ["'self'", "data:", "blob:", supabase],
+    // OpenStreetMap tiles for the delivery maps
+    "img-src": ["'self'", "data:", "blob:", supabase, "https://tile.openstreetmap.org"],
     "media-src": ["'self'", "blob:", supabase],
     "connect-src": ["'self'", supabase],
     // Downloads end with a jump to a short-lived Supabase file link
@@ -61,7 +63,7 @@ export function addBaseSecurityHeaders(headers: Headers, { https }: { https: boo
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()");
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
   if (https) headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   return headers;

@@ -118,6 +118,27 @@ order by u.email;
 - In "pay each other" mode Marzeneb can't see whether money really moved. If a
   buyer and seller disagree, ask both for the telebirr SMS / bank receipt.
 
+### Couriers and delivery (`/admin/couriers`, `/admin/deliveries`)
+
+- **Turn it on** in `/admin/deliveries` (admin): base fee + birr per km (straight
+  line, every started km) and the longest trip. Buyers then see
+  **🛵 Marzeneb courier** at checkout for physical items and drop a pin.
+- Sellers set a private **📍 Pickup point** (Seller dashboard). Without it, buyers
+  can't choose a courier for that seller.
+- People apply at `/courier` (ID number, ID card photo, face photo, tip account).
+  Admin or moderator **approve / reject / suspend** in `/admin/couriers`. While
+  Marzeneb is a prototype, approve **sample IDs only**.
+- Flow: order paid → job open → first courier accepts → seller taps *handed over*
+  **and** courier taps *received* → on the way (live map) → *arrived* → buyer taps
+  *I received the order* → courier taps *delivery fee received* → completed.
+- The buyer pays the delivery fee **to the courier**; tips go straight to the
+  courier's account. Marzeneb takes no share and can't see if the money moved.
+- If a courier disappears before pickup, use **Take job back** in
+  `/admin/deliveries`; the job opens again for other couriers.
+- Location is only shared while a delivery is active and is deleted when it is
+  delivered. The map tiles come from OpenStreetMap (free, fair-use limits —
+  plan a paid map provider before heavy traffic).
+
 ## 5. Keys and secrets
 
 - The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,

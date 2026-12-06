@@ -16,6 +16,9 @@ import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
 import { formatMoney } from "../lib/money";
 import { getPaymentSettings } from "../modules/payments/settings.server";
 import { serviceFeeMinor } from "../modules/payments/settings";
+import { getDeliverySettings } from "../modules/delivery/delivery.server";
+import { readPoint } from "../modules/delivery/delivery";
+import { MapPicker } from "../components/DeliveryMap";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Checkout — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -24,20 +27,23 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user) throw redirect("/login?redirectTo=/checkout", { headers });
-  const [cart, { data: profile }, vouchers, payment] = await Promise.all([
+  const [cart, { data: profile }, vouchers, payment, delivery] = await Promise.all([
     getCart(supabase, user.id),
     supabase.from("profiles").select("display_name, phone").eq("id", user.id).maybeSingle(),
     listUsableVouchers(supabase),
     getPaymentSettings(supabase),
+    getDeliverySettings(supabase),
   ]);
   if (cart.groups.length === 0 || cart.hasProblems) throw redirect("/cart", { headers });
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
   return data(
     // Marzeneb rewards can't be used when buyers pay sellers directly
-    { headerUser, cart, needsShipping, vouchers: payment.mode === "direct" ? [] : vouchers, payment, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
+    { headerUser, cart, needsShipping, vouchers: payment.mode === "direct" ? [] : vouchers, payment, courierEnabled: delivery.enabled, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
+
+type FeeEstimate = { storeId: string; storeName: string; hasPickup: boolean; km: number | null; feeMinor: number | null; tooFar: boolean };
 
 type CouponPreview = {
   code: string;
@@ -77,10 +83,26 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ preview }, { headers });
   }
 
+  // Courier fee estimate for the pin the buyer dropped (nothing is saved)
+  if (form.get("intent") === "estimate-delivery") {
+    const point = readPoint(form, "drop");
+    if (!point) return data({ estimate: [] as FeeEstimate[] }, { headers });
+    const { data: rows } = await supabase.rpc("estimate_courier_fees", { drop_lat: point.lat, drop_lng: point.lng });
+    type Row = { store_id: string; store_name: string; has_pickup: boolean; distance_km: number | null; fee_minor: number | null; too_far: boolean };
+    const estimate: FeeEstimate[] = ((rows as Row[] | null) ?? []).map((r) => ({
+      storeId: r.store_id, storeName: r.store_name, hasPickup: r.has_pickup,
+      km: r.distance_km === null ? null : Number(r.distance_km), feeMinor: r.fee_minor === null ? null : Number(r.fee_minor), tooFar: r.too_far,
+    }));
+    return data({ estimate }, { headers });
+  }
+
   const cart = await getCart(supabase, user.id);
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
   const { values, errors } = readCheckoutForm(form, needsShipping);
   if (Object.keys(errors).length) return data({ errors }, { status: 400, headers });
+  const wantsCourier = needsShipping && form.get("delivery") === "courier";
+  const drop = wantsCourier ? readPoint(form, "drop") : null;
+  if (wantsCourier && !drop) return data({ errors: { form: t("checkout.err_drop") } as CheckoutErrors }, { status: 400, headers });
 
   // The database checks the code again and calculates the real price
   const coupon = String(form.get("coupon") ?? "").trim().toUpperCase();
@@ -90,6 +112,7 @@ export async function action({ request }: Route.ActionArgs) {
     values,
     CODE.test(coupon) ? coupon : null,
     /^[0-9a-f-]{36}$/i.test(voucher) ? voucher : null,
+    drop,
   );
   if (!result.ok) {
     const cartLink = /CART_EMPTY|OUT_OF_STOCK|ITEM_UNAVAILABLE|OWN_LISTING/.test(result.code);
@@ -103,7 +126,18 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, cart, needsShipping, vouchers, payment, defaults } = loaderData;
+  const { headerUser, cart, needsShipping, vouchers, payment, courierEnabled, defaults } = loaderData;
+  const [deliveryChoice, setDeliveryChoice] = useState<"seller" | "courier">("seller");
+  const estimateFetcher = useFetcher<{ estimate: FeeEstimate[] }>();
+  const estimate = deliveryChoice === "courier" ? estimateFetcher.data?.estimate ?? null : null;
+  const courierTotal = estimate?.reduce((s, e) => s + (e.feeMinor ?? 0), 0) ?? 0;
+  function estimateFor(p: { lat: number; lng: number }) {
+    const fd = new FormData();
+    fd.set("intent", "estimate-delivery");
+    fd.set("dropLat", String(p.lat));
+    fd.set("dropLng", String(p.lng));
+    estimateFetcher.submit(fd, { method: "post" });
+  }
   const direct = payment.mode === "direct";
   const errors: CheckoutErrors = (actionData && "errors" in actionData ? actionData.errors : undefined) ?? {};
   const busy = useNavigation().state === "submitting";
@@ -169,6 +203,43 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
                 </div>
                 <FormField label={t("checkout.address")} name="address" autoComplete="street-address" error={tx(errors.address)} hint={t("checkout.address_hint")} />
               </>
+            )}
+            {needsShipping && courierEnabled && (
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">{t("checkout.delivery_choice")}</legend>
+                <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                  {(["seller", "courier"] as const).map((v) => (
+                    <label key={v} className={`cursor-pointer rounded-xl border px-4 py-3 text-sm ${deliveryChoice === v ? "border-brand-700 bg-brand-50" : "border-brand-100"}`}>
+                      <span className="flex items-center gap-2 font-semibold text-ink">
+                        <input type="radio" name="delivery" value={v} checked={deliveryChoice === v} onChange={() => setDeliveryChoice(v)} />
+                        {v === "seller" ? t("checkout.delivery_seller") : t("checkout.delivery_courier")}
+                      </span>
+                      <span className="mt-1 block text-xs text-slate-600">{v === "seller" ? t("checkout.delivery_seller_hint") : t("checkout.delivery_courier_hint")}</span>
+                    </label>
+                  ))}
+                </div>
+                {deliveryChoice === "courier" && (
+                  <div className="mt-3 space-y-2">
+                    <p className="text-sm font-medium text-ink">{t("checkout.delivery_pin")}</p>
+                    <MapPicker
+                      name="drop"
+                      onChange={estimateFor}
+                      texts={{ useMyLocation: t("checkout.delivery_use_location"), locating: t("checkout.delivery_locating"), noLocation: t("checkout.delivery_no_location"), mapLabel: t("checkout.delivery_pin") }}
+                    />
+                    {estimate === null && <p className="text-xs text-slate-500">{t("checkout.delivery_pin_needed")}</p>}
+                    {estimate?.map((e) => (
+                      <p key={e.storeId} className={`text-sm ${e.hasPickup && !e.tooFar ? "text-slate-700" : "text-red-700"}`}>
+                        {!e.hasPickup
+                          ? t("checkout.delivery_no_pickup", { store: e.storeName })
+                          : e.tooFar
+                            ? t("checkout.delivery_too_far", { store: e.storeName, km: String(e.km ?? "") })
+                            : t("checkout.delivery_fee_line", { store: e.storeName, km: String(e.km ?? ""), amount: formatMoney({ amountMinor: e.feeMinor ?? 0, currency: cart.currency }) })}
+                      </p>
+                    ))}
+                    {courierTotal > 0 && <p className="rounded-xl bg-gold-50 p-3 text-xs text-gold-900">{t("checkout.delivery_fee_note")}</p>}
+                  </div>
+                )}
+              </fieldset>
             )}
             <div>
               <label htmlFor="note" className="block text-sm font-medium text-ink">{t("checkout.note")}</label>
@@ -286,6 +357,12 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               <p className="flex justify-between px-1 text-sm text-slate-600">
                 <span>{t("checkout.service_fee")}</span>
                 <span>{formatMoney({ amountMinor: feeMinor, currency: cart.currency })}</span>
+              </p>
+            )}
+            {courierTotal > 0 && (
+              <p className="flex justify-between px-1 text-sm text-slate-600">
+                <span>{t("checkout.delivery_fee_aside")}</span>
+                <span>{formatMoney({ amountMinor: courierTotal, currency: cart.currency })}</span>
               </p>
             )}
             <div className="flex justify-between rounded-2xl bg-brand-700 p-4 text-lg font-bold text-white">

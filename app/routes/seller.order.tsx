@@ -7,6 +7,13 @@ import { formatMoney } from "../lib/money";
 import { OrderTimeline, type TimelineEvent } from "../components/OrderTimeline";
 import { nextSteps } from "../modules/shop/fulfillment";
 import { bpsToPercentText, methodName } from "../modules/payments/settings";
+import { handleDeliveryAction, loadDeliveriesFor } from "../modules/delivery/delivery.server";
+import { CourierPanel } from "../components/CourierPanel";
+import { useAutoRefresh } from "../components/DeliveryMap";
+import { useT } from "../i18n/useT";
+import type { MessageKey } from "../i18n/translate";
+
+type ActionResult = { ok: boolean; message: string; key?: MessageKey };
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Seller — Marzeneb` }, { name: "robots", content: "noindex" }];
@@ -62,6 +69,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   ]);
   const found = row as unknown as SellerOrderDetail | null;
   if (!found) throw new Response("Not found", { status: 404, headers });
+  const courier = await loadDeliveriesFor(supabase, user.id, { sellerOrderId: found.id });
 
   // Privacy: buyer contact details are only sent once the order is paid.
   const paid = !["awaiting_payment", "cancelled"].includes(found.status);
@@ -76,6 +84,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       order,
       steps: nextSteps(found.status, hasPhysical),
       disputes: (disputes as { id: string; status: string }[] | null) ?? [],
+      courier,
     },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
@@ -84,6 +93,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
+
+  // Courier box (hand-over, rating)
+  const deliveryResult = await handleDeliveryAction(supabase, form);
+  if (deliveryResult) return data<ActionResult>({ ok: deliveryResult.ok, message: "", key: deliveryResult.key }, { headers });
 
   // "Pay each other": the seller checks their own account and answers
   if (form.get("intent") === "confirm-payment") {
@@ -132,10 +145,14 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function SellerOrder({ loaderData, actionData }: Route.ComponentProps) {
-  const { displayName, order, steps, disputes } = loaderData;
+  const { displayName, order, steps, disputes, courier } = loaderData;
+  const t = useT();
+  const delivery = courier.deliveries[0] ?? null;
+  useAutoRefresh(!!delivery && ["accepted", "picked_up", "arrived"].includes(delivery.status), 30000);
+  const courierSteps = delivery && delivery.status !== "cancelled" ? steps.filter((s) => s.status === "processing") : steps;
   const activeDispute = disputes.find((d) => ["open", "seller_declined", "escalated"].includes(d.status));
   const busy = useNavigation().state !== "idle";
-  const needsNote = steps.some((s) => s.askNote);
+  const needsNote = courierSteps.some((s) => s.askNote);
   const money = (m: number) => formatMoney({ amountMinor: m, currency: order.currency });
   const paid = !["awaiting_payment", "cancelled"].includes(order.status);
   const telHref = `tel:${order.contact_phone}`;
@@ -157,11 +174,15 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
           <a href={`/disputes/${disputes[0].id}`} className="mt-3 inline-block text-sm font-semibold text-slate-600 hover:underline">⚖️ See the earlier dispute</a>
         )}
 
-        {actionData?.message && (
-          <p role="status" className={`mt-6 rounded-xl p-4 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>
-            {actionData.message}
-          </p>
-        )}
+        {(() => {
+          const r = actionData as ActionResult | undefined;
+          if (!r || (!r.message && !r.key)) return null;
+          return (
+            <p role="status" className={`mt-6 rounded-xl p-4 text-sm ${r.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>
+              {r.key ? t(r.key) : r.message}
+            </p>
+          );
+        })()}
         <p className={`mt-6 rounded-xl p-4 text-sm font-semibold ${paid ? "bg-brand-50 text-brand-800" : "bg-slate-100 text-slate-700"}`}>
           {STATUS_LABEL[order.status] ?? order.status}
           {order.tracking_note && <span className="mt-1 block font-normal">Tracking: {order.tracking_note}</span>}
@@ -207,7 +228,7 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
         )}
 
         {/* Next step for the seller */}
-        {steps.length > 0 && (
+        {courierSteps.length > 0 && (
           <Form method="post" className="mt-4 rounded-2xl border border-gold-300 bg-gold-50 p-5">
             <p className="font-semibold text-ink">Update the buyer</p>
             {needsNote && (
@@ -224,7 +245,7 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
               </div>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
-              {steps.map((s) => (
+              {courierSteps.map((s) => (
                 <button
                   key={s.status}
                   name="next"
@@ -242,6 +263,13 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
         )}
         {order.status === "delivered" && (
           <p className="mt-4 rounded-xl bg-cream p-4 text-sm text-slate-700">Waiting for the buyer to confirm they received it.</p>
+        )}
+
+        {delivery && (
+          <section className="mt-6 overflow-hidden rounded-2xl border border-brand-100 bg-white">
+            {delivery.status === "open" && <p className="px-5 pt-4 text-sm text-slate-600">Prepare the package. A Marzeneb courier will accept the job and come to your pickup point.</p>}
+            <CourierPanel role="seller" delivery={delivery} card={courier.cards[delivery.id] ?? null} myRating={courier.ratings.find((r) => r.delivery_id === delivery.id) ?? null} />
+          </section>
         )}
 
         <section className="mt-6 overflow-hidden rounded-2xl border border-brand-100 bg-white">

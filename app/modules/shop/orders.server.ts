@@ -36,6 +36,10 @@ export function translateCheckoutError(message: string, t: Translator): string {
   if (message.includes("ACCOUNT_SUSPENDED")) return t("checkout.err_suspended");
   if (message.includes("VOUCHER_NOT_AVAILABLE")) return t("checkout.err_voucher_gone");
   if (message.includes("VOUCHER_NOT_IN_DIRECT_MODE")) return t("checkout.err_voucher_direct");
+  if (message.includes("DELIVERY_NOT_AVAILABLE")) return t("checkout.err_delivery_off");
+  if (message.includes("INVALID_DROP_LOCATION")) return t("checkout.err_drop");
+  if (message.includes("STORE_NO_PICKUP")) return t("checkout.err_no_pickup", { store: message.split("STORE_NO_PICKUP:")[1]?.trim() ?? "" });
+  if (message.includes("TOO_FAR")) return t("checkout.err_too_far", { store: message.split("TOO_FAR:")[1]?.trim() ?? "" });
   if (message.includes("SELLER_NO_PAYMENT_ACCOUNT")) {
     return t("checkout.err_no_account", { store: message.split("SELLER_NO_PAYMENT_ACCOUNT:")[1]?.trim() ?? "" });
   }
@@ -89,6 +93,7 @@ export async function placeOrder(
   v: ReturnType<typeof readCheckoutForm>["values"],
   couponCode: string | null = null,
   voucherId: string | null = null,
+  courier: { lat: number; lng: number } | null = null,
 ) {
   const { data, error } = await supabase.rpc("place_order", {
     contact_name: v.name,
@@ -98,6 +103,9 @@ export async function placeOrder(
     buyer_note: v.note || null,
     coupon_code: couponCode,
     use_voucher: voucherId,
+    want_courier: courier !== null,
+    drop_lat: courier?.lat ?? null,
+    drop_lng: courier?.lng ?? null,
   });
   if (error) return { ok: false as const, message: checkoutErrorMessage(error.message), code: error.message };
   // payment_id is null in "pay each other" mode (the buyer pays the sellers directly)

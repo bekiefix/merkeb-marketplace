@@ -169,6 +169,14 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
             </a>
 
             <a
+              href="/seller/pickup"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">📍 Pickup point for couriers</span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            <a
               href="/seller/coupons"
               className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
             >

@@ -39,6 +39,15 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   payment_reported: "💰",
   payment_confirmed: "✅",
   payment_rejected: "⚠️",
+  delivery_accepted: "🛵",
+  delivery_arrived: "📍",
+  delivery_confirmed: "✅",
+  delivery_reopened: "↩️",
+  courier_approved: "🛵",
+  courier_rejected: "📋",
+  courier_suspended: "⛔",
+  courier_restored: "✅",
+  courier_rated: "⭐",
 };
 
 export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
@@ -85,6 +94,15 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "payment_reported":
     case "payment_confirmed":
     case "payment_rejected":
+    case "delivery_accepted":
+    case "delivery_arrived":
+    case "delivery_confirmed":
+    case "delivery_reopened":
+    case "courier_approved":
+    case "courier_rejected":
+    case "courier_suspended":
+    case "courier_restored":
+    case "courier_rated":
       return { key: `notif.${kind}` };
     default:
       return null; // unknown kind: show the saved title
