@@ -14,6 +14,8 @@ import { listUsableVouchers } from "../modules/referrals/referrals.server";
 import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { ETHIOPIAN_CITIES } from "../modules/catalog/store-form";
 import { formatMoney } from "../lib/money";
+import { getPaymentSettings } from "../modules/payments/settings.server";
+import { serviceFeeMinor } from "../modules/payments/settings";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Checkout — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -22,15 +24,17 @@ export function meta({}: Route.MetaArgs) {
 export async function loader({ request }: Route.LoaderArgs) {
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user) throw redirect("/login?redirectTo=/checkout", { headers });
-  const [cart, { data: profile }, vouchers] = await Promise.all([
+  const [cart, { data: profile }, vouchers, payment] = await Promise.all([
     getCart(supabase, user.id),
     supabase.from("profiles").select("display_name, phone").eq("id", user.id).maybeSingle(),
     listUsableVouchers(supabase),
+    getPaymentSettings(supabase),
   ]);
   if (cart.groups.length === 0 || cart.hasProblems) throw redirect("/cart", { headers });
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
   return data(
-    { headerUser, cart, needsShipping, vouchers, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
+    // Marzeneb rewards can't be used when buyers pay sellers directly
+    { headerUser, cart, needsShipping, vouchers: payment.mode === "direct" ? [] : vouchers, payment, defaults: { name: profile?.display_name ?? "", phone: profile?.phone ?? "" } },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -92,12 +96,15 @@ export async function action({ request }: Route.ActionArgs) {
     return data({ errors: { form: translateCheckoutError(result.code, t) } as CheckoutErrors, cartLink }, { status: 400, headers });
   }
 
+  // "Pay each other": no Marzeneb payment — the order page shows the sellers' accounts
+  if (!result.payment_id) throw redirect(`/orders/${result.order_id}?placed=1`, { headers });
   // Hand over to the payment provider (prototype: the simulated payment page)
   throw redirect(mockPaymentProvider.checkoutUrl(result.payment_id), { headers });
 }
 
 export default function Checkout({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, cart, needsShipping, vouchers, defaults } = loaderData;
+  const { headerUser, cart, needsShipping, vouchers, payment, defaults } = loaderData;
+  const direct = payment.mode === "direct";
   const errors: CheckoutErrors = (actionData && "errors" in actionData ? actionData.errors : undefined) ?? {};
   const busy = useNavigation().state === "submitting";
   const t = useT();
@@ -114,7 +121,10 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
   const [voucherId, setVoucherId] = useState("");
   const chosen = vouchers.find((v) => v.id === voucherId && afterCoupon >= v.min_order_minor);
   const rewardMinor = chosen ? Math.max(0, Math.min(chosen.amount_minor, afterCoupon - 100)) : 0;
-  const totalAfter = afterCoupon - rewardMinor;
+  const goodsTotal = afterCoupon - rewardMinor;
+  // Same formula as the database (it calculates the real fee again)
+  const feeMinor = serviceFeeMinor(goodsTotal, payment);
+  const totalAfter = goodsTotal + feeMinor;
   const discountFor = (storeId: string) => applied?.lines.find((l) => l.storeId === storeId && l.discountMinor > 0);
 
   function applyCoupon() {
@@ -232,9 +242,17 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
               </fieldset>
             )}
 
-            <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
-              {t("checkout.prototype")}
-            </div>
+            {direct ? (
+              <div className="rounded-xl bg-brand-50 p-4 text-sm text-brand-900">
+                <p className="font-semibold">{t("checkout.direct_title")}</p>
+                <p className="mt-1">{t("checkout.direct_info")}</p>
+                {cart.groups.length > 1 && <p className="mt-1">{t("checkout.direct_many", { count: cart.groups.length })}</p>}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-gold-50 p-4 text-sm text-gold-900">
+                {t("checkout.prototype")}
+              </div>
+            )}
             <button
               type="submit"
               disabled={busy}
@@ -264,6 +282,12 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
                 )}
               </div>
             ))}
+            {feeMinor > 0 && (
+              <p className="flex justify-between px-1 text-sm text-slate-600">
+                <span>{t("checkout.service_fee")}</span>
+                <span>{formatMoney({ amountMinor: feeMinor, currency: cart.currency })}</span>
+              </p>
+            )}
             <div className="flex justify-between rounded-2xl bg-brand-700 p-4 text-lg font-bold text-white">
               <span>{t("common.total")}</span>
               <span>{formatMoney({ amountMinor: totalAfter, currency: cart.currency })}</span>
@@ -277,7 +301,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
             {(applied || rewardMinor > 0) && (
               <p className="text-end text-sm text-slate-600">
                 <span className="line-through">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span> ·{" "}
-                {t("checkout.you_save", { amount: formatMoney({ amountMinor: cart.totalMinor - totalAfter, currency: cart.currency }) })}
+                {t("checkout.you_save", { amount: formatMoney({ amountMinor: cart.totalMinor - goodsTotal, currency: cart.currency }) })}
               </p>
             )}
           </aside>

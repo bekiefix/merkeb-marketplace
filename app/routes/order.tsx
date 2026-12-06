@@ -12,6 +12,8 @@ import { mockPaymentProvider } from "../modules/payments/provider.server";
 import { formatMoney } from "../lib/money";
 import { formatDateTime, formatTime } from "../lib/format";
 import { useLocale, useT, useTx } from "../i18n/useT";
+import { directPaymentErrorKey, getOrderPaymentAccounts } from "../modules/payments/settings.server";
+import { methodName } from "../modules/payments/settings";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Marzeneb` }, { name: "robots", content: "noindex" }];
@@ -35,12 +37,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const files = (await getListingFiles(supabase, digitalIds)).map((f) => ({ ...f, size: formatBytes(f.size_bytes) }));
   const completedItemIds = order.seller_orders.filter((so) => so.status === "completed").flatMap((so) => so.order_items.map((i) => i.id));
   const myReviews = await getMyReviews(supabase, completedItemIds);
+  // "Pay each other": the sellers' accounts, only while something is still unpaid
+  const accounts = order.payment_mode === "direct" && order.status === "pending_payment" ? await getOrderPaymentAccounts(supabase, order.id) : [];
   return data(
     {
       headerUser,
       order,
       files,
       myReviews,
+      accounts,
       payUrl: latest && latest.status === "initiated" ? mockPaymentProvider.checkoutUrl(latest.id) : null,
       canRetry: order.status === "pending_payment" && (!latest || latest.status !== "initiated"),
     },
@@ -64,6 +69,14 @@ export async function action({ request, params }: Route.ActionArgs) {
     const sellerOrderId = String(form.get("sellerOrderId") ?? "");
     const ok = UUID.test(sellerOrderId) && (await confirmReceived(supabase, sellerOrderId));
     return data({ message: ok ? "order.confirmed" : "order.confirm_failed" }, { headers });
+  }
+  if (intent === "report-payment") {
+    const sellerOrderId = String(form.get("sellerOrderId") ?? "");
+    const method = String(form.get("method") ?? "").slice(0, 40);
+    const reference = String(form.get("reference") ?? "").trim().slice(0, 60);
+    if (!UUID.test(sellerOrderId)) return data({ message: "order.unknown_item" }, { status: 400, headers });
+    const { error } = await supabase.rpc("buyer_report_direct_payment", { target_seller_order: sellerOrderId, paid_with: method, reference });
+    return data({ message: error ? directPaymentErrorKey(error.message) : "order.direct_reported_ok" }, { status: error ? 400 : 200, headers });
   }
   if (intent === "retry") {
     const { data: paymentId, error } = await supabase.rpc("retry_payment", { target_order: params.id });
@@ -93,7 +106,10 @@ const BANNER_STYLE: Record<string, string> = {
 };
 
 export default function OrderPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, order, files, myReviews, payUrl, canRetry } = loaderData;
+  const { headerUser, order, files, myReviews, accounts, payUrl, canRetry } = loaderData;
+  const direct = order.payment_mode === "direct";
+  // In "pay each other" mode only parts the buyer hasn't reported paying can be cancelled
+  const canCancel = !direct || order.seller_orders.some((so) => so.status === "awaiting_payment" && (so.direct_status === "awaiting" || so.direct_status === "rejected"));
   const [params] = useSearchParams();
   const t = useT();
   const tx = useTx();
@@ -107,6 +123,9 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        {params.get("placed") === "1" && direct && !actionData && (
+          <p role="status" className="mb-6 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800">{t("order.banner_placed_direct")}</p>
+        )}
         {bannerStyle && !actionData && <p role="status" className={`mb-6 rounded-xl p-4 text-sm font-medium ${bannerStyle}`}>{tx(`order.banner_${bannerName}`)}</p>}
         {actionData?.message && <p role="status" className="mb-6 rounded-xl bg-slate-100 p-4 text-sm">{tx(actionData.message)}</p>}
 
@@ -122,14 +141,16 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
 
         {order.status === "pending_payment" && (
           <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-gold-300 bg-gold-50 p-4">
-            <p className="flex-1 text-sm text-gold-900">{t("order.pay_before", { time: expires })}</p>
+            <p className="flex-1 text-sm text-gold-900">
+              {direct ? t("order.direct_pay_before", { time: formatDateTime(order.expires_at, locale) }) : t("order.pay_before", { time: expires })}
+            </p>
             {payUrl && <a href={payUrl} className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">{t("order.pay_now")}</a>}
             {canRetry && (
               <Form method="post"><button name="intent" value="retry" className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">{t("order.retry")}</button></Form>
             )}
-            <Form method="post" onSubmit={(e) => { if (!confirm(t("order.cancel_confirm"))) e.preventDefault(); }}>
+            {canCancel && <Form method="post" onSubmit={(e) => { if (!confirm(t("order.cancel_confirm"))) e.preventDefault(); }}>
               <button name="intent" value="cancel" className="rounded-full px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">{t("order.cancel")}</button>
-            </Form>
+            </Form>}
           </div>
         )}
 
@@ -217,6 +238,68 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
                 <p className="px-5 pb-2 text-end text-sm font-semibold text-brand-700">{t("order.code_discount", { code: so.coupon_code ?? "", amount: money(so.discount_minor) })}</p>
               )}
 
+              {direct && so.status === "awaiting_payment" && (() => {
+                const mine = accounts.filter((a) => a.seller_order_id === so.id);
+                const owed = so.subtotal_minor - so.discount_minor;
+                return (
+                  <div className="border-t border-gold-200 bg-gold-50 px-5 py-4 text-sm">
+                    <p className="font-semibold text-ink">{t("order.direct_title")}</p>
+                    <p className="mt-1 text-lg font-bold text-brand-800">{t("order.direct_amount", { amount: money(owed) })}</p>
+                    {so.direct_status === "reported" ? (
+                      <p className="mt-2 rounded-xl bg-white p-3 text-slate-700">
+                        {t("order.direct_reported", { method: methodName(so.direct_method ?? "", mine.find((a) => a.method === so.direct_method)?.provider_name), reference: so.direct_reference ?? "" })}
+                      </p>
+                    ) : (
+                      <>
+                        {so.direct_status === "rejected" && (
+                          <p className="mt-2 rounded-xl bg-red-50 p-3 text-red-800">{t("order.direct_rejected", { note: so.direct_seller_note ?? "" })}</p>
+                        )}
+                        {mine.length === 0 ? (
+                          <p className="mt-2 text-red-800">{t("order.direct_no_accounts")}</p>
+                        ) : (
+                          <>
+                            <p className="mt-2 text-slate-700">{t("order.direct_accounts")}</p>
+                            <ul className="mt-2 space-y-2">
+                              {mine.map((a, i) => (
+                                <li key={i} className="rounded-xl bg-white px-3 py-2 ring-1 ring-gold-200">
+                                  <span className="font-semibold text-ink">{methodName(a.method, a.provider_name)}</span>
+                                  <span className="block select-all font-mono text-base text-ink" dir="ltr">{a.account_number}</span>
+                                  <span className="text-xs text-slate-600">{a.account_name}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <Form method="post" className="mt-3 grid gap-3 sm:grid-cols-[auto_1fr_auto] sm:items-end">
+                              <input type="hidden" name="sellerOrderId" value={so.id} />
+                              <div>
+                                <label htmlFor={`m-${so.id}`} className="block text-xs font-medium text-ink">{t("order.direct_method")}</label>
+                                <select id={`m-${so.id}`} name="method" defaultValue={so.direct_method ?? mine[0].method} className="mt-1 w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm">
+                                  {[...new Map(mine.map((a) => [a.method, a])).values()].map((a) => (
+                                    <option key={a.method} value={a.method}>{methodName(a.method, a.provider_name)}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label htmlFor={`r-${so.id}`} className="block text-xs font-medium text-ink">{t("order.direct_reference")}</label>
+                                <input id={`r-${so.id}`} name="reference" required minLength={4} maxLength={60} dir="ltr" autoComplete="off"
+                                  className="mt-1 w-full rounded-xl border border-brand-200 bg-white px-3 py-2 font-mono text-sm" />
+                              </div>
+                              <button name="intent" value="report-payment" className="rounded-full bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-600">
+                                {t("order.direct_submit")}
+                              </button>
+                            </Form>
+                            <p className="mt-2 text-xs text-slate-600">{t("order.direct_reference_hint")}</p>
+                          </>
+                        )}
+                        <p className="mt-2 text-xs font-medium text-gold-900">{t("order.direct_safety")}</p>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+              {direct && so.direct_status === "confirmed" && (
+                <p className="border-t border-brand-50 px-5 py-2 text-sm text-brand-800">{t("order.direct_confirmed")}</p>
+              )}
+
               {so.tracking_note && (
                 <p className="border-t border-brand-50 bg-brand-50 px-5 py-2 text-sm text-brand-800">🚚 {so.tracking_note}</p>
               )}
@@ -243,6 +326,9 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
           ))}
         </div>
 
+        {order.service_fee_minor > 0 && (
+          <p className="mt-4 px-1 text-end text-sm text-slate-600">{t("order.service_fee", { amount: money(order.service_fee_minor) })}</p>
+        )}
         <div className="mt-4 flex justify-between rounded-2xl bg-brand-700 p-5 text-lg font-bold text-white">
           <span>{t("common.total")}{order.voucher_discount_minor > 0 && <span className="ms-2 text-sm font-semibold text-gold-300">{t("order.reward", { amount: money(order.voucher_discount_minor) })}</span>}</span>
           <span>
@@ -265,11 +351,11 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
           {order.buyer_note && <p className="text-slate-600 sm:col-span-2">{t("order.note", { note: order.buyer_note })}</p>}
         </section>
 
-        <p className="mt-6 text-xs text-slate-500">
+        {!direct && <p className="mt-6 text-xs text-slate-500">
           {t("order.attempts", {
             list: [...order.payments].reverse().map((p) => tx(`pstatus.${p.status}`)).join(" → ") || t("order.attempts_none"),
           })}
-        </p>
+        </p>}
       </main>
       <SiteFooter />
     </div>

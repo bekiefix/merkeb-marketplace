@@ -6,6 +6,7 @@ import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
 import { OrderTimeline, type TimelineEvent } from "../components/OrderTimeline";
 import { nextSteps } from "../modules/shop/fulfillment";
+import { bpsToPercentText, methodName } from "../modules/payments/settings";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Order ${loaderData?.order.order_number ?? ""} — Seller — Marzeneb` }, { name: "robots", content: "noindex" }];
@@ -27,6 +28,13 @@ type SellerOrderDetail = {
   buyer_note: string | null;
   tracking_note: string | null;
   created_at: string;
+  commission_bps: number;
+  commission_minor: number;
+  direct_status: "awaiting" | "reported" | "confirmed" | "rejected" | null;
+  direct_method: string | null;
+  direct_reference: string | null;
+  direct_reported_at: string | null;
+  direct_seller_note: string | null;
   seller_order_events: TimelineEvent[];
   order_items: { id: string; title: string; department: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
 };
@@ -43,7 +51,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase
       .from("seller_orders")
       .select(
-        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
+        "id, order_number, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, currency, contact_name, contact_phone, ship_city, ship_address, buyer_note, tracking_note, created_at, commission_bps, commission_minor, direct_status, direct_method, direct_reference, direct_reported_at, direct_seller_note, order_items(id, title, department, quantity, unit_price_minor, line_total_minor), seller_order_events(status, actor, note, created_at)",
       )
       .eq("id", params.id)
       .eq("store_id", store.id)
@@ -76,6 +84,28 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function action({ request, params }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
+
+  // "Pay each other": the seller checks their own account and answers
+  if (form.get("intent") === "confirm-payment") {
+    const { error } = await supabase.rpc("seller_confirm_direct_payment", { target_seller_order: params.id });
+    return data(
+      error
+        ? { ok: false, message: "This payment was already handled or the order was cancelled. Refresh the page." }
+        : { ok: true, message: "✅ Payment confirmed. The buyer was told — you can now prepare the order." },
+      { headers },
+    );
+  }
+  if (form.get("intent") === "reject-payment") {
+    const note = String(form.get("reason") ?? "").trim().slice(0, 200);
+    const { error } = await supabase.rpc("seller_reject_direct_payment", { target_seller_order: params.id, note });
+    return data(
+      error
+        ? { ok: false, message: error.message.includes("NOTE_REQUIRED") ? "Tell the buyer what's wrong (at least 5 characters)." : "This payment can't be rejected now. Refresh the page." }
+        : { ok: true, message: "The buyer was asked to check their payment and send the reference again." },
+      { headers },
+    );
+  }
+
   const next = String(form.get("next") ?? "");
   const note = String(form.get("note") ?? "").trim().slice(0, 200);
   const { error } = await supabase.rpc("seller_update_order_status", {
@@ -137,6 +167,45 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
           {order.tracking_note && <span className="mt-1 block font-normal">Tracking: {order.tracking_note}</span>}
         </p>
 
+        {/* "Pay each other": check the money arrived */}
+        {order.direct_status && order.status === "awaiting_payment" && (
+          <section className="mt-4 rounded-2xl border border-gold-300 bg-gold-50 p-5 text-sm">
+            <p className="font-semibold text-ink">💰 The buyer pays you directly: {money(order.subtotal_minor - order.discount_minor)}</p>
+            {order.direct_status === "reported" && (
+              <p className="mt-2 text-slate-700">
+                The buyer says they paid with <strong>{methodName(order.direct_method ?? "")}</strong>
+                {" "}· reference <strong dir="ltr" className="font-mono">{order.direct_reference}</strong>
+                {order.direct_reported_at && <> · {new Date(order.direct_reported_at).toLocaleString("en")}</>}.
+                <span className="mt-1 block">Open your {methodName(order.direct_method ?? "")} app or statement and check the money really arrived before you confirm. Don't trust screenshots alone.</span>
+              </p>
+            )}
+            {order.direct_status === "awaiting" && (
+              <p className="mt-2 text-slate-700">The buyer hasn't reported paying yet. If the money already arrived in your account, you can confirm it now.</p>
+            )}
+            {order.direct_status === "rejected" && (
+              <p className="mt-2 text-slate-700">You told the buyer: “{order.direct_seller_note}”. Waiting for them to check and send the reference again.</p>
+            )}
+            <div className="mt-4 flex flex-wrap items-start gap-3">
+              <Form method="post" onSubmit={(e) => { if (!confirm("Confirm that the money is in your account? The buyer will be told to expect the order.")) e.preventDefault(); }}>
+                <button name="intent" value="confirm-payment" disabled={busy} className="rounded-full bg-brand-700 px-5 py-2.5 font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
+                  ✅ I received the money
+                </button>
+              </Form>
+              {order.direct_status === "reported" && (
+                <details className="rounded-2xl">
+                  <summary className="cursor-pointer list-none rounded-full border border-red-300 px-5 py-2.5 font-semibold text-red-700 hover:bg-red-50">Money didn't arrive</summary>
+                  <Form method="post" className="mt-2 w-72 rounded-2xl bg-white p-3 ring-1 ring-brand-100">
+                    <label htmlFor="reason" className="text-xs text-slate-600">What should the buyer check? (sent to them)</label>
+                    <textarea id="reason" name="reason" required minLength={5} maxLength={200} rows={3} placeholder="e.g. No payment with this reference in my telebirr."
+                      className="mt-1 w-full rounded-xl border border-brand-200 px-3 py-2 text-sm" />
+                    <button name="intent" value="reject-payment" className="mt-2 w-full rounded-full bg-red-700 py-2 text-sm font-semibold text-white hover:bg-red-800">Tell the buyer</button>
+                  </Form>
+                </details>
+              )}
+            </div>
+          </section>
+        )}
+
         {/* Next step for the seller */}
         {steps.length > 0 && (
           <Form method="post" className="mt-4 rounded-2xl border border-gold-300 bg-gold-50 p-5">
@@ -197,7 +266,17 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
           {order.refunded_minor > 0 && (
             <p className="border-t border-brand-50 px-5 py-2 text-right text-sm font-semibold text-red-700">💸 Refunded to the buyer −{money(order.refunded_minor)}</p>
           )}
-          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">Your total {money(order.subtotal_minor - order.discount_minor - order.refunded_minor)}</p>
+          {order.commission_minor > 0 && (
+            <p className="border-t border-brand-50 px-5 py-2 text-right text-sm text-slate-600">Marzeneb commission ({bpsToPercentText(order.commission_bps)}%) −{money(order.commission_minor)}</p>
+          )}
+          <p className="border-t border-brand-50 px-5 py-3 text-right font-bold text-brand-700">
+            {order.commission_minor > 0 ? "You receive" : "Your total"} {money(order.subtotal_minor - order.discount_minor - order.refunded_minor - order.commission_minor)}
+          </p>
+          {order.direct_status === "confirmed" && (
+            <p className="border-t border-brand-50 px-5 py-2 text-right text-xs text-slate-500">
+              Paid directly to you{order.direct_method ? ` by ${methodName(order.direct_method)}` : ""}{order.direct_reference ? ` · ref. ${order.direct_reference}` : ""}
+            </p>
+          )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-brand-100 bg-white p-5 text-sm">

@@ -101,6 +101,23 @@ order by u.email;
 - Give each person only the role they need. Remove roles when someone leaves.
 - Every staff action is saved in the audit log (`/admin/audit`) and can't be edited.
 
+### Payments and fees (`/admin/payments`, admin only)
+
+- **🤝 Pay each other (free)**: buyers see the seller's telebirr / bank accounts on
+  their order, send the money themselves and type the transaction number. The
+  seller checks their own account and clicks **I received the money** (or
+  **Money didn't arrive**). Marzeneb takes no fee and never touches the money.
+  Sellers must add an account under *Seller dashboard → 💳 Payment accounts*,
+  otherwise buyers can't check out with their items. Marzeneb rewards can't be
+  used in this mode. Unpaid parts are released after 24 hours.
+- **🏦 Pay through Marzeneb**: buyers pay at checkout (still simulated). Set the
+  **commission** (0–30 %, taken from the seller's part) and the buyer's
+  **service fee** (0–20 % plus 0–1,000 birr per order). Use 0 for none.
+- A change only affects **new** orders. Each change needs a reason and is saved
+  in the audit log.
+- In "pay each other" mode Marzeneb can't see whether money really moved. If a
+  buyer and seller disagree, ask both for the telebirr SMS / bank receipt.
+
 ## 5. Keys and secrets
 
 - The live site's settings are Cloudflare **secrets**: `SUPABASE_URL`,
@@ -128,7 +145,9 @@ These are **not** done yet and each one needs its own building step:
 1. **Real payments** — connect a real Ethiopian payment provider (e.g. Telebirr,
    Chapa, a bank gateway) with *server-side* payment confirmation (signed
    webhooks), then remove the mock payment page. Until then, payments stay test-only.
-2. **Seller payouts** — how and when sellers receive their money, and fees.
+2. **Seller payouts** — how and when sellers receive their money when buyers pay
+   through Marzeneb (commission and service fee can already be set in `/admin/payments`).
+   Before charging real fees, check licensing and VAT with your accountant.
 3. **Legal** — business registration and licences, Terms of Service, Privacy
    Policy (Ethiopia has a personal data protection law), refund policy, and
    rules for prohibited items. Ask a local lawyer.

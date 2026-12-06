@@ -36,6 +36,9 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   dispute_closed: "⚖️",
   dispute_escalated: "⚖️",
   dispute_resolved: "⚖️",
+  payment_reported: "💰",
+  payment_confirmed: "✅",
+  payment_rejected: "⚠️",
 };
 
 export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
@@ -79,6 +82,9 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "dispute_declined":
     case "dispute_closed":
     case "dispute_escalated":
+    case "payment_reported":
+    case "payment_confirmed":
+    case "payment_rejected":
       return { key: `notif.${kind}` };
     default:
       return null; // unknown kind: show the saved title

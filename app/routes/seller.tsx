@@ -5,6 +5,7 @@ import { VerifiedBadge } from "../components/VerifiedBadge";
 import { requireUser } from "../modules/auth/session.server";
 import { getMyStore } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
+import { getPaymentSettings } from "../modules/payments/settings.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Seller dashboard — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -19,11 +20,18 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   let listingCounts = { active: 0, draft: 0, paused: 0 };
   let ordersToFulfil = 0;
+  let paymentsToCheck = 0;
+  let accountCount = 0;
+  const settings = await getPaymentSettings(supabase);
   if (store) {
-    const [{ data: rows }, { count }] = await Promise.all([
+    const [{ data: rows }, { count }, { count: reported }, { count: accounts }] = await Promise.all([
       supabase.from("listings").select("status").eq("store_id", store.id),
       supabase.from("seller_orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).in("status", ["paid", "processing"]),
+      supabase.from("seller_orders").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("status", "awaiting_payment").eq("direct_status", "reported"),
+      supabase.from("seller_payment_accounts").select("id", { count: "exact", head: true }).eq("store_id", store.id),
     ]);
+    paymentsToCheck = reported ?? 0;
+    accountCount = accounts ?? 0;
     for (const row of rows ?? []) {
       if (row.status in listingCounts) listingCounts[row.status as keyof typeof listingCounts]++;
     }
@@ -31,7 +39,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
 
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", store, listingCounts, ordersToFulfil },
+    { displayName: profile?.display_name ?? user.email ?? "Seller", store, listingCounts, ordersToFulfil, paymentsToCheck, accountCount, mode: settings.mode },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -44,7 +52,7 @@ const VERIFICATION_LABEL = {
 } as const;
 
 export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
-  const { displayName, store, listingCounts, ordersToFulfil } = loaderData;
+  const { displayName, store, listingCounts, ordersToFulfil, paymentsToCheck, accountCount, mode } = loaderData;
   const [params] = useSearchParams();
 
   return (
@@ -114,6 +122,19 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
               </div>
             </section>
 
+            {mode === "direct" && accountCount === 0 && (
+              <a href="/seller/payment-accounts" className="mt-6 flex items-center justify-between rounded-2xl bg-red-50 p-5 text-red-800 ring-1 ring-red-200 hover:ring-red-300">
+                <span className="font-semibold">⚠️ Add your telebirr or bank account — buyers pay you directly and can't check out until you do</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
+            {paymentsToCheck > 0 && (
+              <a href="/seller/orders?tab=awaiting" className="mt-6 flex items-center justify-between rounded-2xl bg-gold-400 p-5 text-ink hover:bg-gold-300">
+                <span className="font-semibold">💰 {paymentsToCheck} payment{paymentsToCheck === 1 ? "" : "s"} to check — buyers say they paid you</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
+
             <a
               href="/seller/orders"
               className={`mt-6 flex items-center justify-between rounded-2xl p-5 ${
@@ -136,6 +157,14 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
                   ? ` · ${(Math.round((store.rating_sum * 10) / store.review_count) / 10).toFixed(1)} average from ${store.review_count}`
                   : " · none yet"}
               </span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            <a
+              href="/seller/payment-accounts"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">💳 Payment accounts{accountCount > 0 ? ` · ${accountCount}` : ""}</span>
               <span aria-hidden="true">→</span>
             </a>
 

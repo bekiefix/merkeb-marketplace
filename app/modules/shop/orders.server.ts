@@ -35,6 +35,10 @@ export function translateCheckoutError(message: string, t: Translator): string {
   if (coupon) return t("checkout.err_code_prefix", { text: coupon });
   if (message.includes("ACCOUNT_SUSPENDED")) return t("checkout.err_suspended");
   if (message.includes("VOUCHER_NOT_AVAILABLE")) return t("checkout.err_voucher_gone");
+  if (message.includes("VOUCHER_NOT_IN_DIRECT_MODE")) return t("checkout.err_voucher_direct");
+  if (message.includes("SELLER_NO_PAYMENT_ACCOUNT")) {
+    return t("checkout.err_no_account", { store: message.split("SELLER_NO_PAYMENT_ACCOUNT:")[1]?.trim() ?? "" });
+  }
   if (message.includes("VOUCHER_MIN_ORDER")) {
     const min = Number(message.split("VOUCHER_MIN_ORDER:")[1]) || 0;
     return t("checkout.err_voucher_min", { amount: formatMoney({ amountMinor: min, currency: "ETB" }) });
@@ -96,7 +100,8 @@ export async function placeOrder(
     use_voucher: voucherId,
   });
   if (error) return { ok: false as const, message: checkoutErrorMessage(error.message), code: error.message };
-  const row = (data as { order_id: string; payment_id: string; order_number: string }[])[0];
+  // payment_id is null in "pay each other" mode (the buyer pays the sellers directly)
+  const row = (data as { order_id: string; payment_id: string | null; order_number: string }[])[0];
   return { ok: true as const, ...row };
 }
 
@@ -112,6 +117,10 @@ export type SellerOrder = {
   seller_order_events: { status: string; actor: string; note: string | null; created_at: string }[];
   stores: { id: string; name: string; slug: string } | null;
   order_items: OrderItem[];
+  direct_status: "awaiting" | "reported" | "confirmed" | "rejected" | null;
+  direct_method: string | null;
+  direct_reference: string | null;
+  direct_seller_note: string | null;
 };
 export type BuyerOrder = {
   id: string;
@@ -122,6 +131,8 @@ export type BuyerOrder = {
   discount_minor: number;
   voucher_discount_minor: number;
   refunded_minor: number;
+  payment_mode: "platform" | "direct";
+  service_fee_minor: number;
   contact_name: string;
   contact_phone: string;
   ship_city: string | null;
@@ -139,7 +150,7 @@ export async function getBuyerOrder(supabase: SupabaseClient, orderId: string) {
   const { data } = await supabase
     .from("orders")
     .select(
-      "id, order_number, status, currency, total_minor, discount_minor, voucher_discount_minor, refunded_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, tracking_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
+      "id, order_number, status, currency, total_minor, discount_minor, voucher_discount_minor, refunded_minor, payment_mode, service_fee_minor, contact_name, contact_phone, ship_city, ship_address, buyer_note, expires_at, paid_at, created_at, seller_orders(id, status, subtotal_minor, discount_minor, coupon_code, refunded_minor, tracking_note, direct_status, direct_method, direct_reference, direct_seller_note, stores(id, name, slug), order_items(id, listing_id, title, quantity, unit_price_minor, line_total_minor, department), seller_order_events(status, actor, note, created_at)), payments(id, status, provider, created_at)",
     )
     .eq("id", orderId)
     .order("created_at", { referencedTable: "payments", ascending: false })

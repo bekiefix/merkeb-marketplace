@@ -11,7 +11,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 type LogRow = { id: number; actor_name: string; action: string; target_type: string; target_label: string | null; reason: string | null; created_at: string };
-const TYPES = ["user", "store", "listing", "review", "report", "voucher", "dispute", "verification", "order"];
+const TYPES = ["user", "store", "listing", "review", "report", "voucher", "dispute", "verification", "order", "settings"];
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { roles, headers } = await requireStaff(request, ["admin"]);
