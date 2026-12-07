@@ -11,6 +11,7 @@ import {
 
 import type { Route } from "./+types/root";
 import { getTestMode } from "./modules/payments/site-mode.server";
+import { getSiteUrl, getVerification } from "./modules/seo/seo.server";
 import "./app.css";
 import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
@@ -40,7 +41,10 @@ const PWA_SCRIPT = `// Marzeneb app (PWA): remember the "can install" event and 
 
 // Runs for every page: which language to show, and whether payments are simulated (test databases only).
 export async function loader({ request }: Route.LoaderArgs) {
-  return data({ locale: getLocale(request), testMode: await getTestMode() }, { headers: { Vary: "Cookie, Accept-Language" } });
+  return data(
+    { locale: getLocale(request), testMode: await getTestMode(), siteUrl: getSiteUrl(request), verify: getVerification() },
+    { headers: { Vary: "Cookie, Accept-Language" } },
+  );
 }
 
 export const links: Route.LinksFunction = () => [
@@ -60,7 +64,7 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const rootData = useRouteLoaderData("root") as { locale?: string } | undefined;
+  const rootData = useRouteLoaderData("root") as { locale?: string; verify?: { google: string | null; bing: string | null } } | undefined;
   const locale = isLocale(rootData?.locale) ? rootData.locale : DEFAULT_LOCALE;
   const extraFont = fontFor(locale);
   const nonce = useNonce();
@@ -74,6 +78,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Marzeneb" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* Proves to Google Search Console / Bing Webmaster Tools that you own the site */}
+        {rootData?.verify?.google && <meta name="google-site-verification" content={rootData.verify.google} />}
+        {rootData?.verify?.bing && <meta name="msvalidate.01" content={rootData.verify.bing} />}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
         {extraFont && <link rel="stylesheet" href={extraFont} />}
         <Meta />

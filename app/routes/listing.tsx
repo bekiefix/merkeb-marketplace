@@ -18,6 +18,7 @@ import { averageRating, findListings, getReviews } from "../modules/catalog/list
 import { ReviewList, Stars } from "../components/ReviewList";
 import { DEPARTMENT_PAGES, type Department } from "../modules/catalog/browse";
 import { discountPercent, formatMoney, type CurrencyCode } from "../lib/money";
+import { breadcrumbLd, productLd, seoMeta, siteUrlFrom } from "../modules/seo/seo";
 
 type DetailRow = {
   id: string;
@@ -38,18 +39,38 @@ type DetailRow = {
   categories: { name: string; slug: string } | null;
 };
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Listing not found — Marzeneb" }];
-  const { listing, store, images } = loaderData;
-  return [
-    { title: `${listing.title} — ${store.name} — Marzeneb` },
-    { name: "description", content: (listing.description ?? listing.title).slice(0, 155) },
-    // Link previews when sharing on Telegram, WhatsApp, Facebook…
-    { property: "og:title", content: listing.title },
-    { property: "og:description", content: (listing.description ?? `Sold by ${store.name} on Marzeneb`).slice(0, 155) },
-    ...(images[0] ? [{ property: "og:image", content: images[0].url }] : []),
-    ...(listing.status !== "active" ? [{ name: "robots", content: "noindex" }] : []),
-  ];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Listing not found — Marzeneb" }, { name: "robots", content: "noindex" }];
+  const { listing, store, images, average } = loaderData;
+  const siteUrl = siteUrlFrom(matches);
+  const path = `/store/${store.slug}/${listing.slug}`;
+  const dept = DEPARTMENT_PAGES[listing.department]?.title ?? "Marzeneb";
+  const price = formatMoney({ amountMinor: listing.price_minor, currency: listing.currency });
+  // Google: "<title> – <price> | <store>"; description starts with what the seller wrote
+  return seoMeta({
+    siteUrl,
+    path,
+    title: `${listing.title} – ${price} | ${store.name} on Marzeneb`,
+    description: listing.description ? `${listing.description}` : `${listing.title} for ${price} from ${store.name}${store.city ? ` in ${store.city}` : ""}. ${dept} on Marzeneb, Ethiopia.`,
+    image: images[0]?.url ?? null,
+    type: "product",
+    noindex: listing.status !== "active",
+    jsonLd: listing.status !== "active" ? [] : [
+      productLd({
+        siteUrl, path, name: listing.title, description: listing.description, images: images.slice(0, 6).map((i) => i.url),
+        priceMinor: listing.price_minor, currency: listing.currency,
+        inStock: listing.department !== "physical" || listing.stock_quantity === null || listing.stock_quantity > 0,
+        condition: listing.condition, department: listing.department, category: listing.categories?.name ?? null,
+        storeName: store.name, storePath: `/store/${store.slug}`, ratingAverage: average || null, reviewCount: listing.review_count, sku: listing.id,
+      }),
+      breadcrumbLd(siteUrl, [
+        { name: "Marzeneb", path: "/" },
+        { name: dept, path: `/d/${listing.department}` },
+        ...(listing.categories ? [{ name: listing.categories.name, path: `/c/${listing.categories.slug}` }] : []),
+        { name: listing.title, path },
+      ]),
+    ],
+  });
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

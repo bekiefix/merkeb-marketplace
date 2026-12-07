@@ -1,6 +1,7 @@
 import { data } from "react-router";
 import { useTestMode } from "../i18n/useTestMode";
 import type { Route } from "./+types/home";
+import { DEFAULT_DESCRIPTION, seoMeta, siteUrlFrom, websiteLd } from "../modules/seo/seo";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { DepartmentCard } from "../components/DepartmentCard";
@@ -15,14 +16,16 @@ import { findListings, getNewestStores, getTopCategories } from "../modules/cata
 import { useCategoryName, useT } from "../i18n/useT";
 import { InstallBanner } from "../components/InstallApp";
 
-export function meta({}: Route.MetaArgs) {
-  return [
-    { title: "Marzeneb — Buy and sell products, digital goods and services" },
-    {
-      name: "description",
-      content: "Marzeneb is Ethiopia's multi-vendor marketplace for physical products, digital products and services.",
-    },
-  ];
+export function meta({ matches }: Route.MetaArgs) {
+  const siteUrl = siteUrlFrom(matches);
+  return seoMeta({
+    siteUrl,
+    path: "/",
+    title: "Marzeneb — Ethiopia's marketplace for products, digital goods and services",
+    description: DEFAULT_DESCRIPTION,
+    image: siteUrl ? `${siteUrl}/icons/icon-512.png` : null,
+    jsonLd: siteUrl ? websiteLd(siteUrl) : [],
+  });
 }
 
 export async function loader({ request }: Route.LoaderArgs) {

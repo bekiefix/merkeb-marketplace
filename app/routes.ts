@@ -2,6 +2,11 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
+  // Search engines
+  route("robots.txt", "routes/robots.tsx"),
+  route("sitemap.xml", "routes/sitemap.tsx"),
+  route("sitemaps/:part", "routes/sitemap.part.tsx"),
+  route("indexnow.txt", "routes/indexnow-key.tsx"),
 
   // Accounts
   route("signup", "routes/signup.tsx"),
@@ -19,6 +24,7 @@ export default [
   route("seller/listings", "routes/seller.listings.tsx"),
   route("seller/listings/new", "routes/seller.listings.new.tsx"),
   route("seller/listings/:id", "routes/seller.listings.edit.tsx"),
+  route("seller/seo-ideas", "routes/seller.seo-ideas.tsx"),
   route("seller/listings/:id/photos", "routes/seller.listings.photos.tsx"),
   route("seller/listings/:id/files", "routes/seller.listings.files.tsx"),
   route("seller/orders", "routes/seller.orders.tsx"),
@@ -84,6 +90,7 @@ export default [
   route("admin/verifications", "routes/admin.verifications.tsx"),
   route("admin/disputes", "routes/admin.disputes.tsx"),
   route("admin/reports", "routes/admin.reports.tsx"),
+  route("admin/seo", "routes/admin.seo.tsx"),
   route("admin/reviews", "routes/admin.reviews.tsx"),
   route("admin/referrals", "routes/admin.referrals.tsx"),
   route("admin/payments", "routes/admin.payments.tsx"),

@@ -1,5 +1,6 @@
 import { data, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.store";
+import { pingIndexNow } from "../modules/seo/seo.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { StoreForm } from "../components/StoreForm";
 import { requireUser } from "../modules/auth/session.server";
@@ -39,6 +40,7 @@ export async function action({ request }: Route.ActionArgs) {
       .update({ name: values.name, tagline: values.tagline, city: values.city, description: values.description })
       .eq("id", existing.id);
     if (error) return data({ errors: storeErrorMessage(error.message) }, { status: 400, headers });
+    await pingIndexNow(request, [`/store/${existing.slug}`]); // tell search engines
     throw redirect("/seller", { headers });
   }
 

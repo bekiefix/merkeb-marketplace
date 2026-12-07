@@ -1,5 +1,6 @@
 import { data, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.listings.new";
+import { pingListing } from "../modules/seo/seo.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { ListingForm } from "../components/ListingForm";
 import { requireUser } from "../modules/auth/session.server";
@@ -25,14 +26,14 @@ function readDepartment(url: URL): Department | null {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { user, supabase, headers } = await requireUser(request);
-  await requireMyStore(supabase, user.id, headers);
+  const store = await requireMyStore(supabase, user.id, headers);
   const department = readDepartment(new URL(request.url));
   const [{ data: profile }, categories] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     department ? getCategoryOptions(supabase, department) : Promise.resolve([]),
   ]);
   return data(
-    { displayName: profile?.display_name ?? user.email ?? "Seller", department, categories },
+    { displayName: profile?.display_name ?? user.email ?? "Seller", department, categories, storeSlug: store.slug },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -63,6 +64,7 @@ export async function action({ request }: Route.ActionArgs) {
       .single();
     // Next step: digital → upload the file; others → add photos
     if (!error && created) {
+      if (status === "active") await pingListing(request, supabase, created.id); // tell search engines
       const next = department === "digital" ? "files" : "photos";
       throw redirect(`/seller/listings/${created.id}/${next}?new=1`, { headers });
     }
@@ -114,6 +116,7 @@ export default function NewListing({ loaderData, actionData }: Route.ComponentPr
               categories={categories}
               errors={actionData?.errors}
               busy={navigation.state === "submitting"}
+              seo={{ storeSlug: loaderData.storeSlug }}
             />
           </div>
         )}

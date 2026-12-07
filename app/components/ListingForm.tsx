@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Form } from "react-router";
+import { SeoHelper } from "./SeoHelper";
 import { FormField } from "./FormField";
 import {
   CONDITIONS,
@@ -29,6 +31,7 @@ type ListingFormProps = {
   errors?: ListingFormErrors;
   busy?: boolean;
   editing?: boolean;
+  seo?: { storeSlug?: string; listingSlug?: string; photos?: number };
 };
 
 const selectClass =
@@ -61,11 +64,26 @@ function MoneyInput({ name, label, defaultValue, error, hint }: { name: string; 
   );
 }
 
-export function ListingForm({ department, categories, defaults = {}, errors = {}, busy, editing }: ListingFormProps) {
+export function ListingForm({ department, categories, defaults = {}, errors = {}, busy, editing, seo }: ListingFormProps) {
   const info = DEPARTMENT_INFO[department];
+  // What the seller has typed so far (for the SEO helper)
+  const [live, setLive] = useState({
+    title: defaults.title ?? "",
+    description: defaults.description ?? "",
+    categoryId: defaults.category_id ? String(defaults.category_id) : "",
+    price: minorToInput(defaults.price_minor) ?? "",
+  });
 
   return (
-    <Form method="post" className="space-y-6" noValidate>
+    <Form
+      method="post"
+      className="space-y-6"
+      noValidate
+      onChange={(e) => {
+        const f = new FormData(e.currentTarget);
+        setLive({ title: String(f.get("title") ?? ""), description: String(f.get("description") ?? ""), categoryId: String(f.get("categoryId") ?? ""), price: String(f.get("price") ?? "") });
+      }}
+    >
       <p className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-1.5 text-sm font-semibold text-brand-800">
         <span aria-hidden="true">{info.icon}</span> {info.label}
       </p>
@@ -130,6 +148,16 @@ export function ListingForm({ department, categories, defaults = {}, errors = {}
         />
         {errors.description && <p className="mt-1 text-xs text-red-700">{errors.description}</p>}
       </div>
+
+      <SeoHelper
+        title={live.title}
+        description={live.description}
+        categoryId={live.categoryId}
+        photos={seo?.photos}
+        storeSlug={seo?.storeSlug}
+        listingSlug={seo?.listingSlug}
+        priceText={live.price ? `ETB ${live.price}` : undefined}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput

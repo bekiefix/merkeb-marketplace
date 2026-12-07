@@ -250,3 +250,20 @@ The **secret keys never go in the admin panel, the database, git or chat** — o
 How it stays safe: the browser's "I paid" is never trusted. The server asks the gateway with your secret key, the database checks the exact amount and currency, and a payment that arrives after the order expired is marked **late** for you to refund (listed on the gateways page).
 
 PayPal charges in US dollars at the rate you set (birr per 1 USD) — update it when the rate moves. Telebirr is available through Chapa; a direct Telebirr connection needs Ethio Telecom's merchant API documents and agreement first.
+
+## 10. Search engines (SEO)
+
+What happens automatically:
+- `/sitemap.xml` lists every active store, listing (with photos) and category; `/robots.txt` points search engines to it and keeps private pages (cart, checkout, account, staff) out.
+- Every product, service, store and category page has a clear title, description, a canonical address, share previews (Telegram, Facebook, WhatsApp) and Google structured data (price in ETB, in stock / out of stock, star ratings, store, breadcrumbs).
+- When a seller publishes, changes or pauses a listing, Bing, Yandex, Naver, Seznam and Yep are told within seconds (IndexNow). Google reads the sitemap instead.
+- Sellers see a live **SEO score**, a **Google preview** and **keyword ideas** (from what buyers search on Marzeneb) while writing a listing.
+- Admin → **🔎 SEO**: setup checklist, top searches, searches that found nothing, and listings that need better titles/descriptions/photos.
+
+One-time setup (none of these are passwords; still, set them with wrangler, not in git):
+1. Connect your domain to the Worker (Cloudflare → Workers → marzeneb → Settings → Domains & Routes), then `npx wrangler secret put SITE_URL` → `https://your-domain`.
+2. Google Search Console → URL-prefix property → HTML tag → `npx wrangler secret put GOOGLE_SITE_VERIFICATION` (just the code) → deploy → Verify → Sitemaps → `sitemap.xml`.
+3. Bing Webmaster Tools → Import from Google Search Console (or `BING_SITE_VERIFICATION`) → submit the sitemap.
+4. IndexNow: `[guid]::NewGuid().ToString("N")` in PowerShell → `npx wrangler secret put INDEXNOW_KEY` → check `https://your-domain/indexnow.txt` → Admin → SEO → "Test IndexNow now".
+
+New sites usually take days to weeks to appear in Google. Good titles, real descriptions and photos matter more than anything technical.

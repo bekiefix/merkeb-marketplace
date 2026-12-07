@@ -23,6 +23,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     getFilterOptions(supabase),
     getSponsored(supabase, { dept: filters.d, categorySlug: filters.c, q: filters.q }, 2),
   ]);
+  // Count what people search for (only the words and the number of results — never who searched)
+  if (filters.q && !result.failed) await supabase.rpc("log_search", { q: filters.q, result_count: result.total }).then(() => undefined, () => undefined);
   const activeCount = [filters.d, filters.c, filters.min || filters.max, filters.cond, filters.city].filter(Boolean).length;
   return data({ headerUser, filters, ...result, ...options, sponsored, activeCount, searched: hasAnyFilter(filters) }, { headers });
 }

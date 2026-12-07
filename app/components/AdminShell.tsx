@@ -12,6 +12,7 @@ const TABS = [
   { href: "/admin/disputes", label: "⚖️ Disputes", roles: ["admin", "support", "moderator"] },
   { href: "/admin/reports", label: "🚩 Reports", roles: ["admin", "moderator"] },
   { href: "/admin/reviews", label: "⭐ Reviews", roles: ["admin", "moderator"] },
+  { href: "/admin/seo", label: "🔎 SEO", roles: ["admin", "moderator"] },
   { href: "/admin/referrals", label: "🎁 Referrals", roles: ["admin"] },
   { href: "/admin/payments", label: "💳 Payments & fees", roles: ["admin"] },
   { href: "/admin/gateways", label: "🔌 Payment gateways", roles: ["admin"] },

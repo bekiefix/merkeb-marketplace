@@ -12,14 +12,27 @@ import { getStoreBySlug } from "../modules/catalog/stores.server";
 import { storeInitials } from "../modules/catalog/store-utils";
 import { averageRating, findListings, getReviews, readSort } from "../modules/catalog/listings.server";
 import { ReviewList, Stars } from "../components/ReviewList";
+import { breadcrumbLd, seoMeta, siteUrlFrom, storeLd } from "../modules/seo/seo";
+import { firstCardImage } from "../modules/seo/card-image";
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Store not found — Marzeneb" }];
-  const { store } = loaderData;
-  return [
-    { title: `${store.name} — Marzeneb` },
-    { name: "description", content: store.tagline ?? `Shop ${store.name} on Marzeneb.` },
-  ];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Store not found — Marzeneb" }, { name: "robots", content: "noindex" }];
+  const { store, average, cards } = loaderData;
+  const siteUrl = siteUrlFrom(matches);
+  const path = `/store/${store.slug}`;
+  const where = store.city ? ` in ${store.city}, Ethiopia` : " in Ethiopia";
+  return seoMeta({
+    siteUrl,
+    path,
+    title: `${store.name}${store.city ? ` – ${store.city}` : ""} | Shop on Marzeneb`,
+    description: [store.tagline, store.description].filter(Boolean).join(". ") || `Shop ${store.name}${where} on Marzeneb: ${cards.length} products and services, secure checkout and delivery.`,
+    image: firstCardImage(cards),
+    type: "profile",
+    jsonLd: [
+      storeLd({ siteUrl, path, name: store.name, description: store.description ?? store.tagline, city: store.city, ratingAverage: average || null, reviewCount: store.review_count }),
+      breadcrumbLd(siteUrl, [{ name: "Marzeneb", path: "/" }, { name: store.name, path }]),
+    ],
+  });
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

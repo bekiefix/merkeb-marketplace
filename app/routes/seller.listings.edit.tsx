@@ -1,5 +1,6 @@
 import { data, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.listings.edit";
+import { pingListing } from "../modules/seo/seo.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { ListingForm } from "../components/ListingForm";
 import { requireUser } from "../modules/auth/session.server";
@@ -35,13 +36,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { user, supabase, headers } = await requireUser(request);
   const store = await requireMyStore(supabase, user.id, headers);
   const listing = await loadOwnListing(supabase, store.id, params.id, headers);
-  const [{ data: profile }, categories] = await Promise.all([
+  const [{ data: profile }, categories, { count: photos }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     getCategoryOptions(supabase, listing.department),
+    supabase.from("listing_images").select("id", { count: "exact", head: true }).eq("listing_id", listing.id),
   ]);
   return data(
     // The form shows the seller's waiting changes (if any), not the approved live version
-    { displayName: profile?.display_name ?? user.email ?? "Seller", listing: { ...listing, ...(listing.pending_changes ?? {}) } as SellerListingRow, categories, storeSlug: store.slug },
+    { displayName: profile?.display_name ?? user.email ?? "Seller", listing: { ...listing, ...(listing.pending_changes ?? {}) } as SellerListingRow, categories, storeSlug: store.slug, photos: photos ?? 0 },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -62,6 +64,8 @@ export async function action({ request, params }: Route.ActionArgs) {
     .eq("id", listing.id)
     .eq("store_id", store.id);
   if (error) return data({ errors: { form: listingErrorMessage(error.message) } as ListingFormErrors }, { status: 400, headers });
+
+  if (status === "active" || listing.status === "active") await pingListing(request, supabase, listing.id); // tell search engines
 
   // Digital products: changes and publishing go through Marzeneb's review
   if (listing.department === "digital") {
@@ -116,6 +120,7 @@ export default function EditListing({ loaderData, actionData }: Route.ComponentP
             errors={actionData?.errors}
             busy={navigation.state === "submitting"}
             editing
+            seo={{ storeSlug: loaderData.storeSlug, listingSlug: listing.slug, photos: listing.department === "digital" ? undefined : loaderData.photos }}
           />
         </div>
       </main>

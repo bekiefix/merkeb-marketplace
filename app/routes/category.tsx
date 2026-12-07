@@ -11,13 +11,29 @@ import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getCategoryWithFamily, getTopCategories } from "../modules/catalog/listings.server";
 import { DEPARTMENT_PAGES, readSort } from "../modules/catalog/browse";
+import { breadcrumbLd, seoMeta, siteUrlFrom } from "../modules/seo/seo";
+import { firstCardImage } from "../modules/seo/card-image";
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Category not found — Marzeneb" }];
-  return [
-    { title: `${loaderData.category.name} — Marzeneb` },
-    { name: "description", content: `Shop ${loaderData.category.name} from sellers across Ethiopia on Marzeneb.` },
-  ];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Category not found — Marzeneb" }, { name: "robots", content: "noindex" }];
+  const { category, parent, cards } = loaderData;
+  const siteUrl = siteUrlFrom(matches);
+  const path = `/c/${category.slug}`;
+  return seoMeta({
+    siteUrl,
+    path,
+    title: `${category.name} in Ethiopia – Buy online | Marzeneb`,
+    description: `Shop ${cards.length > 0 ? `${cards.length}+ ` : ""}${category.name.toLowerCase()} from trusted sellers across Ethiopia on Marzeneb. Compare prices, read reviews and order with delivery.`,
+    image: firstCardImage(cards),
+    noindex: cards.length === 0, // empty pages don't help anyone in Google
+    jsonLd: [
+      breadcrumbLd(siteUrl, [
+        { name: "Marzeneb", path: "/" },
+        ...(parent ? [{ name: parent.name, path: `/c/${parent.slug}` }] : []),
+        { name: category.name, path },
+      ]),
+    ],
+  });
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

@@ -1,6 +1,7 @@
 import { data } from "react-router";
 import { useCategoryName, useT } from "../i18n/useT";
 import type { Route } from "./+types/department";
+import { breadcrumbLd, seoMeta, siteUrlFrom } from "../modules/seo/seo";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { CategoryNav } from "../components/CategoryNav";
@@ -12,9 +13,16 @@ import { getHeaderUser } from "../modules/auth/session.server";
 import { findListings, getDepartmentCategories, getTopCategories } from "../modules/catalog/listings.server";
 import { DEPARTMENT_PAGES, readSort, type Department } from "../modules/catalog/browse";
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  if (!loaderData) return [{ title: "Not found — Marzeneb" }];
-  return [{ title: `${loaderData.page.title} — Marzeneb` }, { name: "description", content: loaderData.page.intro }];
+export function meta({ loaderData, matches, params }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Not found — Marzeneb" }, { name: "robots", content: "noindex" }];
+  const siteUrl = siteUrlFrom(matches);
+  return seoMeta({
+    siteUrl,
+    path: `/d/${params.department}`,
+    title: `${loaderData.page.title} in Ethiopia | Marzeneb`,
+    description: loaderData.page.intro,
+    jsonLd: [breadcrumbLd(siteUrl, [{ name: "Marzeneb", path: "/" }, { name: loaderData.page.title, path: `/d/${params.department}` }])],
+  });
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {

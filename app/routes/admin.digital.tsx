@@ -1,5 +1,6 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.digital";
+import { pingListing } from "../modules/seo/seo.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -66,6 +67,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (!UUID.test(id)) return data({ ok: false, message: "Unknown listing." }, { status: 400, headers });
   if (intent === "approve") {
     const { error } = await supabase.rpc("staff_approve_digital", { target_listing: id });
+    if (!error) await pingListing(request, supabase, id); // tell search engines
     return data(error ? { ok: false, message: adminErrorText(error.message) } : { ok: true, message: "Approved — it's live and the seller was notified." }, { headers });
   }
   if (intent === "reject") {

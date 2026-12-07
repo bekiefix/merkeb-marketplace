@@ -1,5 +1,6 @@
 import { data, Form, useSearchParams } from "react-router";
 import type { Route } from "./+types/seller.listings";
+import { pingListing } from "../modules/seo/seo.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import {
@@ -53,6 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
     .select("id, review_status");
   if (error || !updated?.length) return data({ message: "Couldn't update that listing." }, { status: 400, headers });
   const inReview = status === "active" && updated[0].review_status !== "approved";
+  if (!inReview) await pingListing(request, supabase, id); // tell search engines it's live or gone
   return data(
     { message: inReview ? "Sent to Marzeneb for review. It goes live once approved (usually within a day)." : status === "active" ? "Listing is live." : status === "paused" ? "Listing paused." : "Moved to drafts." },
     { headers },
