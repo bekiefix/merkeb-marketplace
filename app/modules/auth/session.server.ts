@@ -1,4 +1,5 @@
 // Who is signed in? Server-only helpers.
+import { profileImageUrl } from "../profiles/photos.server";
 import { redirect } from "react-router";
 import { createSupabaseServerClient } from "../../lib/supabase.server";
 import { getCartCount } from "../shop/cart.server";
@@ -35,6 +36,7 @@ export type HeaderUser = {
   unreadMessages: number;
   unreadNotifications: number;
   suspended: boolean;
+  avatarUrl: string | null;
 };
 
 /** Session + what the header shows: "Hi, …", cart count, unread messages and notifications. */
@@ -42,11 +44,12 @@ export async function getHeaderUser(request: Request) {
   const session = await getSessionUser(request);
   let headerUser: HeaderUser | null = null;
   if (session.user) {
-    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications] = await Promise.all([
+    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications, { data: pub }] = await Promise.all([
       session.supabase.from("profiles").select("display_name, suspended_at").eq("id", session.user.id).maybeSingle(),
       getCartCount(session.supabase, session.user.id),
       session.supabase.rpc("unread_conversation_count"),
       countUnreadNotifications(session.supabase),
+      session.supabase.from("public_profiles").select("avatar_path").eq("user_id", session.user.id).maybeSingle(),
     ]);
     headerUser = {
       displayName: profile?.display_name ?? session.user.email ?? "Account",
@@ -54,6 +57,7 @@ export async function getHeaderUser(request: Request) {
       unreadMessages: typeof unread === "number" ? unread : 0,
       unreadNotifications,
       suspended: Boolean(profile?.suspended_at),
+      avatarUrl: profileImageUrl((pub?.avatar_path as string | null | undefined) ?? null),
     };
   }
   return { ...session, headerUser };

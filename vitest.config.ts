@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["tests/*.test.ts"], // database tests: npm run test:db
+    include: ["tests/*.test.ts", "tests/*.test.tsx"], // database tests: npm run test:db
     environment: "node",
   },
 });

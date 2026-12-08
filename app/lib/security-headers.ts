@@ -1,3 +1,5 @@
+import { VIDEO_HOSTS } from "../modules/videos/videos";
+
 // SECURITY HEADERS — extra instructions sent with every page that tell the
 // browser to block common attacks.
 //
@@ -40,13 +42,15 @@ export function buildContentSecurityPolicy({ nonce, supabaseUrl }: { nonce: stri
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com"],
     // OpenStreetMap tiles for the delivery maps
-    "img-src": ["'self'", "data:", "blob:", supabase, "https://tile.openstreetmap.org"],
+    // Video pictures from YouTube and TikTok (store videos)
+    "img-src": ["'self'", "data:", "blob:", supabase, "https://tile.openstreetmap.org", ...VIDEO_HOSTS.images],
     "media-src": ["'self'", "blob:", supabase],
     "connect-src": ["'self'", supabase],
     // Downloads end with a jump to a short-lived Supabase file link
     "form-action": ["'self'", supabase, "https://checkout.chapa.co", "https://checkout.stripe.com", "https://www.paypal.com", "https://www.sandbox.paypal.com"],
     "frame-ancestors": ["'none'"],
-    "frame-src": ["'none'"],
+    // Store videos play in YouTube's and TikTok's own players
+    "frame-src": VIDEO_HOSTS.frames,
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "worker-src": ["'self'"],

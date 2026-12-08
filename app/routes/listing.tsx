@@ -2,12 +2,15 @@ import { data, Form } from "react-router";
 import { useCategoryName, useT } from "../i18n/useT";
 import { recordSponsoredClick } from "../modules/catalog/sponsored.server";
 import type { Route } from "./+types/listing";
+import { profileImageUrl } from "../modules/profiles/photos.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { ListingGrid } from "../components/ListingGrid";
 import { ListingGallery } from "../components/ListingGallery";
 import { BuyBox } from "../components/BuyBox";
+import { VideoRow } from "../components/Videos";
+import { getVideos } from "../modules/videos/videos.server";
 import { isSaved } from "../modules/shop/wishlist.server";
 import { getListingImages } from "../modules/catalog/images.server";
 import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
@@ -104,7 +107,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }
   }
 
-  const [more, images, saved, cartRow, reviews] = await Promise.all([
+  const [more, images, saved, cartRow, reviews, videos] = await Promise.all([
     findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 }),
     getListingImages(supabase, listing.id),
     user && !isOwner ? isSaved(supabase, user.id, listing.id) : Promise.resolve(false),
@@ -112,6 +115,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ? supabase.from("cart_items").select("quantity").eq("user_id", user.id).eq("listing_id", listing.id).maybeSingle()
       : Promise.resolve({ data: null }),
     getReviews(supabase, { listingId: listing.id }),
+    getVideos(supabase, { listingId: listing.id, limit: 12, userId: user?.id }),
   ]);
   const url = new URL(request.url);
 
@@ -128,6 +132,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       average: averageRating(listing.rating_sum, listing.review_count),
       images,
       more,
+      videos,
       store: {
         id: store.id,
         name: store.name,
@@ -136,6 +141,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
         verified: store.verification_status === "verified",
         initials: storeInitials(store.name),
         since: store.created_at,
+        logoUrl: profileImageUrl(store.logo_path),
       },
     },
     { headers: listing.status === "active" ? headers : { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
@@ -149,7 +155,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store } = loaderData;
+  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store, videos } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -286,9 +292,13 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               href={`/store/${store.slug}`}
               className="mt-8 flex items-center gap-4 rounded-2xl border border-brand-100 bg-white p-4 hover:border-gold-300"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-400 font-bold text-ink">
-                {store.initials}
-              </span>
+              {store.logoUrl ? (
+                <img src={store.logoUrl} alt="" className="h-12 w-12 rounded-xl object-cover ring-1 ring-brand-100" />
+              ) : (
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold-400 font-bold text-ink">
+                  {store.initials}
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 font-semibold text-ink">
                   {store.name}
@@ -306,6 +316,12 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
             )}
           </div>
         </div>
+
+        {videos.length > 0 && (
+          <div className="mt-12">
+            <VideoRow title={t("video.of_item")} videos={videos} hrefFor={(v) => `/watch/${v.id}?listing=${listing.id}`} />
+          </div>
+        )}
 
         {listing.description && (
           <section className="mt-12 max-w-3xl">

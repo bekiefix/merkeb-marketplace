@@ -1,5 +1,6 @@
 import { data, Form, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/order";
+import { onlinePaymentReady } from "../modules/payments/gateways.server";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
@@ -41,7 +42,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const completedItemIds = order.seller_orders.filter((so) => so.status === "completed").flatMap((so) => so.order_items.map((i) => i.id));
   const myReviews = await getMyReviews(supabase, completedItemIds);
   // "Pay each other": the sellers' accounts, only while something is still unpaid
-  const courier = await loadDeliveriesFor(supabase, user.id, { orderId: order.id });
+  const [courier, onlineFee] = await Promise.all([
+    loadDeliveriesFor(supabase, user.id, { orderId: order.id }),
+    onlinePaymentReady(supabase),
+  ]);
   const accounts = order.payment_mode === "direct" && order.status === "pending_payment" ? await getOrderPaymentAccounts(supabase, order.id) : [];
   return data(
     {
@@ -55,6 +59,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       canRetry: order.status === "pending_payment" && (!latest || latest.status !== "initiated"),
       // Online payment (Chapa / card / PayPal) — the page lists only gateways that are switched on
       gatewayPayUrl: order.payment_mode === "platform" && order.status === "pending_payment" ? `/pay/order/${order.id}` : null,
+      onlineFee,
+      feePaid: new URL(request.url).searchParams.get("fee") === "paid",
       paymentNotice: ["pending", "failed", "late"].includes(new URL(request.url).searchParams.get("payment") ?? "") ? (new URL(request.url).searchParams.get("payment") as "pending" | "failed" | "late") : null,
     },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
@@ -66,6 +72,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = form.get("intent");
   const deliveryResult = await handleDeliveryAction(supabase, form);
+  if (deliveryResult && "redirect" in deliveryResult && deliveryResult.redirect) throw redirect(deliveryResult.redirect, { headers });
   if (deliveryResult) return data({ message: deliveryResult.key }, { status: deliveryResult.ok ? 200 : 400, headers });
   if (intent === "review") {
     const itemId = String(form.get("itemId") ?? "");
@@ -116,7 +123,7 @@ const BANNER_STYLE: Record<string, string> = {
 };
 
 export default function OrderPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, order, files, myReviews, accounts, courier, payUrl, canRetry, gatewayPayUrl, paymentNotice } = loaderData;
+  const { headerUser, order, files, myReviews, accounts, courier, payUrl, canRetry, gatewayPayUrl, paymentNotice, onlineFee, feePaid } = loaderData;
   useAutoRefresh(courier.deliveries.some((d) => ["accepted", "picked_up", "arrived"].includes(d.status)), 30000);
   const direct = order.payment_mode === "direct";
   // In "pay each other" mode only parts the buyer hasn't reported paying can be cancelled
@@ -134,6 +141,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
     <div className="flex min-h-screen flex-col">
       <SiteHeader user={headerUser} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        {feePaid && <p role="status" className="mb-6 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800">{t("delivery.fee_paid_thanks")}</p>}
         {paymentNotice && <p role="alert" className="mb-6 rounded-xl bg-gold-50 p-4 text-sm font-medium text-gold-900">{t(`pay.notice_${paymentNotice}`)}</p>}
         {params.get("placed") === "1" && direct && !actionData && (
           <p role="status" className="mb-6 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800">{t("order.banner_placed_direct")}</p>
@@ -329,7 +337,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
 
               {(() => {
                 const d = courier.deliveries.find((x) => x.seller_order_id === so.id);
-                return d ? <CourierPanel role="buyer" delivery={d} card={courier.cards[d.id] ?? null} myRating={courier.ratings.find((r) => r.delivery_id === d.id) ?? null} /> : null;
+                return d ? <CourierPanel role="buyer" delivery={d} card={courier.cards[d.id] ?? null} myRating={courier.ratings.find((r) => r.delivery_id === d.id) ?? null} onlineFee={onlineFee} /> : null;
               })()}
 
               {(so.status === "shipped" || so.status === "delivered") && !courier.deliveries.some((x) => x.seller_order_id === so.id && x.status !== "cancelled") && (

@@ -70,7 +70,11 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
     { lat: d.drop_lat, lng: d.drop_lng, kind: "drop", label: "Delivery point" },
     ...(d.last_lat !== null && d.last_lng !== null ? [{ lat: d.last_lat, lng: d.last_lng, kind: "courier" as const, label: "You" }] : []),
   ];
-  const nav = (lat: number, lng: number) => `https://www.openstreetmap.org/directions?route=%3B${lat}%2C${lng}#map=15/${lat}/${lng}`;
+  // Opens Google Maps (app on phones) with turn-by-turn directions from where you are now
+  const nav = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+  const goingTo = d.status === "accepted" ? { lat: d.pickup_lat, lng: d.pickup_lng, label: `Navigate to ${contacts?.store_name ?? "the seller"}` }
+    : d.status === "picked_up" || d.status === "arrived" ? { lat: d.drop_lat, lng: d.drop_lng, label: `Navigate to ${contacts?.buyer_name ?? "the buyer"}` } : null;
+  const total = d.fee_minor + d.tip_minor;
   const button = "rounded-full bg-brand-700 px-5 py-2.5 font-semibold text-white hover:bg-brand-600 disabled:opacity-60";
 
   return (
@@ -84,9 +88,16 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
           <p role={actionData.ok ? "status" : "alert"} className={`mt-4 rounded-xl p-3 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>{actionData.message}</p>
         )}
 
+        {goingTo && (
+          <a href={nav(goingTo.lat, goingTo.lng)} target="_blank" rel="noopener noreferrer"
+            className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-brand-700 px-5 py-4 text-lg font-bold text-white hover:bg-brand-600">
+            🧭 {goingTo.label}
+          </a>
+        )}
         <div className="mt-4"><LiveLocationSender active={active} action={`/courier/jobs/${d.id}`} /></div>
+        <p className="mt-1 text-xs text-slate-500">Keep this page open while you drive: the buyer, the seller and Marzeneb staff see your position on the map.</p>
         <div className="mt-4"><MapView points={points} height={320} label="Map with pickup and delivery points" /></div>
-        <p className="mt-2 text-sm text-slate-600">{d.distance_km} km straight line · delivery fee <strong>{money(d.fee_minor)}</strong> (the buyer pays you on arrival)</p>
+        <p className="mt-2 text-sm text-slate-600">{d.distance_km} km straight line · delivery fee <strong>{money(d.fee_minor)}</strong> (paid by the buyer when they receive the order)</p>
 
         {contacts && (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -95,7 +106,7 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
               <p className="mt-2 font-medium">{contacts.store_name}</p>
               {contacts.pickup_note && <p className="text-slate-600">{contacts.pickup_note}</p>}
               {contacts.seller_phone && <a href={`tel:${contacts.seller_phone}`} className="mt-1 inline-block font-semibold text-brand-700 underline" dir="ltr">{contacts.seller_phone}</a>}
-              <a href={nav(d.pickup_lat, d.pickup_lng)} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs font-semibold text-brand-700 hover:underline">Open directions ↗</a>
+              <a href={nav(d.pickup_lat, d.pickup_lng)} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs font-semibold text-brand-700 hover:underline">🧭 Directions ↗</a>
             </section>
             <section className="rounded-2xl border border-brand-100 bg-white p-5 text-sm">
               <h2 className="font-semibold text-ink">🏠 Deliver to</h2>
@@ -103,7 +114,7 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
               <p className="text-slate-600">{contacts.ship_address}{contacts.ship_city ? `, ${contacts.ship_city}` : ""}</p>
               <a href={`tel:${contacts.buyer_phone}`} className="mt-1 inline-block font-semibold text-brand-700 underline" dir="ltr">{contacts.buyer_phone}</a>
               {contacts.buyer_note && <p className="mt-1 italic text-slate-600">“{contacts.buyer_note}”</p>}
-              <a href={nav(d.drop_lat, d.drop_lng)} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs font-semibold text-brand-700 hover:underline">Open directions ↗</a>
+              <a href={nav(d.drop_lat, d.drop_lng)} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs font-semibold text-brand-700 hover:underline">🧭 Directions ↗</a>
             </section>
           </div>
         )}
@@ -111,7 +122,7 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
         <section className="mt-6 space-y-3 rounded-2xl border border-gold-300 bg-gold-50 p-5 text-sm">
           {d.status === "accepted" && (
             <>
-              <p>1. Go to the seller. 2. Check the items. 3. Both of you confirm the hand-over.</p>
+              <p>1. Go to the seller. 2. Check the items and tap <strong>I received the items</strong>. 3. The seller taps <strong>Shipped with this courier</strong>. Then you're on your way to the buyer.</p>
               <p className="text-slate-600">
                 Seller: {d.seller_handed_at ? `✅ handed over ${formatDateTime(d.seller_handed_at)}` : "⏳ not yet"} · You: {d.courier_picked_at ? "✅ received" : "⏳ not yet"}
               </p>
@@ -133,12 +144,28 @@ export default function CourierJob({ loaderData, actionData }: Route.ComponentPr
           )}
           {(d.status === "arrived" || d.status === "delivered") && (
             <>
-              <p>Give the package to the buyer. They tap “I received the order”. Collect your delivery fee of <strong>{money(d.fee_minor)}</strong>.</p>
+              <p>Give the package to the buyer. They tap “I received the order” and choose how to pay you.</p>
               <p className="text-slate-600">Buyer: {d.status === "delivered" ? "✅ confirmed receipt" : "⏳ not yet"} · Fee: {d.fee_received_at ? "✅ received" : "⏳ not yet"}</p>
-              {!d.fee_received_at && <Form method="post"><button name="intent" value="fee" disabled={busy} className={button}>💵 Delivery fee received</button></Form>}
+              {d.status === "delivered" && (
+                <p className="rounded-xl bg-white p-3 font-semibold text-ink">
+                  {d.fee_method === "online" ? `💳 The buyer is paying ${money(total)} online — Marzeneb sends it to your account.`
+                    : d.fee_method === "transfer" ? `📲 The buyer is sending ${money(total)} to your account.`
+                    : `💵 Collect ${money(total)} in cash.`}
+                  {d.tip_minor > 0 && <span className="block text-sm font-normal text-brand-800">Includes a tip of {money(d.tip_minor)} 🎉</span>}
+                </p>
+              )}
+              {!d.fee_received_at && (
+                <Form method="post"><button name="intent" value="fee" disabled={busy} className={button}>💵 {d.fee_method === "online" ? "The buyer paid me by hand instead" : `Fee received${d.status === "delivered" ? ` (${money(total)})` : ""}`}</button></Form>
+              )}
             </>
           )}
-          {d.status === "completed" && <p className="font-semibold text-brand-800">Completed — thank you! 🎉</p>}
+          {d.status === "completed" && (
+            <p className="font-semibold text-brand-800">
+              Completed — thank you! 🎉 {money(total)}{d.tip_minor > 0 ? ` (with ${money(d.tip_minor)} tip)` : ""}
+              {d.payout_status === "owed" && <span className="block font-normal text-slate-700">Paid online — Marzeneb will send it to your account soon.</span>}
+              {d.payout_status === "paid" && <span className="block font-normal text-slate-700">Marzeneb has paid this to your account.</span>}
+            </p>
+          )}
           {d.status === "cancelled" && <p className="font-semibold text-slate-700">This delivery was cancelled.</p>}
         </section>
       </main>

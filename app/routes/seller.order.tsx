@@ -290,7 +290,10 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
 
         {delivery && (
           <section className="mt-6 overflow-hidden rounded-2xl border border-brand-100 bg-white">
-            {delivery.status === "open" && <p className="px-5 pt-4 text-sm text-slate-600">Prepare the package. A Marzeneb courier will accept the job and come to your pickup point.</p>}
+            {delivery.status === "waiting_payment" && order.status === "paid" && (
+              <p className="px-5 pt-4 text-sm font-semibold text-gold-900">👉 Click “Start preparing” above: couriers near your store get the job straight away.</p>
+            )}
+            {delivery.status === "open" && <p className="px-5 pt-4 text-sm text-slate-600">Couriers nearby can see the job now. Prepare the package; the first courier to accept will come to your pickup point.</p>}
             <CourierPanel role="seller" delivery={delivery} card={courier.cards[delivery.id] ?? null} myRating={courier.ratings.find((r) => r.delivery_id === delivery.id) ?? null} />
           </section>
         )}

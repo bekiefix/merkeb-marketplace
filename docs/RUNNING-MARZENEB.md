@@ -267,3 +267,52 @@ One-time setup (none of these are passwords; still, set them with wrangler, not 
 4. IndexNow: `[guid]::NewGuid().ToString("N")` in PowerShell → `npx wrangler secret put INDEXNOW_KEY` → check `https://your-domain/indexnow.txt` → Admin → SEO → "Test IndexNow now".
 
 New sites usually take days to weeks to appear in Google. Good titles, real descriptions and photos matter more than anything technical.
+
+## 11. Analytics
+
+- **Admin → 📈 Analytics** (admins see everything; moderators see counts without money) and **Seller → 📈 Analytics** (each seller sees only their own store). Read-only: nothing on these pages changes data.
+- Periods: today, 7/30/90 days, 12 months, this year or any dates (up to 800 days), each compared with the period just before (▲▼ % and a dashed line).
+- **Download CSV** for any table (opens in Excel / Google Sheets) and **Print / PDF** (choose "Save as PDF" in the print window).
+- **Live now**: people on the site (or the seller's pages) in the last 5 minutes.
+- Visits are counted by Marzeneb itself: no cookies and no IP addresses stored (a code that changes daily), robots and people with "Do Not Track" are skipped, visits older than 400 days are deleted. Optional: `npx wrangler secret put ANALYTICS_SALT` with any long random text.
+- Storage: about 150 bytes per page view — 100,000 views a month is roughly 15 MB.
+
+## 12. Courier delivery, step by step
+
+1. Buyer pays (or the seller confirms a direct payment) → the job waits.
+2. Seller clicks **Start preparing** → the job opens; approved couriers in the store's city get a 🛵 notification. Couriers see open jobs **nearest first** (the list refreshes every 30 s).
+3. Courier **accepts** → taps **🧭 Navigate** (opens Google Maps) → at the store taps **I received the items**; the seller taps **🚚 Shipped with <courier>**.
+4. Courier taps **🧭 Navigate** to the buyer, then **I have arrived**. Buyer, seller and staff see the courier move on the map (every ~10 s; staff: Admin → Deliveries).
+5. Buyer taps **I received the order**, chooses **cash**, **transfer to the courier's account** or **online** (only when a payment gateway is on), and can add a tip (10/20/50 birr or any amount).
+   - Cash / transfer: the courier taps **Fee received** → completed.
+   - Online: the buyer pays on the gateway page → completed automatically; the money is **owed to the courier**. Pay it from **Admin → Deliveries → 💸 Pay couriers** and enter the transfer reference.
+
+## 13. Profile photos, covers and store logos
+
+- Users: **Account → 🖼️ Profile & store photos** — profile photo (round), wide cover, short "about" text. Shown in the header, on the account page and on the public profile page `/u/…` (kept out of Google). Email and phone are never shown.
+- Sellers (same page): **store logo** (square) and **store cover** (wide) — shown on the store page, the "Sold by" box on product pages, product/service cards and store cards.
+- Pictures are cropped and shrunk in the browser (drag to move, slider to zoom) and stored in the `profile-images` bucket. Replaced pictures are deleted automatically.
+- They go live at once. Anyone signed in can tap **🚩 Report picture**; moderators decide in **Admin → 🖼️ Photos** (remove with a reason → the owner is told, or keep).
+
+## 14. AI assistant (💬 button)
+
+- Answers questions about Marzeneb (ordering, paying, delivery, selling, couriers, invite points, safety) in English, Amharic, Afaan Oromo, Arabic and French, and finds products and stores. It never sees orders, payments or passwords, and conversations are not stored.
+- Uses Claude by Anthropic. Setup: console.anthropic.com → add credit and a spend limit → create an API key → `npx wrangler secret put ANTHROPIC_API_KEY` (and `.dev.vars` locally). The server secret from section 9 must also be set.
+- **Admin → ✨ AI assistant**: on/off, model (Haiku = cheapest), daily questions per visitor / signed-in user, monthly budget (it stops by itself when reached), prices for the cost estimate, the **guide** it answers from (edit when rules change), a "Try it" box, and monthly usage.
+
+## 15. New look, Designer role and home page banner ads
+
+- **New layout:** dark header with search, account and cart; a second bar with **☰ All** (slide-in menu) and the Designer's links; a category bar whose items open a **mega menu** (subcategories + 4 popular items) on computers. Home page = slideshow + swipe rows. Category pages = "Popular in …" slideshow + filters on the left (a **Filters** button on phones).
+- **Give someone the Designer role:** Admin → **🪪 Staff roles** → find the person → *Make 🎨 Designer* → write a reason. (Admin itself is still only given in the SQL Editor.)
+- **Designer page:** `/admin/design` — colours (with a readability check and live preview), corners, font, logo, announcement bar, header menu, footer columns, home page rows, slideshow pictures. Press **Publish design**. Changes show within a minute. **History → Restore** undoes a change.
+- **Banner ads:** sellers open **Seller dashboard → 🖼️ Home page banner ads**, upload a wide picture, choose days and pay to Marzeneb's account. Then: an **admin** confirms the payment and a **designer or moderator** approves the picture at `/admin/banners`. It goes live when both are done and stops by itself after the days paid. Price per day / max days / max live banners: admin, same page.
+- "Popular" = sales in the last 30 days (×10) + page views + reviews (×3).
+
+## 16. Store videos (YouTube and TikTok)
+
+- **Sellers:** Seller dashboard → **🎬 My videos** → paste a YouTube link (watch, youtu.be or Shorts) or a TikTok video link → tag 1–5 of your own active products or services → **Add video**. It shows at once. Sellers see views, likes and buy clicks per video.
+- **Buyers watch inside Marzeneb:** store page → **Videos** tab, the **▶ Watch** feed (swipe up/down, ↑ ↓ keys on computers), the home page "Watch and shop" row, and "Videos of this item" on listing pages. In Watch, the video on screen plays by itself and starts again when it ends (like TikTok). Browsers start it without sound; after the buyer taps the page once, the next videos start with sound. Only the video on screen loads, so phones don't download the others.
+- **Buy from the video:** tapping a tagged item opens a quick view with **Add to cart** and **Buy now** / **Order now** — no need to leave the video.
+- Marzeneb stores only the link; the video plays in YouTube's / TikTok's own player. The video must be public and allow embedding. If the seller deletes it on YouTube/TikTok, it stops playing here too.
+- **Reports:** buyers press 🚩; moderators handle them at **Admin → 🎬 Reported videos** (remove = the seller gets a notification with the reason).
+- Feed order: newer videos and ones with more views, likes and buy clicks come first.

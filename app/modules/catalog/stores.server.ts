@@ -2,7 +2,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const STORE_COLUMNS =
-  "id, slug, name, tagline, description, city, status, verification_status, review_count, rating_sum, created_at";
+  "id, owner_id, slug, name, tagline, description, city, status, verification_status, review_count, rating_sum, created_at, logo_path, cover_path";
 
 export type StoreRow = {
   id: string;
@@ -16,6 +16,9 @@ export type StoreRow = {
   review_count: number;
   rating_sum: number;
   created_at: string;
+  owner_id: string;
+  logo_path: string | null;
+  cover_path: string | null;
 };
 
 /** The signed-in seller's own store (or null). */

@@ -3,18 +3,18 @@ import { LOCALES, LOCALE_NAMES } from "../i18n/locales";
 import { useLocale, useT } from "../i18n/useT";
 
 // Language menu in the header. Changing it saves the choice and reloads the page.
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ id = "site-language" }: { id?: string } = {}) {
   const t = useT();
   const locale = useLocale();
   const location = useLocation();
   return (
     <Form method="post" action="/set-language" className="flex items-center gap-1">
       <input type="hidden" name="redirectTo" value={location.pathname + location.search} />
-      <label htmlFor="site-language" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {t("header.language")}
       </label>
       <select
-        id="site-language"
+        id={id}
         name="lang"
         defaultValue={locale}
         key={locale}

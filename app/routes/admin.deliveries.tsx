@@ -25,6 +25,10 @@ export function meta({}: Route.MetaArgs) {
 
 type Row = DeliveryRow & { stores: { name: string } | null; seller_orders: { order_number: string } | null };
 const UUID = /^[0-9a-f-]{36}$/i;
+type Payout = {
+  courier_id: string; full_name: string; phone: string; payout_method: string; payout_provider_name: string | null;
+  payout_account_name: string; payout_account_number: string; deliveries: number; fees_minor: number; tips_minor: number; oldest: string;
+};
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { roles, headers } = await requireStaff(request, ["admin", "moderator"]);
@@ -43,9 +47,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { data: couriers } = ids.length
     ? await supabase.from("couriers").select("user_id, full_name, phone").in("user_id", ids)
     : { data: [] };
+  // Online delivery fees and tips Marzeneb must pass on to couriers (admins only)
+  const { data: payouts } = roles.includes("admin") ? await supabase.rpc("admin_courier_payouts") : { data: [] };
   const names = Object.fromEntries(((couriers as { user_id: string; full_name: string; phone: string }[] | null) ?? []).map((c) => [c.user_id, c]));
   return data(
-    { headerUser, roles, settings, deliveries: list.map((d) => ({ ...d, courier: d.courier_id ? names[d.courier_id] ?? null : null })) },
+    {
+      headerUser, roles, settings, deliveries: list.map((d) => ({ ...d, courier: d.courier_id ? names[d.courier_id] ?? null : null })),
+      payouts: ((payouts as Payout[] | null) ?? []).map((p) => ({ ...p, deliveries: Number(p.deliveries), fees_minor: Number(p.fees_minor), tips_minor: Number(p.tips_minor) })),
+    },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -66,6 +75,18 @@ export async function action({ request }: Route.ActionArgs) {
     );
   }
   const { supabase, headers } = await requireStaff(request, ["admin"]);
+  if (intent === "payout") {
+    const id = String(form.get("id") ?? "");
+    const ref = String(form.get("reference") ?? "").trim().slice(0, 120);
+    const reason = String(form.get("reason") ?? "").trim().slice(0, 1000);
+    if (!UUID.test(id) || !ref) return data({ ok: false, message: "Enter the transfer reference.", errors: {} as DeliverySettingsErrors }, { status: 400, headers });
+    const { data: total, error } = await supabase.rpc("admin_mark_courier_paid", { target_courier: id, reference: ref, reason: reason || `Paid out, reference ${ref}` });
+    return data(
+      error ? { ok: false, message: error.message.includes("NOTHING_OWED") ? "Nothing is owed to this courier any more." : adminErrorText(error.message), errors: {} as DeliverySettingsErrors }
+        : { ok: true, message: `Marked as paid: ${formatMoney({ amountMinor: Number(total), currency: "ETB" })}. The courier was notified.`, errors: {} as DeliverySettingsErrors },
+      { headers },
+    );
+  }
   const { errors, values } = readDeliverySettingsForm(form);
   if (Object.keys(errors).length) return data({ ok: false, message: "Please fix the fields marked in red.", errors }, { status: 400, headers });
   const { error } = await supabase.rpc("admin_update_delivery_settings", {
@@ -76,13 +97,13 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function AdminDeliveries({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, roles, settings, deliveries } = loaderData;
+  const { headerUser, roles, settings, deliveries, payouts } = loaderData;
   const isAdmin = roles.includes("admin");
   const errors: DeliverySettingsErrors = actionData?.errors ?? {};
   const busy = useNavigation().state === "submitting";
   const [base, setBase] = useState(String(settings.baseFeeMinor / 100));
   const [perKm, setPerKm] = useState(String(settings.perKmMinor / 100));
-  useAutoRefresh(deliveries.some((d) => ["accepted", "picked_up", "arrived"].includes(d.status)), 30000);
+  useAutoRefresh(deliveries.some((d) => ["accepted", "picked_up", "arrived"].includes(d.status)), 15000);
   const money = (m: number) => formatMoney({ amountMinor: m, currency: "ETB" });
   const example = deliveryFeeMinor(5, {
     ...settings,
@@ -140,7 +161,7 @@ export default function AdminDeliveries({ loaderData, actionData }: Route.Compon
           </fieldset>
         </Form>
 
-        <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Active deliveries ({deliveries.length}) · refreshes every 30 seconds</h2>
+        <h2 className="mt-8 text-sm font-semibold uppercase tracking-wider text-slate-500">Active deliveries ({deliveries.length}) · live, refreshes every 15 seconds</h2>
         <div className="mt-3"><MapView points={points} height={360} label="Map of active deliveries" /></div>
         <div className="mt-4 overflow-x-auto rounded-2xl border border-brand-100 bg-white">
           <table className="w-full min-w-[860px] text-left text-sm">
@@ -162,6 +183,33 @@ export default function AdminDeliveries({ loaderData, actionData }: Route.Compon
             </tbody>
           </table>
         </div>
+
+        {isAdmin && (
+          <section className="mt-10">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">💸 Pay couriers — fees and tips buyers paid online ({payouts.length})</h2>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600">Send the amount to the courier's account (telebirr, CBE…), then enter the transfer reference here. Cash and transfer payments go straight to couriers and never appear here.</p>
+            <ul className="mt-3 space-y-3">
+              {payouts.length === 0 && <li className="rounded-2xl border border-dashed border-brand-200 bg-white p-6 text-center text-sm text-slate-500">Nothing owed. 🎉</li>}
+              {payouts.map((p) => (
+                <li key={p.courier_id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-brand-100 bg-white p-4 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-ink">{p.full_name} <span className="font-normal text-slate-500" dir="ltr">{p.phone}</span></p>
+                    <p className="text-slate-700">{p.payout_provider_name ?? p.payout_method}: <span className="font-mono">{p.payout_account_number}</span> ({p.payout_account_name})</p>
+                    <p className="text-xs text-slate-500">{p.deliveries} deliveries since {formatDateTime(p.oldest)} · fees {money(p.fees_minor)} + tips {money(p.tips_minor)}</p>
+                  </div>
+                  <p className="text-xl font-bold text-ink">{money(p.fees_minor + p.tips_minor)}</p>
+                  <Form method="post" className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="intent" value="payout" />
+                    <input type="hidden" name="id" value={p.courier_id} />
+                    <label className="sr-only" htmlFor={`ref-${p.courier_id}`}>Transfer reference</label>
+                    <input id={`ref-${p.courier_id}`} name="reference" required maxLength={120} placeholder="Transfer reference" className="w-44 rounded-xl border border-brand-200 px-3 py-2" />
+                    <button className="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-600">Mark paid</button>
+                  </Form>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </AdminShell>
     </div>
   );

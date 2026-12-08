@@ -43,6 +43,10 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   delivery_accepted: "🛵",
   delivery_arrived: "📍",
   delivery_confirmed: "✅",
+  delivery_new_job: "🛵",
+  delivery_paid_online: "💳",
+  courier_paid: "💸",
+  photo_removed: "🖼️",
   delivery_reopened: "↩️",
   courier_approved: "🛵",
   courier_rejected: "📋",
@@ -57,6 +61,11 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   referral_points: "🎉",
   referral_milestone: "🏆",
   referral_withdrawal: "💸",
+  banner_live: "📣",
+  banner_paid: "💰",
+  banner_approved: "✅",
+  banner_rejected: "📋",
+  video_removed: "🎬",
 };
 
 export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
@@ -107,6 +116,10 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "delivery_accepted":
     case "delivery_arrived":
     case "delivery_confirmed":
+    case "delivery_new_job":
+    case "delivery_paid_online":
+    case "courier_paid":
+    case "photo_removed":
     case "delivery_reopened":
     case "courier_approved":
     case "courier_rejected":
@@ -121,6 +134,11 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "referral_points":
     case "referral_milestone":
     case "referral_withdrawal":
+    case "banner_live":
+    case "banner_paid":
+    case "banner_approved":
+    case "banner_rejected":
+    case "video_removed":
       return { key: `notif.${kind}` };
     default:
       return null; // unknown kind: show the saved title

@@ -1,5 +1,7 @@
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/account";
+import { profileImageUrl } from "../modules/profiles/photos.server";
+import { Avatar } from "../components/Avatar";
 import { SiteHeader } from "../components/SiteHeader";
 import { FormField } from "../components/FormField";
 import { requireUser } from "../modules/auth/session.server";
@@ -23,10 +25,13 @@ export async function loader({ request }: Route.LoaderArgs) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const roles = await getStaffRoles(supabase, user.id);
+  const [roles, { data: pub }] = await Promise.all([
+    getStaffRoles(supabase, user.id),
+    supabase.from("public_profiles").select("avatar_path").eq("user_id", user.id).maybeSingle(),
+  ]);
 
   return data(
-    { email: user.email, profile, roles, profileError: error ? error.message : null },
+    { email: user.email, profile, roles, profileError: error ? error.message : null, avatarUrl: profileImageUrl((pub?.avatar_path as string | null | undefined) ?? null) },
     { headers: { ...Object.fromEntries(headers), ...PRIVATE } },
   );
 }
@@ -66,7 +71,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Account({ loaderData, actionData }: Route.ComponentProps) {
-  const { email, profile, roles, profileError } = loaderData;
+  const { email, profile, roles, profileError, avatarUrl } = loaderData;
   const navigation = useNavigation();
   const busyIntent = navigation.state !== "idle" ? navigation.formData?.get("intent") : null;
   const errors: ProfileErrors = actionData?.errors ?? {};
@@ -78,7 +83,13 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">Your account</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-ink">Hello, {profile?.display_name ?? "there"} 👋</h1>
+          <div className="flex items-center gap-4">
+            <a href="/account/profile" title="Change profile photo" className="relative">
+              <Avatar name={profile?.display_name ?? "Me"} url={avatarUrl} size={64} />
+              <span className="absolute -bottom-1 -end-1 rounded-full bg-white px-1 text-xs shadow" aria-hidden="true">📷</span>
+            </a>
+            <h1 className="text-3xl font-bold text-ink">Hello, {profile?.display_name ?? "there"} 👋</h1>
+          </div>
           {roles.map((role) => (
             <span key={role} className="rounded-full bg-gold-100 px-3 py-1 text-xs font-bold uppercase text-gold-900">
               {role}
@@ -92,6 +103,7 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           <a href="/wishlist" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">♡ Wishlist</a>
           <a href="/cart" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛒 Cart</a>
           <a href="/account/referrals" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🎁 Invite friends</a>
+          <a href="/account/profile" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🖼️ Profile & store photos</a>
           <a href="/disputes" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">⚖️ Disputes</a>
           <a href="/help/tickets" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛟 Support tickets</a>
           <a href="/courier" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">🛵 Deliver with Marzeneb</a>
@@ -216,6 +228,11 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
           {roles.includes("admin") && (
             <a href="/admin" className="rounded-full bg-gold-400 px-6 py-2.5 font-semibold text-ink hover:bg-gold-300">
               Open admin area
+            </a>
+          )}
+          {roles.includes("designer") && !roles.includes("admin") && (
+            <a href="/admin/design" className="rounded-full bg-gold-400 px-6 py-2.5 font-semibold text-ink hover:bg-gold-300">
+              🎨 Open site design
             </a>
           )}
           <Form method="post" action="/logout">

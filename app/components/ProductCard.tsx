@@ -68,6 +68,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
 
         <div className="mt-auto pt-3 text-xs text-slate-600">
           <p className="flex items-center gap-1">
+            {product.store.logoUrl && <img src={product.store.logoUrl} alt="" loading="lazy" className="h-5 w-5 rounded-md object-cover ring-1 ring-brand-100" />}
             {product.store.name}
             {product.store.verified && <VerifiedBadge />}
           </p>

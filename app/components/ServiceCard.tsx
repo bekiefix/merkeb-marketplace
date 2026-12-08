@@ -14,9 +14,13 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
     <article className="group relative flex flex-col rounded-2xl border border-brand-100 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg">
       {/* Seller */}
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-gold-300">
-          {service.seller.initials}
-        </span>
+        {service.seller.logoUrl ? (
+          <img src={service.seller.logoUrl} alt="" loading="lazy" className="h-10 w-10 rounded-full object-cover ring-1 ring-brand-100" />
+        ) : (
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-700 text-sm font-bold text-gold-300">
+            {service.seller.initials}
+          </span>
+        )}
         <div className="text-xs">
           <p className="flex items-center gap-1 font-semibold text-ink">
             {service.seller.name}

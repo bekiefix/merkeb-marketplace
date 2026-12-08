@@ -5,10 +5,12 @@ import { useT } from "../i18n/useT";
 const SORT_KEYS = { newest: "sort.newest", "price-asc": "sort.price_asc", "price-desc": "sort.price_desc" } as const;
 
 // "Sort by" dropdown. Changes the ?sort= part of the address.
-export function SortSelect({ value }: { value: SortOption }) {
+export function SortSelect({ value, keep = {} }: { value: SortOption; keep?: Record<string, string> }) {
   const t = useT();
   return (
     <Form method="get" className="flex items-center gap-2 text-sm">
+      {/* Keep the chosen filters when the sort order changes */}
+      {Object.entries(keep).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       <label htmlFor="sort" className="text-slate-600">
         {t("browse.sort_by")}
       </label>

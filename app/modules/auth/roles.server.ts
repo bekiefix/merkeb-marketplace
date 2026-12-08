@@ -1,7 +1,7 @@
-// Staff roles (admin, support, moderator) — server-only checks.
+// Staff roles (admin, support, moderator, designer) — server-only checks.
 import { requireUser } from "./session.server";
 
-export type StaffRole = "admin" | "support" | "moderator";
+export type StaffRole = "admin" | "support" | "moderator" | "designer";
 
 /** Reads the CURRENT user's staff roles. Row-level security only returns their own. */
 export async function getStaffRoles(

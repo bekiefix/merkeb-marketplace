@@ -87,7 +87,7 @@ describe("a delivery from start to finish", () => {
   let d = "";
   let sellerOrder = "";
 
-  it("the job opens for couriers only after the order is paid, with rounded areas", async () => {
+  it("the job opens for couriers only after the seller starts preparing, with rounded areas", async () => {
     const order = await courierOrder([[LISTING.phone, 1]]);
     orderId = order.order_id;
     const row = await delivery(orderId);
@@ -97,6 +97,9 @@ describe("a delivery from start to finish", () => {
     expect(await t.as(COURIER, `select * from public.courier_open_jobs()`)).toEqual([]);
 
     await t.pay(U.buyer, order.payment_id);
+    expect(await t.as(COURIER, `select * from public.courier_open_jobs()`)).toEqual([]); // paid, but the seller hasn't started
+    await expect(t.as(U.seller, `select public.seller_update_order_status('${sellerOrder}', 'shipped')`)).rejects.toThrow(/COURIER_DELIVERY/);
+    await t.as(U.seller, `select public.seller_update_order_status('${sellerOrder}', 'processing')`);
     const jobs = await t.as<{ delivery_id: string; pickup_lat: string; fee_minor: string }>(COURIER, `select * from public.courier_open_jobs(${BOLE[0]}, ${BOLE[1]})`);
     expect(jobs.map((j) => j.delivery_id)).toEqual([d]);
     expect(Number(jobs[0].pickup_lat).toString()).toMatch(/^\d+(\.\d{1,2})?$/); // 2 decimals only (about 1 km)
@@ -129,7 +132,7 @@ describe("a delivery from start to finish", () => {
 
   it("the seller can't mark a courier order as shipped themselves", async () => {
     await expect(t.as(U.seller, `select public.seller_update_order_status('${sellerOrder}', 'shipped')`)).rejects.toThrow(/COURIER_DELIVERY/);
-    await t.as(U.seller, `select public.seller_update_order_status('${sellerOrder}', 'processing')`);
+    await expect(t.as(U.seller, `select public.seller_update_order_status('${sellerOrder}', 'delivered')`)).rejects.toThrow(/COURIER_DELIVERY/);
   });
 
   it("live location: only the courier, at most every 10 seconds, seen by buyer and seller", async () => {
@@ -187,7 +190,9 @@ describe("when plans change", () => {
   it("a courier can give a job back before pickup; staff can take it away with a reason", async () => {
     const order = await courierOrder([[LISTING.phone, 1]]);
     await t.pay(U.buyer, order.payment_id);
-    const d = (await delivery(order.order_id)).id as string;
+    const row0 = await delivery(order.order_id);
+    await t.as(U.seller, `select public.seller_update_order_status('${row0.seller_order_id}', 'processing')`);
+    const d = row0.id as string;
     await call(COURIER, "courier_accept_job", d);
     await call(COURIER, "courier_release_job", d);
     expect((await delivery(order.order_id)).status).toBe("open");

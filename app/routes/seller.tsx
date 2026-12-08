@@ -148,6 +148,14 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
             </a>
 
             <a
+              href="/seller/analytics"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">📈 Analytics · views, sales and where buyers come from</span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            <a
               href="/seller/reviews"
               className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
             >
@@ -206,6 +214,20 @@ export default function SellerDashboard({ loaderData }: Route.ComponentProps) {
               className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
             >
               <span className="font-semibold">📣 Promote listings</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href="/seller/banners"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">🖼️ Home page banner ads</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href="/seller/videos"
+              className="mt-3 flex items-center justify-between rounded-2xl border border-brand-100 bg-white p-5 text-ink hover:border-gold-300"
+            >
+              <span className="font-semibold">🎬 My videos (YouTube / TikTok)</span>
               <span aria-hidden="true">→</span>
             </a>
 

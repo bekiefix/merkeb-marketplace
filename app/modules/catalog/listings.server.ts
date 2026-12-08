@@ -1,3 +1,4 @@
+import { profileImageUrl } from "../profiles/photos.server";
 // Public catalog queries (server-only): what buyers browse.
 // Row-level security already hides drafts, paused/removed listings and
 // suspended stores from everyone except the owner.
@@ -17,6 +18,7 @@ type StoreEmbed = {
   city: string | null;
   verification_status: string;
   status: string;
+  logo_path: string | null;
 };
 
 export type ListingCardRow = {
@@ -37,7 +39,7 @@ export type ListingCardRow = {
 };
 
 export const CARD_COLUMNS =
-  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, review_count, rating_sum, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status), listing_images(thumb_path, position)";
+  "id, slug, title, department, price_minor, compare_at_price_minor, currency, delivery_days, delivery_note, review_count, rating_sum, created_at, categories(name, slug), stores!inner(id, name, slug, city, verification_status, status, logo_path), listing_images(thumb_path, position)";
 
 export type ListingCard =
   | { kind: "product"; product: ProductSummary }
@@ -64,6 +66,7 @@ export function toCard(row: ListingCardRow): ListingCard {
     return {
       kind: "service",
       service: {
+        id: row.id,
         slug: row.slug,
         href,
         title: row.title,
@@ -72,13 +75,14 @@ export function toCard(row: ListingCardRow): ListingCard {
         deliveryDays: row.delivery_days ?? 1,
         rating,
         reviewCount: row.review_count,
-        seller: { name: store.name, initials: storeInitials(store.name), verified, city: store.city ?? "" },
+        seller: { name: store.name, initials: storeInitials(store.name), verified, city: store.city ?? "", logoUrl: profileImageUrl(store.logo_path) },
       },
     };
   }
   return {
     kind: "product",
     product: {
+      id: row.id,
       slug: row.slug,
       href,
       title: row.title,
@@ -90,7 +94,7 @@ export function toCard(row: ListingCardRow): ListingCard {
         : undefined,
       rating,
       reviewCount: row.review_count,
-      store: { name: store.name, verified },
+      store: { name: store.name, verified, logoUrl: profileImageUrl(store.logo_path) },
       deliveryNote: row.delivery_note ?? (row.department === "digital" ? "Instant download" : ""),
       imageUrl: row.listing_images?.[0] ? publicImageUrl(row.listing_images[0].thumb_path) : undefined,
     },
@@ -102,6 +106,15 @@ type ListingQuery = {
   categoryIds?: number[];
   storeId?: string;
   excludeId?: string;
+  /** Exactly these listings, kept in this order (e.g. the "popular" ranking). */
+  ids?: string[];
+  /** Only discounted listings (with a "was" price). */
+  deals?: boolean;
+  /** Price range in minor units (cents / santim). */
+  minPrice?: number;
+  maxPrice?: number;
+  city?: string;
+  verifiedOnly?: boolean;
   sort?: SortOption;
   limit?: number;
 };
@@ -121,6 +134,12 @@ export async function findListings(supabase: SupabaseClient, q: ListingQuery = {
   if (q.categoryIds?.length) query = query.in("category_id", q.categoryIds);
   if (q.storeId) query = query.eq("store_id", q.storeId);
   if (q.excludeId) query = query.neq("id", q.excludeId);
+  if (q.ids) query = query.in("id", q.ids.length ? q.ids : ["00000000-0000-0000-0000-000000000000"]);
+  if (q.deals) query = query.not("compare_at_price_minor", "is", null);
+  if (q.minPrice != null) query = query.gte("price_minor", q.minPrice);
+  if (q.maxPrice != null) query = query.lte("price_minor", q.maxPrice);
+  if (q.city) query = query.eq("stores.city", q.city);
+  if (q.verifiedOnly) query = query.eq("stores.verification_status", "verified");
 
   const sort = q.sort ?? "newest";
   query =
@@ -131,7 +150,12 @@ export async function findListings(supabase: SupabaseClient, q: ListingQuery = {
         : query.order("created_at", { ascending: false });
 
   const { data } = await query.limit(q.limit ?? 48);
-  return ((data as unknown as ListingCardRow[] | null) ?? []).map(toCard);
+  const rows = (data as unknown as ListingCardRow[] | null) ?? [];
+  if (q.ids && !q.sort) {
+    const order = new Map(q.ids.map((id, i) => [id, i]));
+    rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  }
+  return rows.map(toCard);
 }
 
 /** Top-level categories for the category bar. */
@@ -185,7 +209,7 @@ export async function getDepartmentCategories(supabase: SupabaseClient, departme
 export async function getNewestStores(supabase: SupabaseClient, limit = 6): Promise<StoreSummary[]> {
   const { data } = await supabase
     .from("stores")
-    .select("slug, name, city, tagline, verification_status, review_count, rating_sum")
+    .select("slug, name, city, tagline, verification_status, review_count, rating_sum, logo_path, cover_path")
     .eq("status", "active")
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -199,6 +223,8 @@ export async function getNewestStores(supabase: SupabaseClient, limit = 6): Prom
     followerCount: 0,
     tagline: (s.tagline as string | null) ?? "",
     initials: storeInitials(s.name as string),
+    logoUrl: profileImageUrl(s.logo_path as string | null),
+    coverUrl: profileImageUrl(s.cover_path as string | null),
   }));
 }
 

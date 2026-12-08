@@ -4,7 +4,12 @@ import { Form } from "react-router";
 // Layout for every staff page: tabs on top, depending on the person's roles.
 const TABS = [
   { href: "/admin", label: "📊 Dashboard", roles: ["admin", "moderator"] },
+  { href: "/admin/analytics", label: "📈 Analytics", roles: ["admin", "moderator"] },
   { href: "/admin/users", label: "👥 Users", roles: ["admin"] },
+  { href: "/admin/staff", label: "🪪 Staff roles", roles: ["admin"] },
+  { href: "/admin/design", label: "🎨 Site design", roles: ["admin", "designer"] },
+  { href: "/admin/banners", label: "📣 Banner ads", roles: ["admin", "moderator", "designer"] },
+  { href: "/admin/videos", label: "🎬 Reported videos", roles: ["admin", "moderator"] },
   { href: "/admin/stores", label: "🏪 Stores", roles: ["admin", "moderator"] },
   { href: "/admin/listings", label: "📦 Listings", roles: ["admin", "moderator"] },
   { href: "/admin/digital", label: "💾 Digital review", roles: ["admin", "moderator"] },
@@ -12,7 +17,9 @@ const TABS = [
   { href: "/admin/disputes", label: "⚖️ Disputes", roles: ["admin", "support", "moderator"] },
   { href: "/admin/reports", label: "🚩 Reports", roles: ["admin", "moderator"] },
   { href: "/admin/reviews", label: "⭐ Reviews", roles: ["admin", "moderator"] },
+  { href: "/admin/photos", label: "🖼️ Photos", roles: ["admin", "moderator"] },
   { href: "/admin/seo", label: "🔎 SEO", roles: ["admin", "moderator"] },
+  { href: "/admin/assistant", label: "✨ AI assistant", roles: ["admin"] },
   { href: "/admin/referrals", label: "🎁 Referrals", roles: ["admin"] },
   { href: "/admin/payments", label: "💳 Payments & fees", roles: ["admin"] },
   { href: "/admin/gateways", label: "🔌 Payment gateways", roles: ["admin"] },
@@ -28,7 +35,7 @@ export function AdminShell({ roles, active, title, children }: { roles: string[]
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
       <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">Marzeneb staff · {roles.join(", ")}</p>
-      <nav aria-label="Staff sections" className="mt-3 flex flex-wrap gap-2 border-b border-brand-100 pb-3">
+      <nav aria-label="Staff sections" className="mt-3 flex flex-wrap gap-2 border-b border-brand-100 pb-3 print:hidden">
         {tabs.map((t) => (
           <a
             key={t.href}

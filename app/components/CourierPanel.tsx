@@ -1,6 +1,7 @@
 // Courier delivery box on the buyer's and the seller's order pages.
+import { useState } from "react";
 import { Form } from "react-router";
-import { MapView, type MapPoint } from "./DeliveryMap";
+import { MapView, useLiveCourier, type MapPoint } from "./DeliveryMap";
 import { StarInput } from "./StarInput";
 import { useLocale, useT, useTx } from "../i18n/useT";
 import { formatMoney } from "../lib/money";
@@ -14,21 +15,25 @@ export function CourierPanel({
   delivery: d,
   card,
   myRating,
+  onlineFee = false,
 }: {
   role: "buyer" | "seller";
   delivery: DeliveryRow;
   card: CourierCard | null;
   myRating: MyCourierRating | null;
+  onlineFee?: boolean;
 }) {
   const t = useT();
   const tx = useTx();
   const locale = useLocale();
   const money = (m: number) => formatMoney({ amountMinor: m, currency: "ETB" });
   const live = ["accepted", "picked_up", "arrived"].includes(d.status);
+  const now = useLiveCourier(d.id, live); // newest position every 10 seconds
+  const pos = now && now.lat !== null && now.lng !== null ? { lat: now.lat, lng: now.lng, at: now.at } : d.last_lat !== null && d.last_lng !== null ? { lat: d.last_lat, lng: d.last_lng, at: d.last_location_at } : null;
   const points: MapPoint[] = [
     { lat: d.pickup_lat, lng: d.pickup_lng, kind: "pickup", label: t("map.pickup") },
     { lat: d.drop_lat, lng: d.drop_lng, kind: "drop", label: t("map.drop") },
-    ...(live && d.last_lat !== null && d.last_lng !== null ? [{ lat: d.last_lat, lng: d.last_lng, kind: "courier" as const, label: card?.full_name ?? t("map.courier") }] : []),
+    ...(live && pos ? [{ lat: pos.lat, lng: pos.lng, kind: "courier" as const, label: card?.full_name ?? t("map.courier") }] : []),
   ];
   const avg = card ? averageRating(card.rating_sum, card.rating_count) : null;
   const button = "rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600";
@@ -45,7 +50,7 @@ export function CourierPanel({
       </p>
 
       {d.status !== "cancelled" && d.status !== "completed" && <MapView points={points} height={240} label={t("delivery.map_label")} />}
-      {live && d.last_location_at && <p className="text-xs text-slate-500">{t("delivery.live", { time: formatTime(d.last_location_at, locale) })}</p>}
+      {live && pos?.at && <p className="text-xs text-slate-500">{t("delivery.live", { time: formatTime(pos.at, locale) })}</p>}
 
       {card && (
         <div className="flex flex-wrap items-start gap-4 rounded-2xl bg-white p-4 ring-1 ring-brand-100">
@@ -69,23 +74,47 @@ export function CourierPanel({
       )}
 
       {role === "seller" && d.status === "accepted" && (
-        d.seller_handed_at ? (
-          <p className="text-brand-800">{t("delivery.handed")}</p>
-        ) : (
-          <Form method="post" className="flex flex-wrap items-center gap-3">
-            <input type="hidden" name="deliveryId" value={d.id} />
-            <button name="intent" value="hand-over" className={button}>{t("delivery.hand_over_btn")}</button>
-            <span className="text-xs text-slate-600">{t("delivery.hand_over_hint")}</span>
-          </Form>
-        )
+        <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-brand-100">
+          <p className={d.courier_picked_at ? "font-semibold text-brand-800" : "text-slate-700"}>
+            {d.courier_picked_at ? t("delivery.courier_has_items", { name: card?.full_name ?? t("map.courier") }) : t("delivery.courier_on_way_to_you", { name: card?.full_name ?? t("map.courier") })}
+          </p>
+          {d.seller_handed_at ? (
+            <p className="text-brand-800">{t("delivery.handed")}</p>
+          ) : (
+            <Form method="post" className="flex flex-wrap items-center gap-3"
+              onSubmit={(e) => { if (!confirm(t("delivery.hand_over_confirm", { name: card?.full_name ?? "" }))) e.preventDefault(); }}>
+              <input type="hidden" name="deliveryId" value={d.id} />
+              <button name="intent" value="hand-over" className={button}>{t("delivery.hand_over_btn", { name: card?.full_name ?? t("map.courier") })}</button>
+              <span className="text-xs text-slate-600">{t("delivery.hand_over_hint")}</span>
+            </Form>
+          )}
+        </div>
       )}
 
       {role === "buyer" && (d.status === "arrived" || d.status === "picked_up") && (
-        <Form method="post" className="flex flex-wrap items-center gap-3 rounded-xl bg-gold-50 p-3" onSubmit={(e) => { if (!confirm(t("delivery.received_confirm"))) e.preventDefault(); }}>
-          <input type="hidden" name="deliveryId" value={d.id} />
-          <span className="flex-1 text-gold-900">{t("delivery.pay_courier", { amount: money(d.fee_minor) })}</span>
-          <button name="intent" value="delivery-received" className={button}>{t("delivery.received_btn")}</button>
-        </Form>
+        <ReceiveAndPay d={d} card={card} onlineFee={onlineFee} />
+      )}
+
+      {role === "buyer" && d.status === "delivered" && !d.fee_received_at && (
+        <div className="space-y-2 rounded-xl bg-gold-50 p-3">
+          <p className="font-semibold text-gold-900">{t("delivery.fee_due", { amount: money(d.fee_minor + d.tip_minor) })}</p>
+          {d.fee_method === "online" ? (
+            <a href={`/pay/delivery/${d.id}`} className={`inline-block ${button}`}>💳 {t("delivery.pay_online_btn", { amount: money(d.fee_minor + d.tip_minor) })}</a>
+          ) : (
+            <p className="text-gold-900">{d.fee_method === "transfer" && card ? t("delivery.send_to_account", { method: methodName(card.payout_method, card.payout_provider_name), number: card.payout_account_number, name: card.payout_account_name }) : t("delivery.give_cash")}</p>
+          )}
+          <Form method="post" className="flex flex-wrap items-center gap-2 text-xs">
+            <input type="hidden" name="deliveryId" value={d.id} />
+            <span className="text-slate-600">{t("delivery.change_method")}</span>
+            {(["cash", "transfer", ...(onlineFee ? ["online"] : [])] as const).filter((m) => m !== d.fee_method).map((m) => (
+              <button key={m} name="payMethod" value={m} className="rounded-full bg-white px-3 py-1 font-semibold text-brand-800 ring-1 ring-brand-200">{tx(`delivery.pay_${m}`)}</button>
+            ))}
+            <input type="hidden" name="intent" value="fee-method" />
+          </Form>
+        </div>
+      )}
+      {role === "buyer" && d.fee_received_at && d.status !== "cancelled" && (
+        <p className="text-brand-800">✅ {t("delivery.fee_done", { amount: money(d.fee_minor + d.tip_minor) })}</p>
       )}
 
       {card && (d.status === "delivered" || d.status === "completed") && (
@@ -109,5 +138,66 @@ export function CourierPanel({
         </details>
       )}
     </div>
+  );
+}
+
+const TIP_CHOICES = [0, 1000, 2000, 5000]; // santim: 0, 10, 20, 50 birr
+
+/** "I received the order": choose how to pay the courier and add a tip. */
+function ReceiveAndPay({ d, card, onlineFee }: { d: DeliveryRow; card: CourierCard | null; onlineFee: boolean }) {
+  const t = useT();
+  const tx = useTx();
+  const money = (m: number) => formatMoney({ amountMinor: m, currency: "ETB" });
+  const [method, setMethod] = useState<"cash" | "transfer" | "online">("cash");
+  const [tip, setTip] = useState(0);
+  const [custom, setCustom] = useState("");
+  const customMinor = custom.trim() ? Math.round(Number(custom.replace(",", ".")) * 100) : null;
+  const tipMinor = customMinor !== null && Number.isFinite(customMinor) && customMinor >= 0 ? customMinor : tip;
+  const methods: ("cash" | "transfer" | "online")[] = onlineFee ? ["cash", "transfer", "online"] : ["cash", "transfer"];
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${on ? "bg-brand-700 text-white ring-brand-700" : "bg-white text-ink ring-brand-200 hover:bg-brand-50"}`;
+  return (
+    <Form method="post" className="space-y-3 rounded-xl bg-gold-50 p-4"
+      onSubmit={(e) => { if (!confirm(t("delivery.received_confirm"))) e.preventDefault(); }}>
+      <input type="hidden" name="deliveryId" value={d.id} />
+      <input type="hidden" name="payMethod" value={method} />
+      <input type="hidden" name="tip" value={(tipMinor / 100).toFixed(2)} />
+      <p className="font-semibold text-gold-900">{d.status === "arrived" ? t("delivery.courier_here") : t("delivery.courier_coming")}</p>
+
+      <fieldset>
+        <legend className="text-xs font-semibold text-ink">{t("delivery.pay_how")}</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {methods.map((m) => (
+            <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} className={chip(method === m)}>{tx(`delivery.pay_${m}`)}</button>
+          ))}
+        </div>
+        {method === "transfer" && card && (
+          <p className="mt-1 text-xs text-slate-700">{t("delivery.send_to_account", { method: methodName(card.payout_method, card.payout_provider_name), number: card.payout_account_number, name: card.payout_account_name })}</p>
+        )}
+        {method === "online" && <p className="mt-1 text-xs text-slate-700">{t("delivery.online_hint")}</p>}
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-xs font-semibold text-ink">{t("delivery.tip_add")}</legend>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          {TIP_CHOICES.map((v) => (
+            <button key={v} type="button" aria-pressed={customMinor === null && tip === v} onClick={() => { setTip(v); setCustom(""); }} className={chip(customMinor === null && tip === v)}>
+              {v === 0 ? t("delivery.tip_none") : money(v)}
+            </button>
+          ))}
+          <label className="sr-only" htmlFor={`tipc-${d.id}`}>{t("delivery.tip_custom")}</label>
+          <input id={`tipc-${d.id}`} value={custom} onChange={(e) => setCustom(e.target.value)} inputMode="decimal" placeholder={t("delivery.tip_custom")}
+            className="w-36 rounded-full border border-brand-200 bg-white px-3 py-1.5 text-sm" />
+        </div>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold-200 pt-3">
+        <p className="text-sm text-gold-900">
+          {t("delivery.total_line", { fee: money(d.fee_minor), tip: money(tipMinor) })} <strong>{money(d.fee_minor + tipMinor)}</strong>
+        </p>
+        <button name="intent" value="delivery-received" className="rounded-full bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">
+          {method === "online" ? t("delivery.received_pay_btn") : t("delivery.received_btn")}
+        </button>
+      </div>
+    </Form>
   );
 }

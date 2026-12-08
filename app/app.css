@@ -49,3 +49,18 @@ body {
 html[lang="ar"] body {
   font-family: "Noto Sans Arabic", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Slide-in menu (from the start side, so it also works right-to-left) */
+@keyframes mz-drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes mz-drawer-in-rtl { from { transform: translateX(100%); } to { transform: none; } }
+.mz-drawer { animation: mz-drawer-in 0.2s ease-out; }
+[dir="rtl"] .mz-drawer { animation-name: mz-drawer-in-rtl; }
+
+/* Swipe rows and slideshows: hide the scroll bar, keep swiping */
+.mz-scroll { scrollbar-width: none; scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.mz-scroll::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-drawer { animation: none; }
+  .mz-scroll { scroll-behavior: auto; }
+}

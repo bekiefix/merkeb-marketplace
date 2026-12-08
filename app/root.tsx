@@ -12,10 +12,14 @@ import {
 import type { Route } from "./+types/root";
 import { getTestMode } from "./modules/payments/site-mode.server";
 import { getSiteUrl, getVerification } from "./modules/seo/seo.server";
+import { assistantOn } from "./modules/assistant/enabled.server";
+import { AssistantBubble } from "./components/AssistantBubble";
+import { getPublicDesign } from "./modules/design/design.server";
 import "./app.css";
 import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
 import { ConnectionBanner } from "./components/InstallApp";
+import { VisitBeacon } from "./components/VisitBeacon";
 import { useT } from "./i18n/useT";
 import { useNonce } from "./lib/nonce";
 
@@ -42,7 +46,15 @@ const PWA_SCRIPT = `// Marzeneb app (PWA): remember the "can install" event and 
 // Runs for every page: which language to show, and whether payments are simulated (test databases only).
 export async function loader({ request }: Route.LoaderArgs) {
   return data(
-    { locale: getLocale(request), testMode: await getTestMode(), siteUrl: getSiteUrl(request), verify: getVerification() },
+    {
+      locale: getLocale(request),
+      testMode: await getTestMode(),
+      siteUrl: getSiteUrl(request),
+      verify: getVerification(),
+      assistant: await assistantOn(),
+      // Colours, logo, menu and footer chosen by the Designer (cached a minute)
+      design: await getPublicDesign(),
+    },
     { headers: { Vary: "Cookie, Accept-Language" } },
   );
 }
@@ -64,7 +76,9 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const rootData = useRouteLoaderData("root") as { locale?: string; verify?: { google: string | null; bing: string | null } } | undefined;
+  const rootData = useRouteLoaderData("root") as
+    | { locale?: string; verify?: { google: string | null; bing: string | null }; design?: { css: string; brand: string; font?: string } }
+    | undefined;
   const locale = isLocale(rootData?.locale) ? rootData.locale : DEFAULT_LOCALE;
   const extraFont = fontFor(locale);
   const nonce = useNonce();
@@ -73,7 +87,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#0f4c4a" />
+        <meta name="theme-color" content={rootData?.design?.brand ?? "#0f4c4a"} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Marzeneb" />
@@ -83,8 +97,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {rootData?.verify?.bing && <meta name="msvalidate.01" content={rootData.verify.bing} />}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: PWA_SCRIPT }} />
         {extraFont && <link rel="stylesheet" href={extraFont} />}
+        {rootData?.design?.font === "noto" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" />}
         <Meta />
         <Links />
+        {/* The Designer's colours, font and corners (only safe CSS values reach this — see themeCss) */}
+        {rootData?.design?.css && <style nonce={nonce} dangerouslySetInnerHTML={{ __html: rootData.design.css }} />}
       </head>
       <body>
         {children}
@@ -100,6 +117,8 @@ export default function App() {
     <>
       <Outlet />
       <ConnectionBanner />
+      <VisitBeacon />
+      <AssistantBubble />
     </>
   );
 }

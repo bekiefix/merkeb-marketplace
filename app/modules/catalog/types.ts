@@ -19,11 +19,14 @@ export type StoreSummary = {
   followerCount: number;
   tagline: string;
   initials: string;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
 };
 
 export type CategoryLink = { slug: string; name: string };
 
 export type ProductSummary = {
+  id?: string; // listing id (for quick view and video tags)
   slug: string;
   href?: string; // link to the listing page
   title: string;
@@ -33,13 +36,14 @@ export type ProductSummary = {
   originalPrice?: Money; // present when the product is discounted
   rating: number;
   reviewCount: number;
-  store: Pick<StoreSummary, "name" | "verified">;
+  store: Pick<StoreSummary, "name" | "verified" | "logoUrl">;
   deliveryNote: string; // e.g. "Delivery in Addis Ababa: 1–2 days" or "Instant download"
   sponsored?: boolean;
   imageUrl?: string; // small cover photo (thumbnail)
 };
 
 export type ServiceSummary = {
+  id?: string;
   slug: string;
   href?: string; // link to the listing page
   title: string;
@@ -48,6 +52,6 @@ export type ServiceSummary = {
   deliveryDays: number;
   rating: number;
   reviewCount: number;
-  seller: { name: string; initials: string; verified: boolean; city: string };
+  seller: { name: string; initials: string; verified: boolean; city: string; logoUrl?: string | null };
   sponsored?: boolean;
 };

@@ -89,3 +89,11 @@ export async function verifyAndSettle(checkoutId: string, gateway: GatewayName, 
   }
   return { result: (data === "paid_late" ? "paid_late" : "paid") as "paid" | "paid_late", checkout };
 }
+
+/** Can people pay online right now? (a gateway is on, its keys are here, and the server secret is set) */
+export async function onlinePaymentReady(supabase: SupabaseClient) {
+  if (!getServerSecret()) return false;
+  const { data } = await supabase.from("payment_gateways").select("name").eq("enabled", true);
+  const keys = getGatewayKeys();
+  return ((data as { name: GatewayName }[] | null) ?? []).some((g) => Boolean(keys[g.name]));
+}

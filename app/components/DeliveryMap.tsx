@@ -216,3 +216,17 @@ export function useAutoRefresh(active: boolean, ms = 30000) {
     return () => clearInterval(id);
   }, [active, ms, revalidate]);
 }
+
+/** Follows the courier: asks for their position every 10 seconds while the delivery is moving. */
+export function useLiveCourier(deliveryId: string, active: boolean) {
+  const fetcher = useFetcher<{ status: string; lat: number | null; lng: number | null; at: string | null } | null>();
+  useEffect(() => {
+    if (!active) return;
+    const load = () => { if (document.visibilityState === "visible") fetcher.load(`/delivery-location/${deliveryId}`); };
+    load();
+    const id = setInterval(load, 10_000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliveryId, active]);
+  return fetcher.data ?? null;
+}

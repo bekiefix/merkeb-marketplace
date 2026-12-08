@@ -13,8 +13,10 @@ export function meta({}: Route.MetaArgs) {
 type Stats = Record<string, number>;
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const { roles, headers } = await requireStaff(request, ["admin", "moderator", "support"]);
-  if (!roles.includes("admin") && !roles.includes("moderator")) throw redirect("/admin/support", { headers });
+  const { roles, headers } = await requireStaff(request, ["admin", "moderator", "support", "designer"]);
+  if (!roles.includes("admin") && !roles.includes("moderator")) {
+    throw redirect(roles.includes("support") ? "/admin/support" : "/admin/design", { headers });
+  }
   const { headerUser, supabase } = await getHeaderUser(request);
   const [{ data: stats }, { data: promos }, { data: digital }] = await Promise.all([
     supabase.rpc("admin_dashboard_stats"),

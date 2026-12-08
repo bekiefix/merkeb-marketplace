@@ -1,4 +1,4 @@
-// Choose how to pay (Chapa, card, PayPal) for an order or a promotion.
+// Choose how to pay (Chapa, card, PayPal) for an order, a promotion or a delivery fee.
 import { useEffect } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/pay";
@@ -19,7 +19,7 @@ type Gateway = { name: GatewayName; mode: "test" | "live"; etb_per_usd: number |
 async function load(request: Request, kind: string, id: string) {
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user) throw redirect(`/login?redirectTo=/pay/${kind}/${id}`, { headers });
-  if (!UUID.test(id) || (kind !== "order" && kind !== "promotion")) throw new Response("Not found", { status: 404, headers });
+  if (!UUID.test(id) || !["order", "promotion", "delivery"].includes(kind)) throw new Response("Not found", { status: 404, headers });
 
   let amountMinor = 0;
   let title = "";
@@ -31,6 +31,13 @@ async function load(request: Request, kind: string, id: string) {
     amountMinor = Number(o.total_minor);
     title = o.order_number as string;
     back = `/orders/${id}`;
+  } else if (kind === "delivery") {
+    const { data: d } = await supabase.from("deliveries").select("id, order_id, status, fee_minor, tip_minor, fee_method, fee_received_at, buyer_id").eq("id", id).maybeSingle();
+    if (!d || d.buyer_id !== user.id) throw new Response("Not found", { status: 404, headers });
+    if (d.status !== "delivered" || d.fee_received_at || d.fee_method !== "online") throw redirect(`/orders/${d.order_id}`, { headers });
+    amountMinor = Number(d.fee_minor) + Number(d.tip_minor);
+    title = Number(d.tip_minor) > 0 ? "Delivery fee + tip for your courier" : "Delivery fee for your courier";
+    back = `/orders/${d.order_id}`;
   } else {
     const { data: p } = await supabase.from("promotions").select("id, price_minor, status, days, listings(title)").eq("id", id).maybeSingle();
     if (!p) throw new Response("Not found", { status: 404, headers });

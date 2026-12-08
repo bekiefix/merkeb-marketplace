@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { data, Form, redirect, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/courier";
+import { useAutoRefresh } from "../components/DeliveryMap";
 import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { courierErrorText, DELIVERY_COLUMNS, getMyCourier, normalizeDelivery, type DeliveryRow } from "../modules/delivery/delivery.server";
@@ -26,21 +28,24 @@ export async function loader({ request }: Route.LoaderArgs) {
   let jobs: Job[] = [];
   let mine: DeliveryRow[] = [];
   let ratings: Rating[] = [];
+  let owedMinor = 0;
   if (courier?.status === "approved") {
     const url = new URL(request.url);
     const lat = Number(url.searchParams.get("lat"));
     const lng = Number(url.searchParams.get("lng"));
     const near = isValidPoint(lat, lng);
-    const [{ data: open }, { data: active }, { data: rated }] = await Promise.all([
+    const [{ data: open }, { data: active }, { data: rated }, { data: owedRows }] = await Promise.all([
       supabase.rpc("courier_open_jobs", near ? { near_lat: lat, near_lng: lng } : {}),
       supabase.from("deliveries").select(DELIVERY_COLUMNS).eq("courier_id", user.id).order("created_at", { ascending: false }).limit(30),
       supabase.from("courier_ratings").select("stars, comment, tip_minor, rater_role, created_at").eq("courier_id", user.id).order("created_at", { ascending: false }).limit(10),
+      supabase.from("deliveries").select("fee_minor, tip_minor").eq("courier_id", user.id).eq("payout_status", "owed"),
     ]);
+    owedMinor = ((owedRows as { fee_minor: number; tip_minor: number }[] | null) ?? []).reduce((s, r) => s + Number(r.fee_minor) + Number(r.tip_minor), 0);
     jobs = ((open as Job[] | null) ?? []).map((j) => ({ ...j, distance_km: Number(j.distance_km), fee_minor: Number(j.fee_minor), item_count: Number(j.item_count), km_from_me: j.km_from_me === null ? null : Number(j.km_from_me) }));
     mine = ((active as DeliveryRow[] | null) ?? []).map(normalizeDelivery);
     ratings = ((rated as Rating[] | null) ?? []).map((r) => ({ ...r, tip_minor: Number(r.tip_minor) }));
   }
-  return data({ headerUser, courier, jobs, mine, ratings }, { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } });
+  return data({ headerUser, courier, jobs, mine, ratings, owedMinor, sortedNearMe: isValidPoint(Number(new URL(request.url).searchParams.get("lat")), Number(new URL(request.url).searchParams.get("lng"))) }, { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } });
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -61,12 +66,21 @@ const COURIER_BADGE = {
 } as const;
 
 export default function CourierDashboard({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, courier, jobs, mine, ratings } = loaderData;
+  const { headerUser, courier, jobs, mine, ratings, owedMinor, sortedNearMe } = loaderData;
   const [params] = useSearchParams();
   const busy = useNavigation().state !== "idle";
   const money = (m: number) => formatMoney({ amountMinor: m, currency: "ETB" });
   const active = mine.filter((d) => ["accepted", "picked_up", "arrived", "delivered"].includes(d.status));
   const done = mine.filter((d) => d.status === "completed");
+  const owed = owedMinor;
+  useAutoRefresh(courier?.status === "approved", 30000); // new jobs appear without reloading
+
+  // Sort jobs nearest first automatically when the phone already allows location
+  useEffect(() => {
+    if (sortedNearMe || courier?.status !== "approved" || !navigator.permissions) return;
+    navigator.permissions.query({ name: "geolocation" as PermissionName }).then((p) => { if (p.state === "granted") findNearMe(); }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const earned = done.reduce((s, d) => s + d.fee_minor, 0);
   const tips = ratings.reduce((s, r) => s + r.tip_minor, 0);
 
@@ -122,8 +136,11 @@ export default function CourierDashboard({ loaderData, actionData }: Route.Compo
                 <div className="mt-6 grid gap-4 sm:grid-cols-3">
                   <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{active.length}</p><p className="text-sm text-slate-600">Active deliveries (max 3)</p></div>
                   <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{money(earned)}</p><p className="text-sm text-slate-600">Delivery fees (last {done.length} completed)</p></div>
-                  <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{money(tips)}</p><p className="text-sm text-slate-600">Tips reported (recent ratings)</p></div>
+                  <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{money(tips + done.reduce((s, d) => s + d.tip_minor, 0))}</p><p className="text-sm text-slate-600">Tips (recent)</p></div>
                 </div>
+                {owed > 0 && (
+                  <p className="mt-4 rounded-2xl bg-brand-50 p-4 text-sm text-brand-800">💳 Marzeneb owes you <strong>{money(owed)}</strong> from fees and tips buyers paid online. It will be sent to your {courier.payout_method} account.</p>
+                )}
 
                 {active.length > 0 && (
                   <section className="mt-8">

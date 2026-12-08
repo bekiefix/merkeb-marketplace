@@ -158,6 +158,7 @@ describe("pages work right-to-left (Arabic)", () => {
     "components/ProductCard.tsx", "components/ServiceCard.tsx", "components/SearchFilters.tsx", "components/BuyBox.tsx",
     "components/ListingGallery.tsx", "components/ReviewList.tsx", "components/OrderTimeline.tsx",
     "components/TicketThread.tsx", "components/InstallApp.tsx", "components/SponsoredStrip.tsx", "components/StarInput.tsx",
+    "components/Slideshow.tsx", "components/ProductRow.tsx", "components/CategoryFilters.tsx", "routes/home.tsx", "routes/category.tsx",
   ];
   const LEFT_RIGHT = /(?<![\w-])(-?(?:ml|mr|pl|pr|left|right)-[\w[]|text-(?:left|right)\b|rounded-(?:bl|br|tl|tr|l|r)(?:-|\b)|border-(?:l|r)(?:-\d|\b(?!-)))/;
 

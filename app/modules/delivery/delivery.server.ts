@@ -158,12 +158,16 @@ export type DeliveryRow = {
   last_lng: number | null;
   last_location_at: string | null;
   created_at: string;
+  fee_method: "cash" | "transfer" | "online" | null;
+  tip_minor: number;
+  fee_paid_online_at: string | null;
+  payout_status: "none" | "owed" | "paid";
 };
 export const DELIVERY_COLUMNS =
-  "id, order_id, seller_order_id, store_id, status, courier_id, pickup_lat, pickup_lng, drop_lat, drop_lng, distance_km, fee_minor, seller_handed_at, courier_picked_at, fee_received_at, last_lat, last_lng, last_location_at, created_at";
+  "id, order_id, seller_order_id, store_id, status, courier_id, pickup_lat, pickup_lng, drop_lat, drop_lng, distance_km, fee_minor, seller_handed_at, courier_picked_at, fee_received_at, last_lat, last_lng, last_location_at, created_at, fee_method, tip_minor, fee_paid_online_at, payout_status";
 
 export function normalizeDelivery(r: DeliveryRow): DeliveryRow {
-  return { ...r, distance_km: Number(r.distance_km), fee_minor: Number(r.fee_minor) };
+  return { ...r, distance_km: Number(r.distance_km), fee_minor: Number(r.fee_minor), tip_minor: Number(r.tip_minor ?? 0), payout_status: r.payout_status ?? "none" };
 }
 
 export type CourierCard = {
@@ -230,7 +234,7 @@ export async function loadDeliveriesFor(supabase: SupabaseClient, userId: string
 export async function handleDeliveryAction(supabase: SupabaseClient, form: FormData) {
   const intent = form.get("intent");
   const id = String(form.get("deliveryId") ?? "");
-  if (!["hand-over", "delivery-received", "rate-courier"].includes(String(intent))) return null;
+  if (!["hand-over", "delivery-received", "rate-courier", "fee-method"].includes(String(intent))) return null;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, key: "delivery.msg_failed" as const };
   if (intent === "rate-courier") {
     const r = readRatingForm(form);
@@ -238,8 +242,23 @@ export async function handleDeliveryAction(supabase: SupabaseClient, form: FormD
     const { error } = await supabase.rpc("rate_courier", { target_delivery: id, stars: r.stars, comment: r.comment || null, tip_minor: r.tipMinor });
     return error ? { ok: false, key: "delivery.msg_rate_failed" as const } : { ok: true, key: "delivery.msg_rated" as const };
   }
-  const fn = intent === "hand-over" ? "seller_hand_over" : "buyer_confirm_delivery";
-  const { error } = await supabase.rpc(fn, { target_delivery: id });
+  const method = String(form.get("payMethod") ?? "cash");
+  if (intent === "fee-method") {
+    if (!["cash", "transfer", "online"].includes(method)) return { ok: false, key: "delivery.msg_failed" as const };
+    const { error } = await supabase.rpc("buyer_change_fee_method", { target_delivery: id, pay_method: method });
+    return error ? { ok: false, key: "delivery.msg_failed" as const } : { ok: true, key: "delivery.msg_method_changed" as const };
+  }
+  if (intent === "delivery-received") {
+    if (!["cash", "transfer", "online"].includes(method)) return { ok: false, key: "delivery.msg_failed" as const };
+    const tip = parseBirr(String(form.get("tip") ?? "").trim() || "0", 1000000);
+    if (tip === null) return { ok: false, key: "delivery.msg_bad_tip" as const };
+    const { error } = await supabase.rpc("buyer_confirm_delivery", { target_delivery: id, pay_method: method, tip });
+    if (error) return { ok: false, key: error.message.includes("ONLINE_OFF") ? ("delivery.msg_online_off" as const) : ("delivery.msg_failed" as const) };
+    // Online: go straight to the payment page
+    if (method === "online") return { ok: true, key: "delivery.msg_received" as const, redirect: `/pay/delivery/${id}` };
+    return { ok: true, key: "delivery.msg_received" as const };
+  }
+  const { error } = await supabase.rpc("seller_hand_over", { target_delivery: id });
   if (error) return { ok: false, key: "delivery.msg_failed" as const };
   return { ok: true, key: intent === "hand-over" ? ("delivery.msg_handed" as const) : ("delivery.msg_received" as const) };
 }
