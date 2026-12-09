@@ -1,7 +1,6 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.digital";
 import { pingListing } from "../modules/seo/seo.server";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -85,8 +84,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminDigital({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, items } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/digital" title="Digital product review">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Review the <strong>whole product</strong>: every detail below, every photo (click to enlarge) and <strong>open every file</strong>.

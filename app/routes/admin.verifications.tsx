@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.verifications";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -83,8 +82,7 @@ const TYPE = { individual: "Individual seller", registered_business: "Registered
 export default function AdminVerifications({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, pending, decided } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/verifications" title="Seller verification">
         {actionData?.message && (
           <p role={actionData.ok ? "status" : "alert"} className={`mt-4 rounded-xl p-3 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>{actionData.message}</p>

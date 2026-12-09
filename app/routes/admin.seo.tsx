@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.seo";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { requireStaff } from "../modules/admin/admin.server";
@@ -65,8 +64,7 @@ export default function AdminSeo({ loaderData, actionData }: Route.ComponentProp
   const { headerUser, roles, site, overview, setup, isAdmin } = loaderData;
   const code = "rounded bg-cream px-1.5 py-0.5 font-mono text-xs";
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/seo" title="SEO">
         <h1 className="mt-4 text-2xl font-bold text-ink">🔎 Search engines (SEO)</h1>
         <p className="max-w-3xl text-sm text-slate-600">

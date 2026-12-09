@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.analytics";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { AnalyticsDashboard } from "../components/AnalyticsDashboard";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -24,8 +23,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function AdminAnalytics({ loaderData }: Route.ComponentProps) {
   const { headerUser, roles, report, preset } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="print:hidden"><SiteHeader user={headerUser} /></div>
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/analytics" title="Analytics">
         <h1 className="mt-4 text-2xl font-bold text-ink">📈 Marketplace analytics</h1>
         <div className="mt-4">

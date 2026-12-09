@@ -2,7 +2,6 @@
 import { useRef, useState } from "react";
 import { data, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/account.profile";
-import { SiteHeader } from "../components/SiteHeader";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { profileImageUrl, removeProfileFiles, uploadProfilePhoto } from "../modules/profiles/photos.server";
@@ -105,8 +104,7 @@ export default function AccountProfile({ loaderData, actionData }: Route.Compone
   const flag = (k: string) => (v: boolean) => setRemove((r) => ({ ...r, [k]: v }));
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-4 py-10">
         <div>
           <a href="/account" className="text-sm font-semibold text-brand-700">← Account</a>

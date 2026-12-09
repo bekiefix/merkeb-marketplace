@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.promotions";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -80,8 +79,7 @@ export default function AdminPromotions({ loaderData, actionData }: Route.Compon
   const input = (bad?: string) => `mt-1 w-full rounded-xl border bg-white px-3 py-2 text-sm ${bad ? "border-red-400" : "border-brand-200"}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/promotions" title="Promotion payments">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Sellers pay promotions into Marzeneb's accounts below and type the transaction number. Check that the money

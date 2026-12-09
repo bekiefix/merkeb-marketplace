@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/courier.apply";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import {
   courierErrorText,
@@ -100,8 +99,7 @@ export default function CourierApply({ loaderData, actionData }: Route.Component
   );
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/courier" className="text-sm font-semibold text-brand-700">← Courier dashboard</a>
         <h1 className="mt-3 text-3xl font-bold text-ink">{contactOnly ? "Phone and tip account" : "🛵 Become a Marzeneb courier"}</h1>

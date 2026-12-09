@@ -102,7 +102,7 @@ function text5(v: unknown, max = 80): Text5 {
   const out: Text5 = {};
   if (v && typeof v === "object") for (const l of LOCALES5) {
     const s = (v as Record<string, unknown>)[l];
-    if (typeof s === "string" && s.trim()) out[l] = s.trim().slice(0, max);
+    if (typeof s === "string" && s.trim()) out[l] = s.trim().slice(0, max).trim();
   }
   return out;
 }
@@ -148,4 +148,45 @@ export function cleanDesign(raw: unknown): { design: Omit<SiteDesign, "logo_path
   const announcement: Announcement = { enabled: a.enabled === true, href: safeHref(a.href), text: text5(a.text, 140) };
   if (announcement.enabled && !announcement.text.en) errors.push("Write the announcement in English at least (it is used when a language is missing).");
   return { design: { theme, announcement, menu, footer, home }, errors };
+}
+
+// --- Watch page layout ---------------------------------------------------------
+export const WATCH_PARTS = [
+  { id: "buy", label: "🛍️ Buy now items" },
+  { id: "social", label: "🔗 Social media icons" },
+  { id: "store", label: "🏪 Store name and logo" },
+  { id: "title", label: "🔤 Video title" },
+  { id: "caption", label: "📝 Caption" },
+] as const;
+export type WatchPart = (typeof WATCH_PARTS)[number]["id"];
+export type WatchLayout = {
+  order: WatchPart[];
+  hidden: WatchPart[];
+  actions: "side" | "bottom" | "hidden";
+  buyColor: "gold" | "red" | "green" | "brand" | "white";
+  buyLabel: Text5;
+  itemSize: "chips" | "cards";
+  overlay: "light" | "medium" | "dark";
+};
+export const DEFAULT_WATCH: WatchLayout = {
+  order: ["buy", "social", "store", "title", "caption"], hidden: [], actions: "side", buyColor: "gold", buyLabel: {}, itemSize: "chips", overlay: "medium",
+};
+
+export function cleanWatch(raw: unknown): WatchLayout {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const ids = WATCH_PARTS.map((p) => p.id) as WatchPart[];
+  const order = (Array.isArray(r.order) ? r.order : []).filter((p): p is WatchPart => ids.includes(p as WatchPart));
+  const unique = [...new Set(order)];
+  // Parts missing from the order go at the end, so nothing disappears by mistake
+  ids.forEach((p) => !unique.includes(p) && unique.push(p));
+  const pickOne = <T extends string>(v: unknown, allowed: readonly T[], fallback: T) => (allowed.includes(v as T) ? (v as T) : fallback);
+  return {
+    order: unique,
+    hidden: [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter((p): p is WatchPart => ids.includes(p as WatchPart)))],
+    actions: pickOne(r.actions, ["side", "bottom", "hidden"] as const, "side"),
+    buyColor: pickOne(r.buyColor, ["gold", "red", "green", "brand", "white"] as const, "gold"),
+    buyLabel: text5(r.buyLabel, 16),
+    itemSize: pickOne(r.itemSize, ["chips", "cards"] as const, "chips"),
+    overlay: pickOne(r.overlay, ["light", "medium", "dark"] as const, "medium"),
+  };
 }

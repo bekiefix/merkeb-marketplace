@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.support";
-import { SiteHeader } from "../components/SiteHeader";
 import { TicketStatusBadge } from "../components/TicketThread";
 import { requireAnyRole } from "../modules/auth/roles.server";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -38,8 +37,7 @@ export default function SupportQueue({ loaderData }: Route.ComponentProps) {
   const countFor = (k: QueueFilter) => (k === "open" ? counts.open : k === "answered" ? counts.answered : k === "mine" ? counts.mine : null);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
         <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">Staff</p>
         <h1 className="mt-1 text-3xl font-bold text-ink">Support queue</h1>

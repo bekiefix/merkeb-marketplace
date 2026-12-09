@@ -193,7 +193,7 @@ begin
   update public.assistant_settings
      set enabled = is_enabled, model = new_model, visitor_daily_limit = visitor_limit, user_daily_limit = user_limit,
          monthly_budget_cents = budget_cents, input_usd_per_mtok = input_price, output_usd_per_mtok = output_price,
-         knowledge = coalesce(new_knowledge, ''), updated_at = now();
+         knowledge = coalesce(new_knowledge, ''), updated_at = now() where id;
   perform private.log_admin_action('assistant.settings', 'settings', null, 'AI assistant', why,
     jsonb_build_object('enabled', is_enabled, 'model', new_model, 'budget_cents', budget_cents));
 exception when check_violation then

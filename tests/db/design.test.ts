@@ -108,3 +108,20 @@ describe("popular", () => {
     expect(ids[0].id).toBe(LISTING.phone);
   });
 });
+
+describe("watch layout", () => {
+  const layout = (order: string[], actions = "bottom") =>
+    JSON.stringify({ order, hidden: ["caption"], actions, buyColor: "red", buyLabel: { en: "Shop" }, itemSize: "cards", overlay: "dark" });
+  it("designers save it; bad values are refused; undo brings the old one back", async () => {
+    const before = (await t.as<{ watch: { order: string[] } }>(null, `select watch from public.site_design`))[0].watch;
+    expect(before.order[0]).toBe("buy");
+    await expect(t.as(U.seller, `select public.designer_save_watch('${layout(["social", "buy"])}', 'Try social first')`)).rejects.toThrow(/NOT_ALLOWED/);
+    await expect(t.as(DESIGNER, `select public.designer_save_watch('${layout(["evil"])}', 'Bad part')`)).rejects.toThrow(/INVALID_DESIGN/);
+    await expect(t.as(DESIGNER, `select public.designer_save_watch('${layout(["buy"], "top")}', 'Bad side')`)).rejects.toThrow(/INVALID_DESIGN/);
+    await t.as(DESIGNER, `select public.designer_save_watch('${layout(["social", "buy", "title"])}', 'Social icons first')`);
+    expect((await t.as<{ watch: { order: string[] } }>(null, `select watch from public.site_design`))[0].watch.order).toEqual(["social", "buy", "title"]);
+    const [{ id }] = await t.as<{ id: number }>(DESIGNER, `select id from public.site_design_versions where note = 'Social icons first'`);
+    await t.as(DESIGNER, `select public.designer_restore_design(${id}, 'Undo')`);
+    expect((await t.as<{ watch: { order: string[] } }>(null, `select watch from public.site_design`))[0].watch.order[0]).toBe("buy");
+  });
+});

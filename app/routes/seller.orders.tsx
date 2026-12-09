@@ -1,6 +1,5 @@
 import { data, useSearchParams } from "react-router";
 import type { Route } from "./+types/seller.orders";
-import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
@@ -82,8 +81,7 @@ export default function SellerOrders({ loaderData }: Route.ComponentProps) {
   const [params] = useSearchParams();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 text-3xl font-bold text-ink">Orders</h1>

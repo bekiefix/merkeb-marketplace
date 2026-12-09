@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.listings";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, readSearch, requireStaff } from "../modules/admin/admin.server";
@@ -55,8 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminListings({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, q, only, listings } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/listings" title="Listings">
         <Form method="get" className="mt-4 flex flex-wrap gap-2">
           <label htmlFor="q" className="sr-only">Search listings</label>

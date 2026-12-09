@@ -1,6 +1,5 @@
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.assistant";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -93,8 +92,7 @@ export default function AdminAssistant({ loaderData, actionData }: Route.Compone
   const budgetUsd = (settings?.monthly_budget_cents ?? 0) / 100;
   const spentUsd = (thisMonth?.cost_microusd ?? 0) / 1_000_000;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/assistant" title="AI assistant">
         <h1 className="mt-4 text-2xl font-bold text-ink">✨ AI assistant</h1>
         <p className="max-w-3xl text-sm text-slate-600">

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/account.referrals";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { listMyVouchers } from "../modules/referrals/referrals.server";
 import { readAccountForm } from "../modules/payments/settings.server";
@@ -119,8 +118,7 @@ export default function Referrals({ loaderData, actionData }: Route.ComponentPro
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/account" className="text-sm font-semibold text-brand-700">← My account</a>
         {actionData?.message && (

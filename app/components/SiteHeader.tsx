@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "./Avatar";
+import { ProfileMenu } from "./DashboardShell";
 import { Logo } from "./Logo";
 import { SearchIcon } from "./icons";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -7,7 +8,7 @@ import { useCategoryName, useLocale, useT } from "../i18n/useT";
 import { useDesign } from "../modules/design/useDesign";
 import { pick, safeHref } from "../modules/design/design";
 
-type HeaderUser = { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number; suspended?: boolean; avatarUrl?: string | null };
+type HeaderUser = { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number; suspended?: boolean; avatarUrl?: string | null; areas?: { seller: boolean; courier: boolean; staff: string[] } };
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
   user?: HeaderUser | null;
@@ -72,13 +73,13 @@ export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
               <LanguageSwitcher />
             </div>
             {user ? (
-              <a href="/account" className={`flex items-center gap-2 p-1 ${hover}`}>
-                <Avatar name={user.displayName} url={user.avatarUrl} size={28} />
-                <span className="hidden max-w-36 leading-tight sm:block">
-                  <span className="block truncate text-xs text-brand-200">{t("header.hello", { name: user.displayName })}</span>
-                  <span className="block font-semibold">{t("header.account")}</span>
-                </span>
-              </a>
+              <ProfileMenu user={user} store={!!user.areas?.seller} courier={!!user.areas?.courier} staff={user.areas?.staff ?? []} dark
+                label={
+                  <span className="hidden max-w-36 text-start leading-tight sm:block">
+                    <span className="block truncate text-xs text-brand-200">{t("header.hello", { name: user.displayName })}</span>
+                    <span className="block font-semibold text-white">{t("header.account")}</span>
+                  </span>
+                } />
             ) : (
               <a href="/login" className={`p-1 leading-tight ${hover}`}>
                 <span className="block text-xs text-brand-200">{t("header.hello_sign_in")}</span>

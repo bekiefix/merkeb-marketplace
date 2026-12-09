@@ -1,6 +1,5 @@
 import { data, Form, redirect } from "react-router";
 import type { Route } from "./+types/admin.reports";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -69,8 +68,7 @@ export default function AdminReports({ loaderData, actionData }: Route.Component
   const { headerUser, roles, status, reports, conversation, done } = loaderData;
   const isAdmin = roles.includes("admin");
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/reports" title="Message reports">
         <nav aria-label="Report status" className="mt-4 flex gap-2">
           {FILTERS.map((f) => (

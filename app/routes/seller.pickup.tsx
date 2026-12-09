@@ -1,6 +1,5 @@
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.pickup";
-import { SiteHeader } from "../components/SiteHeader";
 import { MapPicker } from "../components/DeliveryMap";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
@@ -42,8 +41,7 @@ export default function SellerPickup({ loaderData, actionData }: Route.Component
   const { displayName, hasPhone, pickup, enabled } = loaderData;
   const busy = useNavigation().state === "submitting";
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 text-3xl font-bold text-ink">📍 Pickup point for couriers</h1>

@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/seller.analytics";
-import { SiteHeader } from "../components/SiteHeader";
 import { AnalyticsDashboard } from "../components/AnalyticsDashboard";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
@@ -29,8 +28,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function SellerAnalytics({ loaderData }: Route.ComponentProps) {
   const { report, preset, store, headerUser } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="print:hidden"><SiteHeader user={headerUser} /></div>
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <a href="/seller" className="text-sm font-semibold text-brand-700 print:hidden">← Seller dashboard</a>
         <h1 className="mt-2 text-3xl font-bold text-ink">📈 {store.name} — analytics</h1>

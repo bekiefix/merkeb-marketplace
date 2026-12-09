@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.deliveries";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { MapView, useAutoRefresh, type MapPoint } from "../components/DeliveryMap";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -118,8 +117,7 @@ export default function AdminDeliveries({ loaderData, actionData }: Route.Compon
   const input = (bad?: string) => `mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm ${bad ? "border-red-400" : "border-brand-200"}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/deliveries" title="Deliveries">
         {actionData?.message && (
           <p role={actionData.ok ? "status" : "alert"} className={`mt-4 rounded-xl p-3 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>{actionData.message}</p>

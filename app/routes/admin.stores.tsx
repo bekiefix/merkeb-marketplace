@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.stores";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, readSearch, requireStaff } from "../modules/admin/admin.server";
@@ -40,6 +39,11 @@ export async function action({ request }: Route.ActionArgs) {
     if (error) return data({ ok: false, message: adminErrorText(error.message) }, { status: 400, headers });
     return data({ ok: true, message: "✓ Verified badge removed. The seller was notified." }, { headers });
   }
+  if (UUID.test(id) && intent === "clear_social") {
+    const { error } = await supabase.rpc("staff_clear_social_links", { target_store: id, reason: String(form.get("reason") ?? "").slice(0, 1000) });
+    if (error) return data({ ok: false, message: adminErrorText(error.message) }, { status: 400, headers });
+    return data({ ok: true, message: "✓ Social media links removed. The seller was notified." }, { headers });
+  }
   if (!UUID.test(id) || (intent !== "suspend" && intent !== "reactivate")) return data({ ok: false, message: "Unknown action." }, { status: 400, headers });
   const { error } = await supabase.rpc("admin_set_store_status", {
     target_store: id,
@@ -53,8 +57,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminStores({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, q, only, stores } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/stores" title="Stores">
         <Form method="get" className="mt-4 flex flex-wrap gap-2">
           <label htmlFor="q" className="sr-only">Search stores</label>
@@ -91,6 +94,7 @@ export default function AdminStores({ loaderData, actionData }: Route.ComponentP
                   </td>
                   <td className="space-y-2 px-4 py-3 text-right">
                     {s.verification_status === "verified" && <div><ReasonAction intent="revoke" id={s.id} label="Remove ✓" /></div>}
+                    <div><ReasonAction intent="clear_social" id={s.id} label="Remove social links" danger /></div>
                     {s.status === "active" ? <ReasonAction intent="suspend" id={s.id} label="Suspend" danger /> : <ReasonAction intent="reactivate" id={s.id} label="Reactivate" />}
                   </td>
                 </tr>

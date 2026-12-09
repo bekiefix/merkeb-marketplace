@@ -1,8 +1,6 @@
 import { data, redirect } from "react-router";
 import { useT } from "../i18n/useT";
 import type { Route } from "./+types/wishlist";
-import { SiteHeader } from "../components/SiteHeader";
-import { SiteFooter } from "../components/SiteFooter";
 import { ListingGrid } from "../components/ListingGrid";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getWishlist, toggleWishlist } from "../modules/shop/wishlist.server";
@@ -31,8 +29,7 @@ export default function WishlistPage({ loaderData }: Route.ComponentProps) {
   const { headerUser, cards, hiddenCount } = loaderData;
   const t = useT();
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
         <h1 className="text-3xl font-bold text-ink">{t("wish.title")}</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -51,7 +48,6 @@ export default function WishlistPage({ loaderData }: Route.ComponentProps) {
           )}
         </div>
       </main>
-      <SiteFooter />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.disputes";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { requireStaff } from "../modules/admin/admin.server";
@@ -39,8 +38,7 @@ export default function AdminDisputes({ loaderData }: Route.ComponentProps) {
   const { headerUser, roles, show, rows, now } = loaderData;
   const money = (m: number) => formatMoney({ amountMinor: m, currency: "ETB" });
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/disputes" title="Disputes">
         <nav aria-label="Dispute filter" className="mt-4 flex flex-wrap gap-2">
           {FILTERS.map((f) => (

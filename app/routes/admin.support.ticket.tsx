@@ -1,6 +1,5 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.support.ticket";
-import { SiteHeader } from "../components/SiteHeader";
 import { TicketStatusBadge, TicketThread } from "../components/TicketThread";
 import { requireAnyRole } from "../modules/auth/roles.server";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -60,8 +59,7 @@ export default function StaffTicket({ loaderData, actionData }: Route.ComponentP
   const assignedToMe = ticket.assigned_to === myId;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto grid w-full max-w-5xl flex-1 gap-6 px-4 py-10 lg:grid-cols-[1fr_280px]">
         <div className="min-w-0">
           <a href="/admin/support" className="text-sm font-semibold text-brand-700">← Support queue</a>

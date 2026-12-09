@@ -1,6 +1,5 @@
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.order";
-import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
@@ -168,8 +167,7 @@ export default function SellerOrder({ loaderData, actionData }: Route.ComponentP
   const telHref = `tel:${order.contact_phone}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/seller/orders" className="text-sm font-semibold text-brand-700">← Orders</a>
         <h1 className="mt-3 text-2xl font-bold text-ink">{order.order_number}</h1>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.referrals";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -140,8 +139,7 @@ export default function AdminReferrals({ loaderData, actionData }: Route.Compone
   const heavy = new Set(referrals.filter((r) => r.inviter_total_invites >= 20).map((r) => r.inviter_email));
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/referrals" title="Invite programme">
         {actionData?.message && (
           <p role={actionData.ok ? "status" : "alert"} className={`mt-4 rounded-xl p-3 text-sm ${actionData.ok ? "bg-brand-50 text-brand-800" : "bg-red-50 text-red-800"}`}>{actionData.message}</p>

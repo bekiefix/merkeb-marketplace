@@ -1,53 +1,12 @@
 import type { ReactNode } from "react";
 import { Form } from "react-router";
 
-// Layout for every staff page: tabs on top, depending on the person's roles.
-const TABS = [
-  { href: "/admin", label: "📊 Dashboard", roles: ["admin", "moderator"] },
-  { href: "/admin/analytics", label: "📈 Analytics", roles: ["admin", "moderator"] },
-  { href: "/admin/users", label: "👥 Users", roles: ["admin"] },
-  { href: "/admin/staff", label: "🪪 Staff roles", roles: ["admin"] },
-  { href: "/admin/design", label: "🎨 Site design", roles: ["admin", "designer"] },
-  { href: "/admin/banners", label: "📣 Banner ads", roles: ["admin", "moderator", "designer"] },
-  { href: "/admin/videos", label: "🎬 Reported videos", roles: ["admin", "moderator"] },
-  { href: "/admin/stores", label: "🏪 Stores", roles: ["admin", "moderator"] },
-  { href: "/admin/listings", label: "📦 Listings", roles: ["admin", "moderator"] },
-  { href: "/admin/digital", label: "💾 Digital review", roles: ["admin", "moderator"] },
-  { href: "/admin/verifications", label: "✓ Verification", roles: ["admin", "moderator"] },
-  { href: "/admin/disputes", label: "⚖️ Disputes", roles: ["admin", "support", "moderator"] },
-  { href: "/admin/reports", label: "🚩 Reports", roles: ["admin", "moderator"] },
-  { href: "/admin/reviews", label: "⭐ Reviews", roles: ["admin", "moderator"] },
-  { href: "/admin/photos", label: "🖼️ Photos", roles: ["admin", "moderator"] },
-  { href: "/admin/seo", label: "🔎 SEO", roles: ["admin", "moderator"] },
-  { href: "/admin/assistant", label: "✨ AI assistant", roles: ["admin"] },
-  { href: "/admin/referrals", label: "🎁 Referrals", roles: ["admin"] },
-  { href: "/admin/payments", label: "💳 Payments & fees", roles: ["admin"] },
-  { href: "/admin/gateways", label: "🔌 Payment gateways", roles: ["admin"] },
-  { href: "/admin/promotions", label: "📣 Promotion payments", roles: ["admin"] },
-  { href: "/admin/couriers", label: "🛵 Couriers", roles: ["admin", "moderator"] },
-  { href: "/admin/deliveries", label: "🗺️ Deliveries", roles: ["admin", "moderator"] },
-  { href: "/admin/support", label: "🛟 Support", roles: ["admin", "support"] },
-  { href: "/admin/audit", label: "📜 Audit log", roles: ["admin"] },
-];
-
-export function AdminShell({ roles, active, title, children }: { roles: string[]; active: string; title: string; children: ReactNode }) {
-  const tabs = TABS.filter((t) => t.roles.some((r) => roles.includes(r)));
+// Body of every staff page. The menu (by role) is in the dashboard sidebar —
+// see app/modules/dashboard/nav.ts.
+export function AdminShell({ title, children }: { roles: string[]; active: string; title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-      <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">Marzeneb staff · {roles.join(", ")}</p>
-      <nav aria-label="Staff sections" className="mt-3 flex flex-wrap gap-2 border-b border-brand-100 pb-3 print:hidden">
-        {tabs.map((t) => (
-          <a
-            key={t.href}
-            href={t.href}
-            aria-current={active === t.href ? "page" : undefined}
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${active === t.href ? "bg-brand-700 text-white" : "bg-white text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50"}`}
-          >
-            {t.label}
-          </a>
-        ))}
-      </nav>
-      <h1 className="mt-6 text-3xl font-bold text-ink">{title}</h1>
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+      <h1 className="text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
       {children}
     </main>
   );

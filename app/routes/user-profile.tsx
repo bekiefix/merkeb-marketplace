@@ -3,6 +3,8 @@ import { data } from "react-router";
 import type { Route } from "./+types/user-profile";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
+import { SocialLinks } from "../components/SocialLinks";
+import { getSocialLinks } from "../modules/stores/social.server";
 import { Avatar } from "../components/Avatar";
 import { ReportPhoto } from "../components/ReportPhoto";
 import { VerifiedBadge } from "../components/VerifiedBadge";
@@ -29,6 +31,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase.from("stores").select("id, name, slug, city, tagline, logo_path, verification_status").eq("owner_id", params.id).eq("status", "active").maybeSingle(),
   ]);
   if (!p) throw new Response("Not found", { status: 404, headers });
+  const socials = store ? await getSocialLinks(supabase, [store.id as string]) : {};
   return data({
     headerUser,
     isMe: user?.id === params.id,
@@ -39,6 +42,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     store: store ? {
       name: store.name as string, slug: store.slug as string, city: (store.city as string | null) ?? null, tagline: (store.tagline as string | null) ?? null,
       logoUrl: profileImageUrl(store.logo_path as string | null), verified: store.verification_status === "verified",
+      social: socials[store.id as string] ?? [],
     } : null,
   }, { headers });
 }
@@ -77,6 +81,11 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
               </span>
               <span aria-hidden="true" className="text-brand-700 rtl:rotate-180">→</span>
             </a>
+          )}
+          {store && (
+            <div className="mt-2">
+              <SocialLinks links={store.social} storeName={store.name} storeSlug={store.slug} />
+            </div>
           )}
         </section>
       </main>

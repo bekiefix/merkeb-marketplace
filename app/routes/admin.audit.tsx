@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.audit";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { requireStaff } from "../modules/admin/admin.server";
@@ -33,8 +32,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function AdminAudit({ loaderData }: Route.ComponentProps) {
   const { headerUser, roles, type, rows } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/audit" title="Audit log">
         <p className="mt-2 text-sm text-slate-600">Every staff action, newest first. Entries can't be edited or deleted — not even by admins.</p>
         <Form method="get" className="mt-4 flex gap-2">

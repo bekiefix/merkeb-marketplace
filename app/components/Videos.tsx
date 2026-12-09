@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFetcher, useNavigate } from "react-router";
 import type { VideoItem } from "../modules/videos/videos.server";
 import type { ListingCard } from "../modules/catalog/listings.server";
@@ -6,6 +7,10 @@ import { compactCount, embedUrl } from "../modules/videos/videos";
 import { formatMoney } from "../lib/money";
 import { useLocale, useT, useTx } from "../i18n/useT";
 import { BoxIcon } from "./icons";
+import { Avatar } from "./Avatar";
+import { SocialIcons } from "./SocialLinks";
+import { CommentsSheet, FollowAvatar, ShareSheet } from "./VideoSocial";
+import { DEFAULT_WATCH, pick, type WatchLayout } from "../modules/design/design";
 
 // ---------------------------------------------------------------------------
 // Player: shows the picture first; YouTube/TikTok load only after a tap.
@@ -114,11 +119,20 @@ const cardInfo = (c: ListingCard) =>
     ? { title: c.product.title, img: c.product.imageUrl, price: c.product.price, service: false, href: c.product.href ?? "#" }
     : { title: c.service.title, img: c.service.seller.logoUrl ?? undefined, price: c.service.startingPrice, service: true, href: c.service.href ?? "#" };
 
-export function TaggedItems({ video, dark = false }: { video: VideoItem; dark?: boolean }) {
+const BUY_COLOR: Record<WatchLayout["buyColor"], string> = {
+  gold: "bg-gold-400 text-ink", red: "bg-red-600 text-white", green: "bg-green-600 text-white",
+  brand: "bg-brand-700 text-white", white: "bg-white text-ink ring-1 ring-slate-300",
+};
+
+export function TaggedItems({ video, dark = false, layout = DEFAULT_WATCH, preview = false }: { video: VideoItem; dark?: boolean; layout?: WatchLayout; preview?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const [open, setOpen] = useState<string | null>(null);
   if (video.items.length === 0) return null;
+  const custom = pick(layout.buyLabel, locale);
+  const label = (service: boolean) => custom || (service ? t("video.order_now") : t("video.buy_now"));
+  const btn = BUY_COLOR[layout.buyColor];
+  const cards = layout.itemSize === "cards";
   return (
     <>
       <p className={`text-xs font-semibold uppercase tracking-wide ${dark ? "text-gold-300" : "text-gold-800"}`}>🛍️ {t("video.shop")}</p>
@@ -126,17 +140,17 @@ export function TaggedItems({ video, dark = false }: { video: VideoItem; dark?: 
         {video.items.map(({ id, card }) => {
           const c = cardInfo(card);
           return (
-            <li key={id} className="w-64 shrink-0">
-              <button type="button" onClick={() => setOpen(id)}
-                className="flex w-full items-center gap-2 rounded-xl bg-white p-1.5 text-start text-ink shadow ring-1 ring-black/5 hover:ring-gold-400">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50 text-brand-300">
+            <li key={id} className={cards ? "w-40 shrink-0" : "w-64 shrink-0"}>
+              <button type="button" onClick={() => !preview && setOpen(id)}
+                className={`w-full rounded-xl bg-white p-1.5 text-start text-ink shadow ring-1 ring-black/5 hover:ring-gold-400 ${cards ? "block" : "flex items-center gap-2"}`}>
+                <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50 text-brand-300 ${cards ? "aspect-[4/3] w-full" : "h-12 w-12"}`}>
                   {c.img ? <img src={c.img} alt="" className="h-full w-full object-cover" /> : <BoxIcon className="h-6 w-6" />}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs">{c.title}</span>
+                <span className={`min-w-0 flex-1 ${cards ? "mt-1 block" : ""}`}>
+                  <span className={`block text-xs ${cards ? "line-clamp-2" : "truncate"}`}>{c.title}</span>
                   <span className="block truncate text-sm font-bold">{formatMoney(c.price, locale)}</span>
                 </span>
-                <span className="shrink-0 rounded-full bg-gold-400 px-2.5 py-1 text-[11px] font-bold">{c.service ? t("video.order_now") : t("video.buy_now")}</span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${btn} ${cards ? "mt-1.5 block text-center" : ""}`}>{label(c.service)}</span>
               </button>
             </li>
           );
@@ -146,6 +160,41 @@ export function TaggedItems({ video, dark = false }: { video: VideoItem; dark?: 
     </>
   );
 }
+
+/** The parts under a video, in the order the Designer chose. */
+export function VideoInfo({ video, layout, compact = false, preview = false }: { video: VideoItem; layout: WatchLayout; compact?: boolean; preview?: boolean }) {
+  const parts = layout.order.filter((p) => !layout.hidden.includes(p));
+  return (
+    <div className="space-y-2">
+      {parts.map((part) => {
+        switch (part) {
+          case "buy":
+            return video.items.length ? <div key={part}><TaggedItems video={video} dark layout={layout} preview={preview} /></div> : null;
+          case "social":
+            return video.store.social.length ? <div key={part} className="-my-1"><SocialIcons links={video.store.social} dark /></div> : null;
+          case "store":
+            return (
+              <a key={part} href={preview ? undefined : `/store/${video.store.slug}?tab=videos`} className="flex items-center gap-2 font-semibold hover:underline">
+                <Avatar name={video.store.name} url={video.store.logoUrl} size={compact ? 28 : 36} />
+                <span className="truncate">{video.store.name}</span>
+                {video.store.verified && <span aria-label="Verified" className="text-gold-300">✔</span>}
+              </a>
+            );
+          case "title":
+            return <p key={part} className={`${compact ? "line-clamp-2 text-sm" : "text-lg"} font-bold leading-snug`}>{video.title}</p>;
+          case "caption":
+            return video.caption ? <p key={part} className={`${compact ? "line-clamp-1" : "line-clamp-4"} text-sm text-white/80`}>{video.caption}</p> : null;
+        }
+      })}
+    </div>
+  );
+}
+
+export const OVERLAY: Record<WatchLayout["overlay"], string> = {
+  light: "from-black/50 via-black/20",
+  medium: "from-black/90 via-black/60",
+  dark: "from-black via-black/85",
+};
 
 type Quick = { id: string; card: ListingCard; department: "physical" | "digital" | "service"; stock: number; description: string; signedIn: boolean; isOwner: boolean };
 
@@ -246,35 +295,30 @@ function QuickView({ listingId, videoId, onClose }: { listingId: string; videoId
 // ---------------------------------------------------------------------------
 // Like / share / report buttons
 // ---------------------------------------------------------------------------
-export function VideoActions({ video, signedIn, vertical = true }: { video: VideoItem; signedIn: boolean; vertical?: boolean }) {
+export function VideoActions({ video, signedIn, vertical = true, isOwner = false, openComments = false }: {
+  video: VideoItem; signedIn: boolean; vertical?: boolean; isOwner?: boolean; openComments?: boolean;
+}) {
   const t = useT();
   const tx = useTx();
   const locale = useLocale();
   const like = useFetcher<{ ok: boolean; liked?: boolean; likes?: number; key: string }>();
-  const report = useFetcher<{ ok: boolean; key: string }>();
-  const [copied, setCopied] = useState(false);
-  const [reporting, setReporting] = useState(false);
+  const [sheet, setSheet] = useState<"comments" | "share" | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // From a notification link (?comments=1): open the comments on the visible copy of these buttons
+  useEffect(() => {
+    if (openComments && rootRef.current && rootRef.current.offsetParent !== null) setSheet("comments");
+  }, [openComments]);
+  const [comments, setComments] = useState(video.comments);
+  const [shares, setShares] = useState(video.shares);
   const liked = like.data?.ok ? !!like.data.liked : video.liked;
   const likes = like.data?.ok ? like.data.likes ?? video.likes : video.likes;
 
-  const share = async () => {
-    const url = `${window.location.origin}/watch/${video.id}`;
-    try {
-      if (navigator.share) await navigator.share({ title: video.title, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // closed the share sheet
-    }
-  };
   const btn = "flex flex-col items-center gap-0.5 text-xs font-semibold text-white drop-shadow";
-  const circle = "flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-xl hover:bg-black/65";
+  const circle = "flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-xl hover:bg-black/65 sm:h-11 sm:w-11";
 
   return (
-    <div className={`flex ${vertical ? "flex-col" : "flex-row"} items-center gap-4`}>
+    <div ref={rootRef} className={`flex ${vertical ? "flex-col gap-3" : "flex-row gap-4"} items-center`}>
+      <FollowAvatar video={video} signedIn={signedIn} isOwner={isOwner} />
       {signedIn ? (
         <like.Form method="post" action="/api/videos">
           <input type="hidden" name="intent" value="like" />
@@ -289,32 +333,18 @@ export function VideoActions({ video, signedIn, vertical = true }: { video: Vide
           <span className={circle}>♡</span>{compactCount(likes, locale)}
         </a>
       )}
-      <button type="button" onClick={share} className={btn} aria-label={t("video.share")}>
-        <span className={circle}>↗</span>{copied ? t("video.copied") : t("video.share")}
+      <button type="button" onClick={() => setSheet("comments")} className={btn} aria-haspopup="dialog" aria-label={t("comments.count", { count: comments })}>
+        <span className={circle}>💬</span>{compactCount(comments, locale)}
+      </button>
+      <button type="button" onClick={() => setSheet("share")} className={btn} aria-haspopup="dialog" aria-label={t("video.share")}>
+        <span className={circle}>↗</span>{shares > 0 ? compactCount(shares, locale) : t("video.share")}
       </button>
       <span className={btn} aria-label={t("video.views", { count: compactCount(video.views, locale) })}>
         <span className={circle}>👁</span>{compactCount(video.views, locale)}
       </span>
-      {signedIn && (
-        report.data?.ok ? (
-          <span role="status" className="max-w-24 text-center text-[11px] text-white">{tx(report.data.key)}</span>
-        ) : reporting ? (
-          <report.Form method="post" action="/api/videos" className="flex flex-col gap-1 rounded-xl bg-white p-2 text-xs text-ink shadow">
-            <input type="hidden" name="intent" value="report" />
-            <input type="hidden" name="id" value={video.id} />
-            <label className="sr-only" htmlFor={`vr-${video.id}`}>{t("video.report")}</label>
-            <select id={`vr-${video.id}`} name="reason" className="rounded border border-slate-300 px-1 py-1">
-              {(["scam", "spam", "abuse", "prohibited_item", "other"] as const).map((r) => <option key={r} value={r}>{tx(`photo.reason_${r}`)}</option>)}
-            </select>
-            <button className="rounded-full bg-red-700 px-2 py-1 font-semibold text-white">{t("photo.report_send")}</button>
-            <button type="button" onClick={() => setReporting(false)} className="text-slate-600">{t("photo.cancel")}</button>
-          </report.Form>
-        ) : (
-          <button type="button" onClick={() => setReporting(true)} className={btn} aria-label={t("video.report")}>
-            <span className={circle}>🚩</span>
-          </button>
-        )
-      )}
+      {/* Pop-ups go straight into the page body, so the video overlay can't block typing or taps */}
+      {sheet === "comments" && createPortal(<CommentsSheet video={video} signedIn={signedIn} onClose={() => setSheet(null)} onCount={setComments} />, document.body)}
+      {sheet === "share" && createPortal(<ShareSheet video={video} canReport={signedIn && !isOwner} onClose={() => setSheet(null)} onShared={() => setShares((n) => n + 1)} />, document.body)}
     </div>
   );
 }

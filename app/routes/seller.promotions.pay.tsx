@@ -1,6 +1,5 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.promotions.pay";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
 import { getPaymentSettings } from "../modules/payments/settings.server";
@@ -84,8 +83,7 @@ export default function PayPromotion({ loaderData, actionData }: Route.Component
   const NOTICE = { pending: "The payment isn't confirmed yet. If money left your account, wait a minute and reload this page.", failed: "The online payment didn't go through. Nothing was charged — you can try again.", late: "Your payment arrived after this promotion had closed. Marzeneb will refund it." } as const;
   const busy = useNavigation().state === "submitting";
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-12">
         <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-100">
           {testPayments && <p className="text-xs font-semibold uppercase tracking-wider text-gold-700">🧪 Test payment page</p>}

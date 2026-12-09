@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.payment-accounts";
-import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import {
@@ -64,8 +63,7 @@ export default function SellerPaymentAccounts({ loaderData, actionData }: Route.
     `mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 ${bad ? "border-red-400" : "border-brand-200"}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 text-3xl font-bold text-ink">💳 Payment accounts</h1>

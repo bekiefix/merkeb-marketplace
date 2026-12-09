@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.promotions";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatMoney } from "../lib/money";
@@ -114,8 +113,7 @@ export default function SellerPromotions({ loaderData, actionData }: Route.Compo
   const money = (minor: number) => formatMoney({ amountMinor: minor, currency: "ETB" });
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 text-3xl font-bold text-ink">📣 Promote listings</h1>

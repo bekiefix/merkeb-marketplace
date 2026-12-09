@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/seller.banners";
-import { SiteHeader } from "../components/SiteHeader";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
@@ -109,8 +108,7 @@ export default function SellerBanners({ loaderData, actionData }: Route.Componen
   const price = (n: number) => formatMoney({ amountMinor: n, currency: "ETB" });
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-2 text-3xl font-bold text-ink">📣 Home page banner ads</h1>

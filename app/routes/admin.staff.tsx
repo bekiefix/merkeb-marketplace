@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.staff";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, readSearch, requireStaff } from "../modules/admin/admin.server";
@@ -44,8 +43,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminStaff({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, q, users } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/staff" title="Staff roles">
         <p className="mt-2 max-w-3xl text-slate-600">
           Give people a staff role. Only give roles to people you trust — every change is saved in the audit log.

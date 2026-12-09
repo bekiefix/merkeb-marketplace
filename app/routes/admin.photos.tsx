@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.photos";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -39,8 +38,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminPhotos({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, rows } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/photos" title="Reported photos">
         <h1 className="mt-4 text-2xl font-bold text-ink">🖼️ Reported photos ({rows.length})</h1>
         <p className="max-w-3xl text-sm text-slate-600">Profile photos, covers and store pictures go live straight away. Pictures people reported are listed here, most reported first.</p>

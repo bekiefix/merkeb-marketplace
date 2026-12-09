@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.banners";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -71,8 +70,7 @@ export default function AdminBanners({ loaderData, actionData }: Route.Component
   const price = (n: number) => formatMoney({ amountMinor: n, currency: "ETB" });
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/banners" title="Home page banner ads">
         <p className="mt-2 max-w-3xl text-slate-600">
           Sellers buy a place in the home page slideshow. A banner goes live when an <strong>admin</strong> has confirmed the payment and a

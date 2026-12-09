@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.payments";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -84,8 +83,7 @@ export default function AdminPayments({ loaderData, actionData }: Route.Componen
     `mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 ${bad ? "border-red-400" : "border-brand-200"}`;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/payments" title="Payments and fees">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Choose how buyers pay. The change applies to <strong>new orders only</strong> — orders already placed keep the way

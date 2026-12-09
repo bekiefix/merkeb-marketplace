@@ -1,6 +1,5 @@
 import { data, Form } from "react-router";
 import type { Route } from "./+types/admin.gateways";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -87,8 +86,7 @@ export default function AdminGateways({ loaderData, actionData }: Route.Componen
   const anyOn = gateways.some((g) => g.enabled);
   const input = "mt-1 w-full rounded-xl border border-brand-200 bg-white px-3 py-2 text-sm";
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/gateways" title="Payment gateways">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Switch online payment providers on or off. Their <strong>secret keys are kept in Cloudflare</strong> (never here, never in chat).

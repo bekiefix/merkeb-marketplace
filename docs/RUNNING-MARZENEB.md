@@ -316,3 +316,36 @@ New sites usually take days to weeks to appear in Google. Good titles, real desc
 - Marzeneb stores only the link; the video plays in YouTube's / TikTok's own player. The video must be public and allow embedding. If the seller deletes it on YouTube/TikTok, it stops playing here too.
 - **Reports:** buyers press 🚩; moderators handle them at **Admin → 🎬 Reported videos** (remove = the seller gets a notification with the reason).
 - Feed order: newer videos and ones with more views, likes and buy clicks come first.
+
+## 17. Store social media links, short link and QR code
+
+- **Sellers:** Seller dashboard → **🔗 Social media links and QR code** (or **Edit social media links** on their store page). Type a username or paste the profile link for TikTok, Instagram, Facebook, Telegram, YouTube, WhatsApp (Ethiopian numbers like 0911 22 33 44 are fine), X, LinkedIn or a website (https only). Empty = hidden.
+- **Buyers see them:** one line of small round logo icons in the store info box, under the seller box on every listing, on the owner's profile and next to the store name in Watch. Pointing at an icon shows the @username; a click/tap opens the profile in a new tab (Marzeneb stays open).
+- **Marzeneb icon** (gold, last in the line): opens a small menu with the short link `yoursite/@store-slug`, **Copy**, **Share** and **QR code** (download a print-ready PNG).
+- **Real logos:** run `npm install -D simple-icons` then `node scripts/social-icons.mjs` once (and again after updating simple-icons). It copies the logo shapes into `app/components/social-icon-paths.ts` — commit that file. Logos the package doesn't include (e.g. LinkedIn in newer versions) show a coloured badge.
+- Marzeneb saves only the username and builds the link itself, so a link can only go to the real network.
+- **Staff:** Admin → Stores → **Remove social links** (the seller is told why).
+
+## 18. Watch page layout (Designer)
+
+- Admin → **🎨 Site design** → **▶ Watch page**. Move the parts under each video up or down (Buy now items, social icons, store, title, caption), hide parts, choose where Like/Share/Views go (right side, bottom row or hidden), Buy item size (small or big cards), Buy button colour and text (in 5 languages), and how dark the shade over the video is. The phone preview changes as you edit.
+- Default: **Buy now items first, social icons second**, then store, title and caption.
+- **Publish Watch layout** (with a short reason). Visitors see it within a minute; **History → Restore** undoes it.
+
+## 19. Video comments, sharing and store followers
+
+- **Watch side buttons (like TikTok):** store picture with **+** (follow without leaving the video; ✓ when following) → ♥ like → 💬 comments → ↗ share → 👁 views.
+- **Comments:** signed-in people comment and reply (one level of replies); comments show at once; ♥ likes on comments. The store owner sees a **Store** tag on their own comments, can **Pin** one comment to the top and **Delete** comments on their videos. Authors delete their own; moderators delete any. 100 comments per person per day.
+- **Share pop-up:** Telegram, WhatsApp, Facebook, X (with the video title, product name and link), Copy link, More (the phone's own share menu — TikTok, Instagram and every other app), and a QR code. Share count shows under the button. **Report video** moved into this pop-up.
+- **Followers:** **+ Follow** button and follower count on the store page. Followers get a notification when the store posts a video or publishes a new listing (once per listing).
+- Notifications: store owners hear about new comments; people hear about replies to their comments.
+
+## 20. Dashboards (My account, Seller, Courier, Staff)
+
+- All dashboards share one frame: **menu on the left** (folds into ☰ on phones), **top bar** (search, 🌙 dark mode, 🔔, your picture menu) and a **bottom tab bar on phones**. Red bubbles show counts (orders to ship, payments to check, disputes, tickets…).
+- **Profile card** at the top of the menu: your photo and role; sellers see their store and **View my store**.
+- **Switch areas** from your picture (top right, also in the marketplace header): My account · My orders · Seller dashboard (or Open a free store) · Courier (or Deliver with Marzeneb) · Staff area (staff only) · Sign out.
+- **First pages:** number cards, a small chart (sales / orders / deliveries), a **To do** list and recent activity — `/account`, `/seller`, `/courier`, `/admin`.
+- **Search** in the top bar finds: sellers — orders and listings; staff — users, stores, listings; buyers — their orders; couriers — their deliveries.
+- **Dark mode** is remembered on that device.
+- Staff menus follow roles automatically (edit `app/modules/dashboard/nav.ts` to add a page to a menu).

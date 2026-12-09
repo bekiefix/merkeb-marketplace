@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "../../lib/supabase.server";
 import { profileImageUrl } from "../profiles/photos.server";
 import { findListings, type ListingCard } from "../catalog/listings.server";
-import { DEFAULT_THEME, themeCss, type SiteDesign } from "./design";
+import { cleanWatch, DEFAULT_THEME, DEFAULT_WATCH, themeCss, type SiteDesign, type WatchLayout } from "./design";
 
 export const SITE_BUCKET = "site-images";
 
@@ -26,10 +26,11 @@ export type PublicDesign = {
   menu: SiteDesign["menu"];
   footer: SiteDesign["footer"];
   categories: MenuCategory[];
+  watch: WatchLayout;
 };
 
 const FALLBACK: PublicDesign = {
-  css: "", brand: DEFAULT_THEME.brand, font: "inter", logoUrl: null, announcement: { enabled: false, href: null, text: {} }, menu: [], footer: [], categories: [],
+  css: "", brand: DEFAULT_THEME.brand, font: "inter", logoUrl: null, announcement: { enabled: false, href: null, text: {} }, menu: [], footer: [], categories: [], watch: DEFAULT_WATCH,
 };
 
 let cached: { value: PublicDesign; at: number } | null = null;
@@ -40,10 +41,10 @@ export async function getPublicDesign(): Promise<PublicDesign> {
   try {
     const client = anonClient();
     const [{ data: d }, { data: cats }] = await Promise.all([
-      client.from("site_design").select("theme, logo_path, announcement, menu, footer").maybeSingle(),
+      client.from("site_design").select("*").maybeSingle(),
       client.from("categories").select("slug, name, department, sort_order").is("parent_id", null).order("department").order("sort_order"),
     ]);
-    const design = d as Pick<SiteDesign, "theme" | "logo_path" | "announcement" | "menu" | "footer"> | null;
+    const design = d as (Pick<SiteDesign, "theme" | "logo_path" | "announcement" | "menu" | "footer"> & { watch?: unknown }) | null;
     const value: PublicDesign = design
       ? {
           css: themeCss(design.theme),
@@ -54,6 +55,7 @@ export async function getPublicDesign(): Promise<PublicDesign> {
           menu: design.menu ?? [],
           footer: design.footer ?? [],
           categories: ((cats as MenuCategory[] | null) ?? []).map((c) => ({ slug: c.slug, name: c.name, department: c.department })),
+          watch: cleanWatch(design.watch),
         }
       : FALLBACK;
     cached = { value, at: Date.now() };
@@ -160,5 +162,11 @@ export function designErrorText(message: string) {
   if (message.includes("INVALID_SLIDE") || message.includes("INVALID_DATES")) return "Check the slide: links start with “/” or “https://”, and the end date is after the start date.";
   if (message.includes("NOT_ALLOWED")) return "Your role can't do this.";
   if (message.includes("VERSION_NOT_FOUND") || message.includes("NOT_FOUND")) return "Not found — it may have been deleted.";
-  return "Something went wrong. Please try again.";
+  // A database step (migration) hasn't been run in Supabase yet
+  if (/could not find the function|schema cache|does not exist|PGRST202/i.test(message)) {
+    const step = /designer_save_watch|watch/.test(message) ? "0039_watch_layout.sql" : "the newest migration";
+    return `The database is missing a step: open Supabase → SQL Editor and run ${step}, then try again.`;
+  }
+  console.error("[design] save failed:", message);
+  return `Something went wrong (${message.slice(0, 120)}). Please try again.`;
 }

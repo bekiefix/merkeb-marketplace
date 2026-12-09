@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.verification";
-import { SiteHeader } from "../components/SiteHeader";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
@@ -94,8 +93,7 @@ export default function SellerVerification({ loaderData, actionData }: Route.Com
   const canApply = store.status === "active" && (store.verification === "unverified" || store.verification === "rejected");
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-3 flex items-center gap-3 text-3xl font-bold text-ink">Get verified <VerifiedBadge /></h1>

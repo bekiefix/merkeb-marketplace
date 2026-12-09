@@ -1,7 +1,5 @@
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/orders";
-import { SiteHeader } from "../components/SiteHeader";
-import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { formatMoney } from "../lib/money";
 import { formatDate } from "../lib/format";
@@ -47,8 +45,7 @@ export default function MyOrders({ loaderData }: Route.ComponentProps) {
   const t = useT();
   const locale = useLocale();
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <h1 className="text-3xl font-bold text-ink">{t("orders.title")}</h1>
         {orders.length === 0 ? (
@@ -85,7 +82,6 @@ export default function MyOrders({ loaderData }: Route.ComponentProps) {
           </ul>
         )}
       </main>
-      <SiteFooter />
     </div>
   );
 }

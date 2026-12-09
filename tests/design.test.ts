@@ -60,3 +60,16 @@ describe("category filters", () => {
     expect(readCategoryFilters(new URL("https://x.test/c/p?city=<script>")).city).toBe("");
   });
 });
+
+describe("watch layout", () => {
+  it("keeps every part, drops unknown ones and falls back to safe choices", async () => {
+    const { cleanWatch, DEFAULT_WATCH } = await import("../app/modules/design/design");
+    expect(cleanWatch(undefined)).toEqual(DEFAULT_WATCH);
+    const w = cleanWatch({ order: ["social", "evil", "buy", "social"], hidden: ["caption", "x"], actions: "top", buyColor: "red", buyLabel: { en: "Shop now please now", am: "ግዛ" }, itemSize: "cards", overlay: "dark" });
+    expect(w.order).toEqual(["social", "buy", "store", "title", "caption"]);
+    expect(w.hidden).toEqual(["caption"]);
+    expect(w.actions).toBe("side");
+    expect(w.buyColor).toBe("red");
+    expect(w.buyLabel).toEqual({ en: "Shop now please", am: "ግዛ" });
+  });
+});

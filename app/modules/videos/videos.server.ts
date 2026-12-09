@@ -3,18 +3,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { findListings, type ListingCard } from "../catalog/listings.server";
 import { profileImageUrl } from "../profiles/photos.server";
 import { parseVideoUrl, thumbnailFor, type Platform } from "./videos";
+import { sortLinks, type SocialLink } from "../stores/social";
 
 export type VideoItem = {
   id: string; platform: Platform; ref: string; vertical: boolean; title: string; caption: string | null;
   thumbnail: string | null; views: number; likes: number; createdAt: string; liked: boolean;
-  store: { name: string; slug: string; logoUrl: string | null; verified: boolean };
+  store: { id: string; name: string; slug: string; logoUrl: string | null; verified: boolean; social: SocialLink[]; followers: number; following: boolean };
+  comments: number; shares: number;
   items: { id: string; card: ListingCard }[];
 };
 
 type FeedRow = {
   id: string; platform: Platform; video_ref: string; vertical: boolean; title: string; caption: string | null; thumbnail_url: string | null;
   views: number; likes: number; created_at: string; store_name: string; store_slug_out: string; store_logo: string | null;
-  store_verified: boolean; listing_ids: string[];
+  store_verified: boolean; listing_ids: string[]; store_id: string; comments: number; shares: number; store_followers: number; following: boolean;
 };
 
 export async function getVideos(
@@ -39,12 +41,18 @@ export async function getVideos(
     const id = c.kind === "product" ? c.product.id : c.service.id;
     if (id) byId.set(id, c);
   }
+  // Each store's social links (for the icons next to the store name)
+  const slugs = [...new Set(rows.map((r) => r.store_slug_out))];
+  const { data: storeLinks } = await supabase.from("stores").select("slug, store_social_links(network, handle)").in("slug", slugs);
+  const socialBySlug = new Map(((storeLinks as { slug: string; store_social_links: { network: string; handle: string }[] | null }[] | null) ?? [])
+    .map((s) => [s.slug, sortLinks(s.store_social_links ?? [])]));
   const liked = new Set(((likes.data as { video_id: string }[] | null) ?? []).map((l) => l.video_id));
   return rows.map((r) => ({
     id: r.id, platform: r.platform, ref: r.video_ref, vertical: r.vertical, title: r.title, caption: r.caption,
     thumbnail: thumbnailFor(r.platform, r.video_ref, r.thumbnail_url),
     views: Number(r.views), likes: Number(r.likes), createdAt: r.created_at, liked: liked.has(r.id),
-    store: { name: r.store_name, slug: r.store_slug_out, logoUrl: profileImageUrl(r.store_logo), verified: r.store_verified },
+    store: { id: r.store_id, name: r.store_name, slug: r.store_slug_out, logoUrl: profileImageUrl(r.store_logo), verified: r.store_verified, social: socialBySlug.get(r.store_slug_out) ?? [], followers: Number(r.store_followers ?? 0), following: !!r.following },
+    comments: Number(r.comments ?? 0), shares: Number(r.shares ?? 0),
     items: (r.listing_ids ?? []).flatMap((id) => (byId.get(id) ? [{ id, card: byId.get(id)! }] : [])),
   }));
 }

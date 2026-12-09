@@ -1,8 +1,6 @@
 import { data, Form, redirect, useSearchParams } from "react-router";
 import type { Route } from "./+types/order";
 import { onlinePaymentReady } from "../modules/payments/gateways.server";
-import { SiteHeader } from "../components/SiteHeader";
-import { SiteFooter } from "../components/SiteFooter";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { confirmReceived, getBuyerOrder, getMyReviews, reviewErrorMessage } from "../modules/shop/orders.server";
 import { StarInput } from "../components/StarInput";
@@ -138,8 +136,7 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
   const expires = formatTime(order.expires_at, locale);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         {feePaid && <p role="status" className="mb-6 rounded-xl bg-brand-50 p-4 text-sm font-medium text-brand-800">{t("delivery.fee_paid_thanks")}</p>}
         {paymentNotice && <p role="alert" className="mb-6 rounded-xl bg-gold-50 p-4 text-sm font-medium text-gold-900">{t(`pay.notice_${paymentNotice}`)}</p>}
@@ -393,7 +390,6 @@ export default function OrderPage({ loaderData, actionData }: Route.ComponentPro
           })}
         </p>}
       </main>
-      <SiteFooter />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { data, Form, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/seller.listings.photos";
-import { SiteHeader } from "../components/SiteHeader";
 import { PhotoUploader } from "../components/PhotoUploader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
@@ -84,8 +83,7 @@ export default function ListingPhotos({ loaderData, actionData }: Route.Componen
   const busyId = navigation.state !== "idle" ? navigation.formData?.get("imageId") : null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <a href="/seller/listings" className="text-sm font-semibold text-brand-700">
           ← Your listings

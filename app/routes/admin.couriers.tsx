@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.couriers";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -56,8 +55,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminCouriers({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, status, couriers } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/couriers" title="Couriers">
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Check that the face photo matches the ID card photo and the name and number match the form.

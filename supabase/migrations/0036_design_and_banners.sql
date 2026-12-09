@@ -175,7 +175,7 @@ begin
   returning id into ver;
   update public.site_design
      set theme = new_theme, logo_path = new_logo_path, announcement = new_announcement, menu = new_menu,
-         footer = new_footer, home = new_home, updated_at = now(), updated_by = auth.uid();
+         footer = new_footer, home = new_home, updated_at = now(), updated_by = auth.uid() where id;
   -- keep the last 50 versions
   delete from public.site_design_versions where id not in (select id from public.site_design_versions order by id desc limit 50);
   perform private.log_admin_action('design.save', 'settings', null, 'Site design', why);
@@ -430,7 +430,7 @@ declare why text;
 begin
   if not private.is_admin() then raise exception 'NOT_ALLOWED' using errcode = 'insufficient_privilege'; end if;
   why := private.require_reason(reason);
-  update public.banner_settings set enabled = is_enabled, price_per_day_minor = price_per_day, max_days = max_days_allowed, max_live = max_live_banners;
+  update public.banner_settings set enabled = is_enabled, price_per_day_minor = price_per_day, max_days = max_days_allowed, max_live = max_live_banners where id;
   perform private.log_admin_action('banner.settings', 'settings', null, 'Banner ads', why);
 exception when check_violation then
   raise exception 'INVALID_SETTING' using errcode = 'check_violation';

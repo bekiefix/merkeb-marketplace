@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.videos";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { inspectVideoLink } from "../modules/videos/videos.server";
@@ -120,8 +119,7 @@ export default function SellerVideos({ loaderData, actionData }: Route.Component
   const totals = videos.reduce((a, v) => ({ views: a.views + Number(v.views), likes: a.likes + Number(v.likes), buys: a.buys + Number(v.buy_clicks) }), { views: 0, likes: 0, buys: 0 });
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-2 text-3xl font-bold text-ink">🎬 My videos</h1>

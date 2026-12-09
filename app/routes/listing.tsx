@@ -10,6 +10,8 @@ import { ListingGrid } from "../components/ListingGrid";
 import { ListingGallery } from "../components/ListingGallery";
 import { BuyBox } from "../components/BuyBox";
 import { VideoRow } from "../components/Videos";
+import { SocialIcons } from "../components/SocialLinks";
+import { getSocialLinks } from "../modules/stores/social.server";
 import { getVideos } from "../modules/videos/videos.server";
 import { isSaved } from "../modules/shop/wishlist.server";
 import { getListingImages } from "../modules/catalog/images.server";
@@ -107,7 +109,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     }
   }
 
-  const [more, images, saved, cartRow, reviews, videos] = await Promise.all([
+  const [more, images, saved, cartRow, reviews, videos, socials] = await Promise.all([
     findListings(supabase, { storeId: store.id, excludeId: listing.id, limit: 4 }),
     getListingImages(supabase, listing.id),
     user && !isOwner ? isSaved(supabase, user.id, listing.id) : Promise.resolve(false),
@@ -116,6 +118,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       : Promise.resolve({ data: null }),
     getReviews(supabase, { listingId: listing.id }),
     getVideos(supabase, { listingId: listing.id, limit: 12, userId: user?.id }),
+    getSocialLinks(supabase, [store.id]),
   ]);
   const url = new URL(request.url);
 
@@ -133,6 +136,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       images,
       more,
       videos,
+      social: socials[store.id] ?? [],
       store: {
         id: store.id,
         name: store.name,
@@ -155,7 +159,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store, videos } = loaderData;
+  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store, videos, social } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -308,6 +312,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               </span>
               <span aria-hidden="true" className="inline-block text-brand-700 rtl:rotate-180">→</span>
             </a>
+            {social.length > 0 && <div className="mt-2 px-1"><SocialIcons links={social} /></div>}
             {isOwner && listing.status === "active" && (
               <p className="mt-4 flex gap-4 text-sm font-semibold text-brand-700">
                 <a href={`/seller/listings/${listing.id}`}>{t("listing.edit_this")}</a>

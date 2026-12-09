@@ -1,6 +1,5 @@
 import { data, Form, redirect } from "react-router";
 import type { Route } from "./+types/notifications";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { listNotifications, markNotificationsRead, safeLink } from "../modules/notifications/notifications.server";
 import { useLocale, useT, useTx } from "../i18n/useT";
@@ -70,8 +69,7 @@ export default function Notifications({ loaderData, actionData }: Route.Componen
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold text-ink">{t("notif.title")}</h1>

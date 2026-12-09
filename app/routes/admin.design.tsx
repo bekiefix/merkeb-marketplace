@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { data, Form, redirect, useNavigation, useSubmit } from "react-router";
 import type { Route } from "./+types/admin.design";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell } from "../components/AdminShell";
 import { DesignEditor } from "../components/DesignEditor";
+import { WatchLayoutEditor } from "../components/WatchLayoutEditor";
 import { PhotoCropper } from "../components/PhotoCropper";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { requireStaff } from "../modules/admin/admin.server";
-import { cleanDesign, LOCALES5, type SiteDesign } from "../modules/design/design";
+import { cleanDesign, cleanWatch, LOCALES5, type SiteDesign } from "../modules/design/design";
 import { designErrorText, forgetDesignCache, removeSiteImages, siteImageUrl, uploadSiteImage } from "../modules/design/design.server";
 
 export function meta({}: Route.MetaArgs) {
@@ -20,7 +20,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { roles, headers } = await requireStaff(request, ["admin", "designer"]);
   const { headerUser, supabase } = await getHeaderUser(request);
   const [{ data: design, error }, { data: versions }, { data: slides }, { data: cats }] = await Promise.all([
-    supabase.from("site_design").select("theme, logo_path, announcement, menu, footer, home").maybeSingle(),
+    supabase.from("site_design").select("*").maybeSingle(),
     supabase.from("site_design_versions").select("id, saved_at, note").order("id", { ascending: false }).limit(30),
     supabase.from("home_slides").select("id, image_path, link, alt, sort, active, starts_at, ends_at").order("sort").order("created_at"),
     supabase.from("categories").select("slug, name, parent_id, department").order("department").order("sort_order"),
@@ -31,6 +31,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     {
       headerUser, roles,
       design: { theme: d.theme, announcement: d.announcement, menu: d.menu, footer: d.footer, home: d.home },
+      watch: cleanWatch((design as { watch?: unknown }).watch),
       logoUrl: siteImageUrl(d.logo_path),
       hasLogo: !!d.logo_path,
       versions: (versions as { id: number; saved_at: string; note: string | null }[] | null) ?? [],
@@ -73,6 +74,13 @@ export async function action({ request }: Route.ActionArgs) {
     if (errors.length) return fail(errors.join(" "));
     const { error } = await save(design, current.logo_path, reason);
     return error ? fail(designErrorText(error.message)) : done("Published. Visitors see the new design within a minute.");
+  }
+
+  if (intent === "save_watch") {
+    let raw: unknown;
+    try { raw = JSON.parse(String(form.get("watch") ?? "")); } catch { return fail("The layout could not be read. Reload and try again."); }
+    const { error } = await supabase.rpc("designer_save_watch", { new_watch: cleanWatch(raw), reason });
+    return error ? fail(designErrorText(error.message)) : done("Watch layout published. Visitors see it within a minute.");
   }
 
   if (intent === "logo" || intent === "remove_logo") {
@@ -135,19 +143,18 @@ const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 te
 const local = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
 
 export default function AdminDesign({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, roles, design, logoUrl, hasLogo, versions, slides, categories } = loaderData;
+  const { headerUser, roles, design, watch, logoUrl, hasLogo, versions, slides, categories } = loaderData;
   const busy = useNavigation().state === "submitting";
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/design" title="Site design">
         <p className="mt-2 max-w-3xl text-slate-600">
           Change how Marzeneb looks — no code needed. Every time you publish, the old design is kept below so you can undo.
           Visitors see changes within about a minute.
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Jump to">
-          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
+          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#watch", "Watch page"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
             <a key={h} href={h} className="rounded-full bg-white px-3 py-1 font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">{l}</a>
           ))}
           <a href="/admin/banners" className="rounded-full bg-gold-100 px-3 py-1 font-semibold text-gold-900 ring-1 ring-gold-200">📣 Banner ads to review</a>
@@ -182,6 +189,8 @@ export default function AdminDesign({ loaderData, actionData }: Route.ComponentP
         </section>
 
         <DesignEditor key={JSON.stringify(design)} initial={design} categories={categories} />
+
+        <WatchLayoutEditor key={JSON.stringify(watch)} initial={watch} />
 
         <section id="slides" className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
           <h2 className="text-xl font-bold text-ink">🖼️ Slideshow pictures</h2>

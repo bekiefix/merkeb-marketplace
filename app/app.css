@@ -64,3 +64,41 @@ html[lang="ar"] body {
   .mz-drawer { animation: none; }
   .mz-scroll { scroll-behavior: auto; }
 }
+
+/* ---------------------------------------------------------------------------
+   Dashboards: dark mode (🌙 in the top bar). Pages keep their normal classes;
+   these rules repaint the light surfaces and grey text inside .dash-dark.
+   Buttons in brand/gold colours keep their colours.
+   --------------------------------------------------------------------------- */
+.dash-dark { color-scheme: dark; background-color: #0d1117; color: #e6edf3; }
+.dash-dark .dash-side, .dash-dark .dash-top, .dash-dark .dash-pop { background-color: #161b22; border-color: #30363d; }
+.dash-dark .bg-white, .dash-dark .bg-white\/90, .dash-dark .bg-white\/95 { background-color: #161b22; }
+.dash-dark .bg-cream, .dash-dark .bg-slate-50, .dash-dark .bg-gold-50 { background-color: #1c2128; }
+.dash-dark .bg-slate-100, .dash-dark .bg-brand-50, .dash-dark .bg-gold-100 { background-color: #21262d; }
+.dash-dark .bg-red-50 { background-color: #3a1d1d; }
+.dash-dark .bg-green-50 { background-color: #12301f; }
+.dash-dark .text-ink, .dash-dark .text-slate-900, .dash-dark .text-slate-800 { color: #e6edf3; }
+.dash-dark .text-slate-700, .dash-dark .text-slate-600 { color: #adbac7; }
+.dash-dark .text-slate-500, .dash-dark .text-slate-400 { color: #8b949e; }
+.dash-dark .text-brand-700, .dash-dark .text-brand-800 { color: #5fd3c6; }
+.dash-dark .text-gold-700, .dash-dark .text-gold-800, .dash-dark .text-gold-900 { color: #e3b341; }
+.dash-dark .text-red-700, .dash-dark .text-red-800 { color: #ff7b72; }
+.dash-dark .text-green-700, .dash-dark .text-green-800 { color: #56d364; }
+.dash-dark .border-slate-100, .dash-dark .border-slate-200, .dash-dark .border-slate-300,
+.dash-dark .border-brand-100, .dash-dark .border-brand-200, .dash-dark .divide-slate-100 > * + * { border-color: #30363d; }
+.dash-dark .ring-slate-200, .dash-dark .ring-brand-100, .dash-dark .ring-brand-200, .dash-dark .ring-1 { --tw-ring-color: #30363d; }
+.dash-dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), .dash-dark select, .dash-dark textarea {
+  background-color: #0d1117; color: #e6edf3; border-color: #30363d;
+}
+.dash-dark input::placeholder, .dash-dark textarea::placeholder { color: #6e7681; }
+.dash-dark .hover\:bg-slate-100:hover, .dash-dark .hover\:bg-slate-50:hover, .dash-dark .hover\:bg-brand-50:hover { background-color: #262c36; }
+.dash-dark .hover\:text-ink:hover { color: #ffffff; }
+/* Brand-coloured surfaces (buttons, profile card) stay as they are */
+.dash-dark .bg-brand-700, .dash-dark .bg-gold-400, .dash-dark .bg-red-600 { color: inherit; }
+.dash-dark .bg-brand-700.text-white, .dash-dark .bg-red-600.text-white { color: #ffffff; }
+.dash-dark .bg-gold-400 { color: #1f2933; }
+.dash-dark .divide-slate-100 > *, .dash-dark .divide-y > * { border-color: #30363d; }
+.dash-dark .bg-blue-50 { background-color: #12263f; }
+.dash-dark .bg-purple-50 { background-color: #2a1e3f; }
+.dash-dark .text-blue-700 { color: #79c0ff; }
+.dash-dark .text-purple-700 { color: #d2a8ff; }

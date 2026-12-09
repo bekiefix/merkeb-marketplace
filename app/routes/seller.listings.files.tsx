@@ -1,6 +1,5 @@
 import { data, Form, redirect, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/seller.listings.files";
-import { SiteHeader } from "../components/SiteHeader";
 import { requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { formatBytes } from "../lib/format";
@@ -76,8 +75,7 @@ export default function ListingFiles({ loaderData, actionData }: Route.Component
   const [params] = useSearchParams();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <a href="/seller/listings" className="text-sm font-semibold text-brand-700">← Your listings</a>
         <h1 className="mt-4 text-3xl font-bold text-ink">Download files</h1>

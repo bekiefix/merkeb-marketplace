@@ -30,7 +30,7 @@ export async function action({ request }: Route.ActionArgs) {
   const id = String(form.get("id") ?? "");
   if (!UUID.test(id)) return data({ ok: false, key: "video.error" }, { status: 400 });
 
-  if (intent === "view" || intent === "buy") {
+  if (intent === "view" || intent === "buy" || intent === "share") {
     const { supabase } = createSupabaseServerClient(request);
     await supabase.rpc("record_video_event", { target: id, what: intent });
     return data({ ok: true, key: "" });

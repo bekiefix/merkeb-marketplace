@@ -37,6 +37,8 @@ export type HeaderUser = {
   unreadNotifications: number;
   suspended: boolean;
   avatarUrl: string | null;
+  /** Which dashboards this person has (for the profile menu). */
+  areas?: { seller: boolean; courier: boolean; staff: string[] };
 };
 
 /** Session + what the header shows: "Hi, …", cart count, unread messages and notifications. */
@@ -44,12 +46,15 @@ export async function getHeaderUser(request: Request) {
   const session = await getSessionUser(request);
   let headerUser: HeaderUser | null = null;
   if (session.user) {
-    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications, { data: pub }] = await Promise.all([
+    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications, { data: pub }, { data: store }, { data: courier }, { data: roleRows }] = await Promise.all([
       session.supabase.from("profiles").select("display_name, suspended_at").eq("id", session.user.id).maybeSingle(),
       getCartCount(session.supabase, session.user.id),
       session.supabase.rpc("unread_conversation_count"),
       countUnreadNotifications(session.supabase),
       session.supabase.from("public_profiles").select("avatar_path").eq("user_id", session.user.id).maybeSingle(),
+      session.supabase.from("stores").select("id").eq("owner_id", session.user.id).maybeSingle(),
+      session.supabase.from("couriers").select("status").eq("user_id", session.user.id).maybeSingle(),
+      session.supabase.from("user_roles").select("role").eq("user_id", session.user.id),
     ]);
     headerUser = {
       displayName: profile?.display_name ?? session.user.email ?? "Account",
@@ -58,6 +63,11 @@ export async function getHeaderUser(request: Request) {
       unreadNotifications,
       suspended: Boolean(profile?.suspended_at),
       avatarUrl: profileImageUrl((pub?.avatar_path as string | null | undefined) ?? null),
+      areas: {
+        seller: !!store,
+        courier: (courier as { status?: string } | null)?.status === "approved",
+        staff: ((roleRows as { role: string }[] | null) ?? []).map((r) => r.role),
+      },
     };
   }
   return { ...session, headerUser };

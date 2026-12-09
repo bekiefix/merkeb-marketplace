@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.reviews";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -59,8 +58,7 @@ function Stars({ n }: { n: number }) {
 export default function AdminReviews({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, show, reviews } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/reviews" title="Reviews">
         <nav aria-label="Review filter" className="mt-4 flex flex-wrap gap-2">
           {FILTERS.map((f) => (

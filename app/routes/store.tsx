@@ -7,6 +7,9 @@ import { SiteFooter } from "../components/SiteFooter";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { ListingGrid } from "../components/ListingGrid";
 import { VideoTile } from "../components/Videos";
+import { SocialLinks } from "../components/SocialLinks";
+import { FollowButton } from "../components/VideoSocial";
+import { getSocialLinks } from "../modules/stores/social.server";
 import { getVideos } from "../modules/videos/videos.server";
 import { SortSelect } from "../components/SortSelect";
 import { getHeaderUser } from "../modules/auth/session.server";
@@ -47,7 +50,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const sort = readSort(url);
   const tab = url.searchParams.get("tab") === "videos" ? "videos" : "overview";
-  const [cards, owner, reviews, videos, videoCount] = await Promise.all([
+  const [cards, owner, reviews, videos, videoCount, socials, followers, following] = await Promise.all([
     findListings(supabase, { storeId: store.id, sort, limit: 60 }),
     user
       ? supabase.from("stores").select("id").eq("id", store.id).eq("owner_id", user.id).maybeSingle()
@@ -56,20 +59,25 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     tab === "videos" ? getVideos(supabase, { storeSlug: store.slug, newest: true, limit: 30, userId: user?.id }) : Promise.resolve([]),
     supabase.from("store_videos").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("status", "active")
       .then((r) => r.count ?? 0, () => 0),
+    getSocialLinks(supabase, [store.id]),
+    supabase.from("stores").select("followers").eq("id", store.id).maybeSingle().then((r) => Number((r.data as { followers?: number } | null)?.followers ?? 0), () => 0),
+    user
+      ? supabase.from("store_follows").select("store_id").eq("store_id", store.id).eq("user_id", user.id).maybeSingle().then((r) => !!r.data, () => false)
+      : Promise.resolve(false),
   ]);
 
   return data(
     {
       headerUser, store, isOwner: Boolean(owner.data), cards, sort, reviews, average: averageRating(store.rating_sum, store.review_count),
       logoUrl: profileImageUrl(store.logo_path), coverUrl: profileImageUrl(store.cover_path), signedIn: Boolean(headerUser),
-      tab, videos, videoCount,
+      tab, videos, videoCount, social: socials[store.id] ?? [], followers, following,
     },
     { headers },
   );
 }
 
 export default function StorePage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, store, isOwner, cards, sort, reviews, average, logoUrl, coverUrl, signedIn, tab, videos, videoCount } = loaderData;
+  const { headerUser, store, isOwner, cards, sort, reviews, average, logoUrl, coverUrl, signedIn, tab, videos, videoCount, social, followers, following } = loaderData;
   const verified = store.verification_status === "verified";
   const t = useT();
   const locale = useLocale();
@@ -129,9 +137,17 @@ export default function StorePage({ loaderData }: Route.ComponentProps) {
             )}
           </div>
 
+          <div className="mt-4">
+            <FollowButton storeId={store.id} followers={followers} following={following} signedIn={signedIn} isOwner={isOwner}
+              loginHref={`/login?redirectTo=/store/${store.slug}`} />
+          </div>
           {logoUrl && !isOwner && <ReportPhoto kind="store_logo" target={store.id} signedIn={signedIn} className="mt-2" />}
           {store.tagline && <p className="mt-6 text-lg font-medium text-ink">{store.tagline}</p>}
           {store.description && <p className="mt-2 max-w-3xl whitespace-pre-line text-slate-600">{store.description}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3">
+            <SocialLinks links={social} storeName={store.name} storeSlug={store.slug} />
+            {isOwner && <a href="/seller/social" className="text-xs font-semibold text-brand-700 hover:underline">✏️ {t("social.edit")}</a>}
+          </div>
         </section>
 
         {/* Tabs: Overview (listings + reviews) | Videos */}

@@ -1,6 +1,5 @@
 import { data } from "react-router";
 import type { Route } from "./+types/admin.videos";
-import { SiteHeader } from "../components/SiteHeader";
 import { AdminShell, ReasonAction } from "../components/AdminShell";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { adminErrorText, requireStaff } from "../modules/admin/admin.server";
@@ -37,8 +36,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AdminVideos({ loaderData, actionData }: Route.ComponentProps) {
   const { headerUser, roles, reports } = loaderData;
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <AdminShell roles={roles} active="/admin/videos" title="Reported videos">
         <p className="mt-2 max-w-3xl text-slate-600">Store videos that buyers reported. Watch the video, then remove it (the seller is told why) or keep it.</p>
         {actionData?.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{actionData.error}</p>}

@@ -1,7 +1,6 @@
 import { data, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.store";
 import { pingIndexNow } from "../modules/seo/seo.server";
-import { SiteHeader } from "../components/SiteHeader";
 import { StoreForm } from "../components/StoreForm";
 import { requireUser } from "../modules/auth/session.server";
 import { getMyStore } from "../modules/catalog/stores.server";
@@ -59,8 +58,7 @@ export default function SellerStore({ loaderData, actionData }: Route.ComponentP
   const errors: StoreFormErrors = actionData?.errors ?? {};
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={{ displayName }} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12">
         <a href="/seller" className="text-sm font-semibold text-brand-700">
           ← Seller dashboard

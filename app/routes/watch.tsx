@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { data, useFetcher } from "react-router";
 import type { Route } from "./+types/watch";
 import { SiteHeader } from "../components/SiteHeader";
-import { Avatar } from "../components/Avatar";
-import { TaggedItems, VideoActions, VideoPlayer } from "../components/Videos";
+import { OVERLAY, VideoActions, VideoInfo, VideoPlayer } from "../components/Videos";
+import { useDesign } from "../modules/design/useDesign";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { getVideos, type VideoItem } from "../modules/videos/videos.server";
 import { seoMeta, siteUrlFrom } from "../modules/seo/seo";
@@ -35,9 +35,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   };
   const id = params.id && UUID.test(params.id) ? params.id : undefined;
   if (params.id && !id) throw new Response("Video not found", { status: 404, headers });
-  const [one, rest] = await Promise.all([
+  const [one, rest, mine] = await Promise.all([
     id ? getVideos(supabase, { only: id, userId: user?.id }) : Promise.resolve([]),
     getVideos(supabase, { ...context, limit: 8, userId: user?.id }),
+    user ? supabase.from("stores").select("slug").eq("owner_id", user.id).maybeSingle().then((r) => (r.data?.slug as string | undefined) ?? null) : Promise.resolve(null),
   ]);
   if (id && one.length === 0) throw new Response("Video not found", { status: 404, headers });
   const videos = [...one, ...rest.filter((v) => v.id !== id)];
@@ -46,13 +47,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (context.listingId) qs.set("listing", context.listingId);
   if (context.newest) qs.set("sort", "new");
   return data(
-    { headerUser, videos, first: one[0] ?? null, more: qs.toString(), loaded: rest.length, storeName: context.storeSlug ? rest[0]?.store.name ?? null : null },
+    { headerUser, videos, myStore: mine, openComments: !!id && url.searchParams.get("comments") === "1", first: one[0] ?? null, more: qs.toString(), loaded: rest.length, storeName: context.storeSlug ? rest[0]?.store.name ?? null : null },
     { headers },
   );
 }
 
 export default function Watch({ loaderData }: Route.ComponentProps) {
-  const { headerUser, more, storeName } = loaderData;
+  const { headerUser, more, storeName, myStore, openComments } = loaderData;
   const t = useT();
   const [videos, setVideos] = useState<VideoItem[]>(loaderData.videos);
   const [skip, setSkip] = useState(loaderData.loaded);
@@ -61,6 +62,7 @@ export default function Watch({ loaderData }: Route.ComponentProps) {
   const [playing, setPlaying] = useState<string | null>(loaderData.videos[0]?.id ?? null);
   const feedRef = useRef<HTMLDivElement>(null);
   const loader = useFetcher<{ videos: VideoItem[] }>();
+  const layout = useDesign().watch; // order and look chosen by the Designer
 
   // Add the next videos when they arrive (skip any already shown)
   useEffect(() => {
@@ -137,17 +139,18 @@ export default function Watch({ loaderData }: Route.ComponentProps) {
                   <VideoPlayer video={v} playing={playing === v.id} muted={muted} onPlay={() => setPlaying(v.id)}
                     className={v.vertical ? "h-full max-h-full w-auto max-w-full md:rounded-2xl" : "w-full md:rounded-2xl"} />
 
-                  {/* Phones: actions on the right, info at the bottom (over the video) */}
-                  <div className="absolute bottom-40 end-2 md:hidden"><VideoActions video={v} signedIn={!!headerUser} /></div>
-                  <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-10 text-white md:hidden pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto`}>
-                    <Info video={v} compact />
+                  {/* Phones: actions on the right (or in the info), info at the bottom over the video */}
+                  {layout.actions === "side" && <div className="absolute end-2 top-[15%] md:hidden"><VideoActions video={v} signedIn={!!headerUser} isOwner={v.store.slug === myStore} openComments={openComments && i === 0} /></div>}
+                  <div className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t ${OVERLAY[layout.overlay]} to-transparent px-3 pb-3 pt-10 text-white md:hidden [&_a]:pointer-events-auto [&_button]:pointer-events-auto`}>
+                    <VideoInfo video={v} layout={layout} compact />
+                    {layout.actions === "bottom" && <div className="mt-2"><VideoActions video={v} signedIn={!!headerUser} vertical={false} isOwner={v.store.slug === myStore} openComments={openComments && i === 0} /></div>}
                   </div>
                 </div>
 
                 {/* Computers: info and shop panel beside the video */}
                 <aside className="hidden h-full w-80 shrink-0 flex-col justify-end gap-4 pb-4 text-white md:flex">
-                  <Info video={v} />
-                  <VideoActions video={v} signedIn={!!headerUser} vertical={false} />
+                  <VideoInfo video={v} layout={layout} />
+                  {layout.actions !== "hidden" && <VideoActions video={v} signedIn={!!headerUser} vertical={false} isOwner={v.store.slug === myStore} openComments={openComments && i === 0} />}
                 </aside>
               </section>
             ))}
@@ -163,21 +166,6 @@ export default function Watch({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Info({ video, compact = false }: { video: VideoItem; compact?: boolean }) {
-  return (
-    <div className="space-y-2">
-      <a href={`/store/${video.store.slug}?tab=videos`} className="flex items-center gap-2 font-semibold hover:underline">
-        <Avatar name={video.store.name} url={video.store.logoUrl} size={compact ? 28 : 36} />
-        <span className="truncate">{video.store.name}</span>
-        {video.store.verified && <span aria-label="Verified" className="text-gold-300">✔</span>}
-      </a>
-      <p className={`${compact ? "line-clamp-2 text-sm" : "text-lg"} font-bold leading-snug`}>{video.title}</p>
-      {video.caption && <p className={`${compact ? "line-clamp-1" : "line-clamp-4"} text-sm text-white/80`}>{video.caption}</p>}
-      <TaggedItems video={video} dark />
     </div>
   );
 }

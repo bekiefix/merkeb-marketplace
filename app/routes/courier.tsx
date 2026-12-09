@@ -1,8 +1,9 @@
 import { useEffect } from "react";
+import { Columns } from "../components/charts";
+import { MetricCards, Panel } from "../components/DashboardWidgets";
 import { data, Form, redirect, useNavigation, useSearchParams } from "react-router";
 import type { Route } from "./+types/courier";
 import { useAutoRefresh } from "../components/DeliveryMap";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { courierErrorText, DELIVERY_COLUMNS, getMyCourier, normalizeDelivery, type DeliveryRow } from "../modules/delivery/delivery.server";
 import { averageRating, COURIER_STATUS_LABEL, isValidPoint, VEHICLE_EMOJI, type Vehicle } from "../modules/delivery/delivery";
@@ -92,9 +93,8 @@ export default function CourierDashboard({ loaderData, actionData }: Route.Compo
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
+    <div className="flex flex-col">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-gold-700">Courier</p>
         {params.get("applied") === "1" && <p role="status" className="mt-4 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">✅ Application sent. Marzeneb staff will check it and notify you.</p>}
         {params.get("updated") === "1" && <p role="status" className="mt-4 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">Saved.</p>}
@@ -133,10 +133,22 @@ export default function CourierDashboard({ loaderData, actionData }: Route.Compo
 
             {courier.status === "approved" && (
               <>
-                <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{active.length}</p><p className="text-sm text-slate-600">Active deliveries (max 3)</p></div>
-                  <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{money(earned)}</p><p className="text-sm text-slate-600">Delivery fees (last {done.length} completed)</p></div>
-                  <div className="rounded-2xl bg-white p-5 ring-1 ring-brand-100"><p className="text-3xl font-bold text-ink">{money(tips + done.reduce((s, d) => s + d.tip_minor, 0))}</p><p className="text-sm text-slate-600">Tips (recent)</p></div>
+                <div className="mt-6">
+                  <MetricCards items={[
+                    { label: "Jobs waiting near you", value: String(jobs.length), icon: "📍", tone: jobs.length > 0 ? "gold" : "brand", href: "#jobs" },
+                    { label: "Active deliveries (max 3)", value: String(active.length), icon: "🛵", tone: "blue" },
+                    { label: `Fees · last ${done.length} completed`, value: money(earned), icon: "💰", tone: "green" },
+                    { label: "Tips (recent)", value: money(tips + done.reduce((s, d) => s + d.tip_minor, 0)), icon: "🎁", tone: "red", hint: owed > 0 ? `Marzeneb owes you ${money(owed)}` : undefined },
+                  ]} />
+                </div>
+                <div className="mt-6">
+                  <Panel title="Completed deliveries · last 14 days">
+                    <Columns height={150} label="Deliveries" format={(n) => String(n)}
+                      rows={Array.from({ length: 14 }, (_, i) => {
+                        const day = new Date(Date.now() - (13 - i) * 86400000).toISOString().slice(0, 10);
+                        return { x: day.slice(5), y: done.filter((d) => d.created_at.slice(0, 10) === day).length };
+                      })} />
+                  </Panel>
                 </div>
                 {owed > 0 && (
                   <p className="mt-4 rounded-2xl bg-brand-50 p-4 text-sm text-brand-800">💳 Marzeneb owes you <strong>{money(owed)}</strong> from fees and tips buyers paid online. It will be sent to your {courier.payout_method} account.</p>
@@ -159,7 +171,7 @@ export default function CourierDashboard({ loaderData, actionData }: Route.Compo
                   </section>
                 )}
 
-                <section className="mt-8">
+                <section id="jobs" className="mt-8 scroll-mt-20">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-lg font-bold text-ink">Open jobs</h2>
                     <button type="button" onClick={findNearMe} className="rounded-full border border-brand-700 px-4 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">📍 Nearest to me first</button>

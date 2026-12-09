@@ -66,6 +66,11 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   banner_approved: "✅",
   banner_rejected: "📋",
   video_removed: "🎬",
+  social_links_removed: "🔗",
+  video_comment: "💬",
+  comment_reply: "↩️",
+  store_new_video: "🎬",
+  store_new_listing: "🆕",
 };
 
 export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
@@ -139,6 +144,11 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "banner_approved":
     case "banner_rejected":
     case "video_removed":
+    case "social_links_removed":
+    case "video_comment":
+    case "comment_reply":
+    case "store_new_video":
+    case "store_new_listing":
       return { key: `notif.${kind}` };
     default:
       return null; // unknown kind: show the saved title
