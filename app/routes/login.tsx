@@ -60,6 +60,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
   const confirmed = searchParams.get("confirmed") === "1";
   const confirmFailed = searchParams.get("error") === "confirm";
   const googleFailed = searchParams.get("error") === "google";
+  const facebookFailed = searchParams.get("error") === "facebook";
   const rateLimited = searchParams.get("error") === "rate";
   const t = useT();
   const tx = useTx();
@@ -74,6 +75,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           {t("login.confirm_failed")}
         </p>
       )}
+      {facebookFailed && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-3 text-sm text-red-800">{t("login.facebook_failed")}</p>}
       {(googleFailed || rateLimited) && (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           {googleFailed ? t("login.google_failed") : t("err.rate_limited")}

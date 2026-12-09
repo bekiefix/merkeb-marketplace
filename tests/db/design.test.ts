@@ -125,3 +125,12 @@ describe("watch layout", () => {
     expect((await t.as<{ watch: { order: string[] } }>(null, `select watch from public.site_design`))[0].watch.order[0]).toBe("buy");
   });
 });
+
+describe("facebook login switch", () => {
+  it("designers turn the button on and off; others can't", async () => {
+    expect((await t.as<{ facebook_login: boolean }>(null, `select facebook_login from public.site_design`))[0].facebook_login).toBe(true);
+    await expect(t.as(U.seller, `select public.designer_set_facebook_login(false, 'Turn it off')`)).rejects.toThrow(/NOT_ALLOWED/);
+    await t.as(DESIGNER, `select public.designer_set_facebook_login(false, 'Facebook app not ready yet')`);
+    expect((await t.as<{ facebook_login: boolean }>(null, `select facebook_login from public.site_design`))[0].facebook_login).toBe(false);
+  });
+});

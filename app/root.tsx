@@ -15,6 +15,7 @@ import { getSiteUrl, getVerification } from "./modules/seo/seo.server";
 import { assistantOn } from "./modules/assistant/enabled.server";
 import { AssistantBubble } from "./components/AssistantBubble";
 import { getPublicDesign } from "./modules/design/design.server";
+import { facebookLoginEnabled } from "./lib/facebook-auth.server";
 import "./app.css";
 import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
@@ -54,6 +55,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       assistant: await assistantOn(),
       // Colours, logo, menu and footer chosen by the Designer (cached a minute)
       design: await getPublicDesign(),
+      // The button shows when Facebook is on in Supabase AND the Designer's switch is on
+      facebookLogin: (await getPublicDesign()).facebookLogin && (await facebookLoginEnabled()),
     },
     { headers: { Vary: "Cookie, Accept-Language" } },
   );

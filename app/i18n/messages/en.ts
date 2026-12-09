@@ -1122,6 +1122,8 @@ export const en = {
   "dash.todo_messages": "{count} unread messages",
   "dash.todo_photo": "Add a profile photo",
   "dash.settings": "Profile settings",
+  "auth.facebook": "Continue with Facebook",
+  "login.facebook_failed": "Facebook sign-in didn't work. Please try again or use your email.",
 } as const;
 
 export type MessageKey = keyof typeof en;

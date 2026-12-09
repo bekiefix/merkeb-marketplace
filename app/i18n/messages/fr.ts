@@ -1116,4 +1116,6 @@ export const fr: Partial<Messages> = {
   "dash.todo_messages": "{count} messages non lus",
   "dash.todo_photo": "Ajoutez une photo de profil",
   "dash.settings": "Paramètres du profil",
+  "auth.facebook": "Continuer avec Facebook",
+  "login.facebook_failed": "La connexion Facebook n'a pas fonctionné. Réessayez ou utilisez votre e-mail.",
 };

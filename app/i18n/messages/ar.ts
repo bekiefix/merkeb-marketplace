@@ -1116,4 +1116,6 @@ export const ar: Partial<Messages> = {
   "dash.todo_messages": "{count} رسائل غير مقروءة",
   "dash.todo_photo": "أضف صورة شخصية",
   "dash.settings": "إعدادات الملف الشخصي",
+  "auth.facebook": "المتابعة باستخدام فيسبوك",
+  "login.facebook_failed": "لم ينجح تسجيل الدخول عبر فيسبوك. حاول مرة أخرى أو استخدم بريدك.",
 };

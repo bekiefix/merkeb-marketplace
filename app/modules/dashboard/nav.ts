@@ -46,6 +46,7 @@ export const NAV: Record<Area, NavGroup[]> = {
       { href: "/seller/coupons", label: "Discount codes", icon: "🏷️" },
       { href: "/seller/seo-ideas", label: "SEO keyword ideas", icon: "🔎" },
       { href: "/seller/social", label: "Social links & QR", icon: "🔗" },
+      { href: "/seller/facebook", label: "Facebook & Instagram", icon: "📘" },
     ] },
     { title: "Store settings", items: [
       { href: "/seller/store", label: "Store details", icon: "🏪" },

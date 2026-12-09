@@ -1,12 +1,23 @@
 // "Continue with Google" button + "or" line, used on the sign-in and sign-up pages.
 // A normal link (not a form): the server sends the visitor on to Google.
+import { useRouteLoaderData } from "react-router";
 import { useT } from "../i18n/useT";
+import { ICON_PATHS } from "./social-icon-paths";
 
 export function GoogleButton({ next }: { next?: string | null }) {
   const t = useT();
   const href = `/auth/google${next ? `?next=${encodeURIComponent(next)}` : ""}`;
+  const facebook = (useRouteLoaderData("root") as { facebookLogin?: boolean } | undefined)?.facebookLogin;
+  const fbLogo = ICON_PATHS.facebook;
   return (
     <>
+      {facebook && (
+        <a href={`/auth/facebook${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+          className="mb-3 flex w-full items-center justify-center gap-3 rounded-full bg-[#1877f2] py-3 font-semibold text-white hover:bg-[#166fe5]">
+          {fbLogo ? <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="fill-white"><path d={fbLogo.path} /></svg> : <span aria-hidden="true" className="font-bold">f</span>}
+          {t("auth.facebook")}
+        </a>
+      )}
       <a
         href={href}
         className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white py-3 font-semibold text-ink hover:bg-slate-50"

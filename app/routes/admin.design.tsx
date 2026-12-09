@@ -9,6 +9,7 @@ import { getHeaderUser } from "../modules/auth/session.server";
 import { requireStaff } from "../modules/admin/admin.server";
 import { cleanDesign, cleanWatch, LOCALES5, type SiteDesign } from "../modules/design/design";
 import { designErrorText, forgetDesignCache, removeSiteImages, siteImageUrl, uploadSiteImage } from "../modules/design/design.server";
+import { facebookLoginEnabled } from "../lib/facebook-auth.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Site design — Marzeneb staff" }, { name: "robots", content: "noindex" }];
@@ -32,6 +33,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       headerUser, roles,
       design: { theme: d.theme, announcement: d.announcement, menu: d.menu, footer: d.footer, home: d.home },
       watch: cleanWatch((design as { watch?: unknown }).watch),
+      facebookSwitch: (design as { facebook_login?: boolean }).facebook_login !== false,
+      facebookInSupabase: await facebookLoginEnabled(),
       logoUrl: siteImageUrl(d.logo_path),
       hasLogo: !!d.logo_path,
       versions: (versions as { id: number; saved_at: string; note: string | null }[] | null) ?? [],
@@ -74,6 +77,11 @@ export async function action({ request }: Route.ActionArgs) {
     if (errors.length) return fail(errors.join(" "));
     const { error } = await save(design, current.logo_path, reason);
     return error ? fail(designErrorText(error.message)) : done("Published. Visitors see the new design within a minute.");
+  }
+
+  if (intent === "facebook_login") {
+    const { error } = await supabase.rpc("designer_set_facebook_login", { turn_on: form.get("on") === "1", reason: reason || "Sign-in buttons" });
+    return error ? fail(designErrorText(error.message)) : done(form.get("on") === "1" ? "“Continue with Facebook” switched on." : "“Continue with Facebook” switched off.");
   }
 
   if (intent === "save_watch") {
@@ -143,7 +151,7 @@ const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 te
 const local = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
 
 export default function AdminDesign({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, roles, design, watch, logoUrl, hasLogo, versions, slides, categories } = loaderData;
+  const { headerUser, roles, design, watch, facebookSwitch, facebookInSupabase, logoUrl, hasLogo, versions, slides, categories } = loaderData;
   const busy = useNavigation().state === "submitting";
 
   return (
@@ -154,7 +162,7 @@ export default function AdminDesign({ loaderData, actionData }: Route.ComponentP
           Visitors see changes within about a minute.
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Jump to">
-          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#watch", "Watch page"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
+          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#watch", "Watch page"], ["#signin", "Sign-in buttons"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
             <a key={h} href={h} className="rounded-full bg-white px-3 py-1 font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">{l}</a>
           ))}
           <a href="/admin/banners" className="rounded-full bg-gold-100 px-3 py-1 font-semibold text-gold-900 ring-1 ring-gold-200">📣 Banner ads to review</a>
@@ -191,6 +199,30 @@ export default function AdminDesign({ loaderData, actionData }: Route.ComponentP
         <DesignEditor key={JSON.stringify(design)} initial={design} categories={categories} />
 
         <WatchLayoutEditor key={JSON.stringify(watch)} initial={watch} />
+
+        <section id="signin" className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
+          <h2 className="text-xl font-bold text-ink">🔐 Sign-in buttons</h2>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+            <div className="min-w-0">
+              <p className="font-semibold text-ink">“Continue with Facebook”</p>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Switch: <strong className={facebookSwitch ? "text-green-700" : "text-slate-500"}>{facebookSwitch ? "On" : "Off"}</strong> ·
+                Facebook in Supabase: <strong className={facebookInSupabase ? "text-green-700" : "text-red-700"}>{facebookInSupabase ? "enabled" : "not enabled"}</strong> ·
+                Buyers see the button: <strong>{facebookSwitch && facebookInSupabase ? "yes" : "no"}</strong>
+              </p>
+              {!facebookInSupabase && <p className="mt-1 text-xs text-slate-500">To show it, an admin also enables Facebook in Supabase → Authentication → Sign In / Providers (see the guide, section 21).</p>}
+            </div>
+            <Form method="post" className="flex items-center gap-2">
+              <input type="hidden" name="intent" value="facebook_login" />
+              <input type="hidden" name="on" value={facebookSwitch ? "0" : "1"} />
+              <input type="hidden" name="reason" value={facebookSwitch ? "Turn off Continue with Facebook" : "Turn on Continue with Facebook"} />
+              <button role="switch" aria-checked={facebookSwitch} aria-label="Continue with Facebook"
+                className={`relative h-7 w-12 rounded-full transition ${facebookSwitch ? "bg-green-600" : "bg-slate-300"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${facebookSwitch ? "start-[1.375rem]" : "start-0.5"}`} />
+              </button>
+            </Form>
+          </div>
+        </section>
 
         <section id="slides" className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-brand-100">
           <h2 className="text-xl font-bold text-ink">🖼️ Slideshow pictures</h2>

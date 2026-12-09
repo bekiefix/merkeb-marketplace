@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { data, Form, redirect, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/checkout";
 import { SiteHeader } from "../components/SiteHeader";
 import { FormField } from "../components/FormField";
+import { readVisitSource } from "../lib/visit-source";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getCart } from "../modules/shop/cart.server";
 import { placeOrder, readCheckoutForm, translateCheckoutError, type CheckoutErrors } from "../modules/shop/orders.server";
@@ -114,6 +115,11 @@ export async function action({ request }: Route.ActionArgs) {
     /^[0-9a-f-]{36}$/i.test(voucher) ? voucher : null,
     drop,
   );
+  if (result.ok) {
+    // Where the buyer came from (e.g. "facebook"), kept by their browser for this visit
+    const src = String(form.get("src") ?? "");
+    if (/^[a-z0-9._-]{1,40}$/.test(src)) await supabase.rpc("set_order_source", { target: result.order_id, src });
+  }
   if (!result.ok) {
     const cartLink = /CART_EMPTY|OUT_OF_STOCK|ITEM_UNAVAILABLE|OWN_LISTING/.test(result.code);
     return data({ errors: { form: translateCheckoutError(result.code, t) } as CheckoutErrors, cartLink }, { status: 400, headers });
@@ -177,6 +183,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
           <Form method="post" className="space-y-5 rounded-2xl border border-brand-100 bg-white p-6" noValidate>
+            <VisitSourceInput />
             {errors.form && (
               <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
                 {errors.form} {cartLink && <a href="/cart" className="font-semibold underline">{t("checkout.go_cart")}</a>}
@@ -386,4 +393,11 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
       </main>
     </div>
   );
+}
+
+/** Hidden field with where this visit came from (filled in the browser). */
+function VisitSourceInput() {
+  const [src, setSrc] = useState("");
+  useEffect(() => setSrc(readVisitSource()), []);
+  return <input type="hidden" name="src" value={src} />;
 }

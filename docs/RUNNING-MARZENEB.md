@@ -349,3 +349,22 @@ New sites usually take days to weeks to appear in Google. Good titles, real desc
 - **Search** in the top bar finds: sellers — orders and listings; staff — users, stores, listings; buyers — their orders; couriers — their deliveries.
 - **Dark mode** is remembered on that device.
 - Staff menus follow roles automatically (edit `app/modules/dashboard/nav.ts` to add a page to a menu).
+
+## 21. Facebook & Instagram for stores
+
+Facebook doesn't let websites put listings into **Facebook Marketplace** automatically (only Meta's approved partners such as eBay), and **Facebook/Instagram Shops** are not open to businesses in Ethiopia. So Marzeneb gives sellers these tools instead — every link brings buyers to the Marzeneb product page:
+
+- **Seller dashboard → 📘 Facebook & Instagram**
+  1. **Product feed** link (`/feeds/meta/<store>.csv`) to paste once into Meta Commerce Manager → the store's products can run as Facebook/Instagram **catalog ads** (paid to Meta) that open Marzeneb.
+  2. **Share to Facebook** for each product (Page, profile or group) — Facebook shows the photo, name and price.
+  3. **Marketplace text**: title, price, description with the Marzeneb link, and the photo to download, for sellers who list by hand on Facebook Marketplace.
+  - Cards and a table show visits, orders and sales that came from Facebook/Instagram (and other sources).
+- **Orders by source:** when a buyer arrives from Facebook (or Telegram, Google, a campaign…) and orders in the same visit, the order is marked with that source. Only the word ("facebook") is saved; nothing about the person.
+- **Continue with Facebook** (sign-in): appears on the sign-in and sign-up pages as soon as Facebook is switched on in Supabase:
+  1. developers.facebook.com → **Create app** (type: Consumer / "Authenticate and request data from users with Facebook Login").
+  2. Facebook Login → Settings → **Valid OAuth Redirect URIs**: `https://<your-project>.supabase.co/auth/v1/callback`.
+  3. Copy the **App ID** and **App secret** into Supabase → Authentication → Sign In / Providers → **Facebook** → Enable → Save.
+  4. In Supabase → Authentication → URL Configuration, add your site address (and `http://localhost:5173`) to **Redirect URLs**.
+  5. Put the Facebook app **Live** (it needs a privacy policy address: `https://<your site>/help#privacy`).
+  Never paste the App secret into chat or into the code — only into Supabase.
+- **On/off switch:** Admin → 🎨 Site design → **🔐 Sign-in buttons**. Designers and admins can hide or show “Continue with Facebook” at any time (it shows only when the switch is on **and** Facebook is enabled in Supabase). Needs migration 0043.

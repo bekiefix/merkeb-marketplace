@@ -1116,4 +1116,6 @@ export const om: Partial<Messages> = {
   "dash.todo_messages": "Ergaalee {count} hin dubbifamne",
   "dash.todo_photo": "Suuraa piroofaayilii dabali",
   "dash.settings": "Qindaa'ina piroofaayilii",
+  "auth.facebook": "Facebook'n itti fufi",
+  "login.facebook_failed": "Facebook'n seenuun hin hojjenne. Irra deebi'ii yaali ykn imeelii kee fayyadami.",
 };

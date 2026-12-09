@@ -27,10 +27,12 @@ export type PublicDesign = {
   footer: SiteDesign["footer"];
   categories: MenuCategory[];
   watch: WatchLayout;
+  /** Designer's switch for "Continue with Facebook" (Supabase must also have Facebook on). */
+  facebookLogin: boolean;
 };
 
 const FALLBACK: PublicDesign = {
-  css: "", brand: DEFAULT_THEME.brand, font: "inter", logoUrl: null, announcement: { enabled: false, href: null, text: {} }, menu: [], footer: [], categories: [], watch: DEFAULT_WATCH,
+  css: "", brand: DEFAULT_THEME.brand, font: "inter", logoUrl: null, announcement: { enabled: false, href: null, text: {} }, menu: [], footer: [], categories: [], watch: DEFAULT_WATCH, facebookLogin: true,
 };
 
 let cached: { value: PublicDesign; at: number } | null = null;
@@ -44,7 +46,7 @@ export async function getPublicDesign(): Promise<PublicDesign> {
       client.from("site_design").select("*").maybeSingle(),
       client.from("categories").select("slug, name, department, sort_order").is("parent_id", null).order("department").order("sort_order"),
     ]);
-    const design = d as (Pick<SiteDesign, "theme" | "logo_path" | "announcement" | "menu" | "footer"> & { watch?: unknown }) | null;
+    const design = d as (Pick<SiteDesign, "theme" | "logo_path" | "announcement" | "menu" | "footer"> & { watch?: unknown; facebook_login?: boolean }) | null;
     const value: PublicDesign = design
       ? {
           css: themeCss(design.theme),
@@ -56,6 +58,7 @@ export async function getPublicDesign(): Promise<PublicDesign> {
           footer: design.footer ?? [],
           categories: ((cats as MenuCategory[] | null) ?? []).map((c) => ({ slug: c.slug, name: c.name, department: c.department })),
           watch: cleanWatch(design.watch),
+          facebookLogin: design.facebook_login !== false,
         }
       : FALLBACK;
     cached = { value, at: Date.now() };

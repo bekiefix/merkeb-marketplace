@@ -14,6 +14,7 @@ export default [
   route("api/follow", "routes/api.follow.tsx"),
   route("api/quick/:id", "routes/api.quick.tsx"),
   route("api/dash-search", "routes/api.dash-search.tsx"),
+  route("feeds/meta/:file", "routes/feeds.meta.tsx"),
   route("watch", "routes/watch.tsx", { id: "watch" }),
   route("watch/:id", "routes/watch.tsx", { id: "watch-one" }),
 
@@ -23,6 +24,7 @@ export default [
   route("logout", "routes/logout.tsx"),
   route("auth/confirm", "routes/auth.confirm.tsx"),
   route("auth/google", "routes/auth.google.tsx"),
+  route("auth/facebook", "routes/auth.facebook.tsx"),
   route("auth/callback", "routes/auth.callback.tsx"),
   route("welcome", "routes/welcome.tsx"),
 
@@ -129,6 +131,7 @@ export default [
     route("seller/banners", "routes/seller.banners.tsx"),
     route("seller/videos", "routes/seller.videos.tsx"),
     route("seller/social", "routes/seller.social.tsx"),
+    route("seller/facebook", "routes/seller.facebook.tsx"),
     route("admin/videos", "routes/admin.videos.tsx"),
   ]),
 

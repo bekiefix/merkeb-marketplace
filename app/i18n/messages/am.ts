@@ -1116,4 +1116,6 @@ export const am: Partial<Messages> = {
   "dash.todo_messages": "{count} ያልተነበቡ መልዕክቶች",
   "dash.todo_photo": "የመገለጫ ፎቶ ያክሉ",
   "dash.settings": "የመገለጫ ቅንብሮች",
+  "auth.facebook": "በፌስቡክ ይቀጥሉ",
+  "login.facebook_failed": "የፌስቡክ መግቢያ አልሰራም። እንደገና ይሞክሩ ወይም ኢሜይልዎን ይጠቀሙ።",
 };
