@@ -395,3 +395,15 @@ Admin → Money → 🌍 **Market & countries**. Run migration **0046**.
 - **Live payments:** buyers abroad can only check out when at least one gateway (Chapa, Stripe or PayPal) is **switched on in Live mode**, its secret keys are in Cloudflare, `PAYMENT_SERVER_SECRET` is set, and Payments & fees is on “pay through Marzeneb”. Until then Global mode shows **PROTOTYPE — payment method not configured** at the top of every page and below the footer. Buyers in Ethiopia keep working as before.
 - **Country:** detected by Cloudflare from the visitor's connection; visitors can change it in the footer (it's remembered in a small cookie). Because visitors can change it, this is a business rule, not a security barrier. Each order records the buyer's country.
 - Changes reach every page within about a minute.
+
+## 25. Social media icons (Designer)
+
+Admin → Site design → 🔗 **Social media icons** (`/admin/design/social`). Run migration **0047**. Designers and admins can:
+
+- **Edit** any network: name, icon (upload SVG, PNG or WebP, square, under 200 KB), circle colour (or "None" so the picture fills the circle), and the example/help text sellers see. A live preview shows the icon at its real sizes. Replacing an icon deletes the old file.
+- **Add** a network (Threads, Pinterest, Viber…): give a name and a link pattern like `https://www.threads.net/@{handle}`. Sellers type only their username; links are always built from the pattern (https only).
+- **Hide / Show**: hidden networks disappear for buyers and from the seller form, but sellers' usernames are kept and come back when shown again.
+- **Reorder** with ↑ ↓.
+- **Marzeneb's own accounts**: shown as icons in the website footer.
+
+Uploaded SVG files are refused if they contain scripts, event handlers, outside links or embedded content. Every change asks for a short note and is saved in the audit log.

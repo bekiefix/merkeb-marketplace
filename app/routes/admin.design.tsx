@@ -162,7 +162,7 @@ export default function AdminDesign({ loaderData, actionData }: Route.ComponentP
           Visitors see changes within about a minute.
         </p>
         <nav className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Jump to">
-          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#watch", "Watch page"], ["#signin", "Sign-in buttons"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
+          {[["#theme", "Colours"], ["#logo", "Logo"], ["#announcement", "Announcement"], ["#menu", "Menu"], ["#footer", "Footer"], ["#home", "Home rows"], ["#watch", "Watch page"], ["#signin", "Sign-in buttons"], ["/admin/design/social", "Social icons"], ["#slides", "Slides"], ["#history", "History"]].map(([h, l]) => (
             <a key={h} href={h} className="rounded-full bg-white px-3 py-1 font-semibold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-50">{l}</a>
           ))}
           <a href="/admin/banners" className="rounded-full bg-gold-100 px-3 py-1 font-semibold text-gold-900 ring-1 ring-gold-200">📣 Banner ads to review</a>

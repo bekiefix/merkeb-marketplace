@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouteLoaderData } from "react-router";
-import { displayHandle, linkFor, networkInfo, type SocialLink } from "../modules/stores/social";
+import { displayHandle, linkFor, networkInfo, sortLinks, type NetworkDef, type SocialLink } from "../modules/stores/social";
+import { useNetworks } from "../modules/design/useDesign";
 import { ICON_PATHS } from "./social-icon-paths";
 import { LogoMark } from "./Logo";
 import { qrSvg } from "../lib/qr";
@@ -13,9 +14,22 @@ import { useT } from "../i18n/useT";
 
 const SIZES = { md: { box: "h-7 w-7 sm:h-8 sm:w-8", svg: "h-3.5 w-3.5 sm:h-4 sm:w-4", emoji: "text-xs sm:text-sm" }, sm: { box: "h-7 w-7", svg: "h-3.5 w-3.5", emoji: "text-xs" } };
 
+/** The Designer's uploaded picture, in its circle colour. */
+function Uploaded({ def, className, imgClass }: { def: NetworkDef; className: string; imgClass: string }) {
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`} style={{ backgroundColor: def.bg ?? "transparent" }}>
+      <img src={def.iconUrl!} alt="" className={`${imgClass} object-contain`} loading="lazy" decoding="async" />
+    </span>
+  );
+}
+
 function Icon({ network, size }: { network: SocialLink["network"]; size: keyof typeof SIZES }) {
-  const logo = ICON_PATHS[network];
+  const defs = useNetworks();
+  const n = networkInfo(network, defs);
   const s = SIZES[size];
+  // full-bleed picture when there is no circle colour, else a logo inside the circle
+  if (n.def?.iconUrl) return <Uploaded def={n.def} className={s.box} imgClass={n.def.bg ? s.svg : "h-full w-full"} />;
+  const logo = ICON_PATHS[network];
   if (logo) {
     return (
       <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full ${s.box}`} style={{ backgroundColor: `#${logo.hex}` }}>
@@ -23,14 +37,18 @@ function Icon({ network, size }: { network: SocialLink["network"]; size: keyof t
       </span>
     );
   }
-  const n = networkInfo(network);
-  return <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full ${n.color} ${s.box} ${s.emoji}`}>{n.icon}</span>;
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full ${n.color} ${s.box} ${s.emoji}`}
+      style={n.def?.bg ? { backgroundColor: n.def.bg } : undefined}>{n.icon}</span>
+  );
 }
 
 /** A social network's logo in a coloured circle (used by the Share pop-up). */
 export function SocialIcon({ network, className, logoClass }: { network: SocialLink["network"]; className: string; logoClass: string }) {
+  const defs = useNetworks();
+  const n = networkInfo(network, defs);
+  if (n.def?.iconUrl) return <Uploaded def={n.def} className={className} imgClass={n.def.bg ? logoClass : "h-full w-full"} />;
   const logo = ICON_PATHS[network];
-  const n = networkInfo(network);
   return logo ? (
     <span aria-hidden="true" className={className} style={{ backgroundColor: `#${logo.hex}` }}>
       <svg viewBox="0 0 24 24" className={`${logoClass} fill-white`}><path d={logo.path} /></svg>
@@ -54,16 +72,18 @@ type Props = { links: SocialLink[]; storeName?: string; storeSlug?: string; show
 
 export function SocialLinks({ links, storeName = "", storeSlug, showMarzeneb = true, size = "md", dark = false }: Props) {
   const t = useT();
+  const defs = useNetworks();
+  const shown = sortLinks(links, defs).filter((l) => linkFor(l.network, l.handle, networkInfo(l.network, defs).def));
   const withMarzeneb = showMarzeneb && !!storeSlug;
-  if (links.length === 0 && !withMarzeneb) return null;
+  if (shown.length === 0 && !withMarzeneb) return null;
   return (
     <ul aria-label={t("social.find_us")} className="flex flex-nowrap items-center gap-1 py-2 sm:gap-1.5">
-      {links.map((l) => {
-        const n = networkInfo(l.network);
-        const handle = displayHandle(l.network, l.handle);
+      {shown.map((l) => {
+        const n = networkInfo(l.network, defs);
+        const handle = displayHandle(l.network, l.handle, n.def);
         return (
           <li key={l.network} className="relative shrink-0">
-            <a href={linkFor(l.network, l.handle)} target="_blank" rel="noopener noreferrer nofollow"
+            <a href={linkFor(l.network, l.handle, n.def)} target="_blank" rel="noopener noreferrer nofollow"
               aria-label={`${n.name} ${handle} — ${t("social.new_tab")}`}
               className={`group relative block rounded-full transition hover:scale-110 focus-visible:scale-110 ${dark ? "ring-1 ring-white/40" : ""}`}>
               <Icon network={l.network} size={size} />

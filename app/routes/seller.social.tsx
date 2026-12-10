@@ -1,10 +1,11 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/seller.social";
-import { SocialLinks } from "../components/SocialLinks";
+import { SocialIcon, SocialLinks } from "../components/SocialLinks";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { getSocialLinks } from "../modules/stores/social.server";
-import { NETWORKS, displayHandle, normalizeHandle, type Network } from "../modules/stores/social";
+import { displayHandle, normalizeHandle } from "../modules/stores/social";
+import { getSocialSetup } from "../modules/design/design.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Social media links — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -14,9 +15,10 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user) throw redirect("/login?redirectTo=/seller/social", { headers });
   const store = await requireMyStore(supabase, user.id, headers);
-  const links = (await getSocialLinks(supabase, [store.id as string]))[store.id as string] ?? [];
+  const [linkMap, { networks }] = await Promise.all([getSocialLinks(supabase, [store.id as string]), getSocialSetup(supabase)]);
+  const links = linkMap[store.id as string] ?? [];
   return data(
-    { headerUser, store: { name: store.name as string, slug: store.slug as string }, links },
+    { headerUser, store: { name: store.name as string, slug: store.slug as string }, links, networks: networks.filter((n) => n.enabled) },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -24,13 +26,14 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const { supabase, headers } = await requireUser(request);
   const form = await request.formData();
-  const links: Partial<Record<Network, string>> = {};
+  const links: Record<string, string> = {};
   const bad: string[] = [];
   const values: Record<string, string> = {};
-  for (const n of NETWORKS) {
+  const { networks } = await getSocialSetup(supabase);
+  for (const n of networks.filter((x) => x.enabled)) {
     const typed = String(form.get(n.id) ?? "").slice(0, 300);
     values[n.id] = typed;
-    const clean = normalizeHandle(n.id, typed);
+    const clean = normalizeHandle(n.id, typed, n);
     if (clean === null) bad.push(n.name);
     else if (clean) links[n.id] = clean;
   }
@@ -39,7 +42,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
   const { error } = await supabase.rpc("seller_set_social_links", { links });
   if (error) {
-    const which = /INVALID_([A-Z]+)/.exec(error.message)?.[1];
+    const which = /INVALID_([A-Z0-9_]+)/.exec(error.message)?.[1];
     const msg = which ? `Please check your ${which.toLowerCase()} link.`
       : error.message.includes("STORE_NOT_FOUND") ? "Your store must be active to add links." : "Could not save. Please try again.";
     return data({ error: msg, ok: null, values }, { status: 400, headers });
@@ -48,7 +51,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function SellerSocial({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, store, links } = loaderData;
+  const { headerUser, store, links, networks } = loaderData;
   const busy = useNavigation().state === "submitting";
   const current = Object.fromEntries(links.map((l) => [l.network, l.network === "whatsapp" ? displayHandle(l.network, l.handle) : l.handle]));
 
@@ -65,10 +68,10 @@ export default function SellerSocial({ loaderData, actionData }: Route.Component
         {actionData?.ok && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">✅ {actionData.ok}</p>}
 
         <Form method="post" className="mt-6 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-brand-100">
-          {NETWORKS.map((n) => (
+          {networks.map((n) => (
             <div key={n.id} className="grid items-start gap-2 sm:grid-cols-[10rem_1fr]">
               <label htmlFor={`s-${n.id}`} className="flex items-center gap-2 pt-2 text-sm font-semibold text-ink">
-                <span aria-hidden="true" className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${n.color}`}>{n.icon}</span>
+                <SocialIcon network={n.id} className="flex h-7 w-7 items-center justify-center rounded-full" logoClass="h-3.5 w-3.5" />
                 {n.name}
               </label>
               <div>

@@ -1,5 +1,6 @@
 import { Logo } from "./Logo";
 import { CountryPicker } from "./Market";
+import { SocialLinks } from "./SocialLinks";
 import { useLocale, useT } from "../i18n/useT";
 import { InstallAppButton } from "./InstallApp";
 import { useTestMode } from "../i18n/useTestMode";
@@ -39,6 +40,7 @@ export function SiteFooter() {
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
             {design.logoUrl ? <img src={design.logoUrl} alt="Marzeneb" className="h-9 w-auto max-w-44 object-contain" /> : <Logo variant="white" size={32} />}
             <p className="mt-3 max-w-sm text-brand-200">{t("footer.tagline")}</p>
+            {design.siteSocial.length > 0 && <SocialLinks links={design.siteSocial} showMarzeneb={false} dark />}
             <div className="mt-4">
               <InstallAppButton />
             </div>

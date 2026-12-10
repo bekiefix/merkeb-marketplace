@@ -118,7 +118,8 @@ export const NAV: Record<Area, NavGroup[]> = {
       { href: "/admin/deliveries", label: "Deliveries", icon: "🗺️", roles: ["admin", "moderator"] },
     ] },
     { title: "Site", items: [
-      { href: "/admin/design", label: "Site design", icon: "🎨", roles: ["admin", "designer"], tab: true },
+      { href: "/admin/design", label: "Site design", icon: "🎨", roles: ["admin", "designer"], tab: true, exact: true },
+      { href: "/admin/design/social", label: "Social media icons", icon: "🔗", roles: ["admin", "designer"] },
       { href: "/admin/banners", label: "Banner ads", icon: "📣", roles: ["admin", "moderator", "designer"] },
       { href: "/admin/seo", label: "SEO", icon: "🔎", roles: ["admin", "moderator"] },
       { href: "/admin/assistant", label: "AI assistant", icon: "✨", roles: ["admin"] },

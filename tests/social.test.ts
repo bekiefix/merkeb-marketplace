@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { displayHandle, linkFor, normalizeHandle } from "../app/modules/stores/social";
+import { DEFAULT_NETWORKS, displayHandle, linkFor, normalizeHandle, sortLinks } from "../app/modules/stores/social";
+import { isSafeSvg } from "../app/modules/design/svg";
 import { qrMatrix, qrSvg } from "../app/lib/qr";
 
 describe("social links", () => {
@@ -44,5 +45,32 @@ describe("QR code", () => {
     expect(qrMatrix("https://marzeneb.com/@abebe-phones")).toHaveLength(29);
     expect(qrSvg("x")).toMatch(/^<svg [^>]*viewBox="0 0 29 29"/);
     expect(() => qrMatrix("x".repeat(300))).toThrow(/QR_TOO_LONG/);
+  });
+});
+
+describe("networks added by the Designer", () => {
+  const threads = { ...DEFAULT_NETWORKS[0], id: "threads", name: "Threads", builtin: false, template: "https://www.threads.net/@{handle}", prefix: "@" as const };
+  it("builds links only from the pattern", () => {
+    expect(normalizeHandle("threads", "@abebe.shop", threads)).toBe("abebe.shop");
+    expect(normalizeHandle("threads", "https://www.threads.net/@abebe.shop?x=1", threads)).toBe("abebe.shop");
+    expect(normalizeHandle("threads", "bad handle!", threads)).toBeNull();
+    expect(linkFor("threads", "abebe.shop", threads)).toBe("https://www.threads.net/@abebe.shop");
+    expect(linkFor("threads", "abebe", { ...threads, template: "javascript:{handle}" })).toBe("");
+    expect(displayHandle("threads", "abebe", threads)).toBe("@abebe");
+  });
+  it("orders by the Designer's list and drops hidden ones", () => {
+    const defs = [{ ...threads, sort: 5 }, { ...DEFAULT_NETWORKS[0], sort: 10 }, { ...DEFAULT_NETWORKS[3], enabled: false }];
+    const links = [{ network: "tiktok", handle: "a" }, { network: "telegram", handle: "b" }, { network: "threads", handle: "c" }];
+    expect(sortLinks(links, defs).map((l) => l.network)).toEqual(["threads", "tiktok"]);
+    expect(sortLinks(links).map((l) => l.network)).toEqual(["tiktok", "telegram", "threads"]);
+  });
+  it("accepts only plain SVG icons", () => {
+    expect(isSafeSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="#fff"/></svg>')).toBe(true);
+    expect(isSafeSvg('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg"><use href="#a"/></svg>')).toBe(true);
+    expect(isSafeSvg("<svg><script>alert(1)</script></svg>")).toBe(false);
+    expect(isSafeSvg('<svg onload="alert(1)"></svg>')).toBe(false);
+    expect(isSafeSvg('<svg><a href="https://evil.example">x</a></svg>')).toBe(false);
+    expect(isSafeSvg('<svg><image xlink:href="data:text/html,x"/></svg>')).toBe(false);
+    expect(isSafeSvg("<html><svg></svg></html>")).toBe(false);
   });
 });

@@ -4,6 +4,8 @@ import { getSupabaseConfig } from "../../lib/supabase.server";
 import { profileImageUrl } from "../profiles/photos.server";
 import { findListings, type ListingCard } from "../catalog/listings.server";
 import { cleanWatch, DEFAULT_THEME, DEFAULT_WATCH, themeCss, type SiteDesign, type WatchLayout } from "./design";
+import { isSafeSvg } from "./svg";
+import { DEFAULT_NETWORKS, sortLinks, type NetworkDef, type SocialLink } from "../stores/social";
 
 export const SITE_BUCKET = "site-images";
 
@@ -29,10 +31,15 @@ export type PublicDesign = {
   watch: WatchLayout;
   /** Designer's switch for "Continue with Facebook" (Supabase must also have Facebook on). */
   facebookLogin: boolean;
+  /** Social networks as the Designer set them up (icons, names, order, hidden). */
+  networks: NetworkDef[];
+  /** Marzeneb's own accounts, shown in the footer. */
+  siteSocial: SocialLink[];
 };
 
 const FALLBACK: PublicDesign = {
   css: "", brand: DEFAULT_THEME.brand, font: "inter", logoUrl: null, announcement: { enabled: false, href: null, text: {} }, menu: [], footer: [], categories: [], watch: DEFAULT_WATCH, facebookLogin: true,
+  networks: DEFAULT_NETWORKS, siteSocial: [],
 };
 
 let cached: { value: PublicDesign; at: number } | null = null;
@@ -42,9 +49,10 @@ export async function getPublicDesign(): Promise<PublicDesign> {
   if (cached && Date.now() - cached.at < 60_000) return cached.value;
   try {
     const client = anonClient();
-    const [{ data: d }, { data: cats }] = await Promise.all([
+    const [{ data: d }, { data: cats }, social] = await Promise.all([
       client.from("site_design").select("*").maybeSingle(),
       client.from("categories").select("slug, name, department, sort_order").is("parent_id", null).order("department").order("sort_order"),
+      getSocialSetup(client),
     ]);
     const design = d as (Pick<SiteDesign, "theme" | "logo_path" | "announcement" | "menu" | "footer"> & { watch?: unknown; facebook_login?: boolean }) | null;
     const value: PublicDesign = design
@@ -59,6 +67,7 @@ export async function getPublicDesign(): Promise<PublicDesign> {
           categories: ((cats as MenuCategory[] | null) ?? []).map((c) => ({ slug: c.slug, name: c.name, department: c.department })),
           watch: cleanWatch(design.watch),
           facebookLogin: design.facebook_login !== false,
+          ...social,
         }
       : FALLBACK;
     cached = { value, at: Date.now() };
@@ -68,6 +77,29 @@ export async function getPublicDesign(): Promise<PublicDesign> {
     cached = { value: FALLBACK, at: Date.now() };
     return FALLBACK;
   }
+}
+
+type NetworkRow = {
+  id: string; name: string; builtin: boolean; enabled: boolean; sort: number; icon_path: string | null; bg_color: string | null;
+  link_template: string | null; prefix: string; placeholder: string; help: string;
+};
+
+export function networkFromRow(r: NetworkRow): NetworkDef {
+  return {
+    id: r.id, name: r.name, builtin: r.builtin, enabled: r.enabled, sort: r.sort, iconUrl: siteImageUrl(r.icon_path), bg: r.bg_color,
+    template: r.link_template, prefix: r.prefix === "@" ? "@" : "", placeholder: r.placeholder, help: r.help,
+  };
+}
+
+/** Networks + Marzeneb's own accounts (the built-in list before migration 0047). */
+export async function getSocialSetup(client: SupabaseClient): Promise<{ networks: NetworkDef[]; siteSocial: SocialLink[] }> {
+  const [{ data: nets, error }, { data: mine }] = await Promise.all([
+    client.from("social_networks").select("*").order("sort"),
+    client.from("site_social_links").select("network, handle"),
+  ]);
+  if (error || !nets) return { networks: DEFAULT_NETWORKS, siteSocial: [] };
+  const networks = (nets as NetworkRow[]).map(networkFromRow);
+  return { networks, siteSocial: sortLinks((mine as { network: string; handle: string }[] | null) ?? [], networks) };
 }
 
 /** After a Designer saves, show the change right away on this server. */
@@ -142,9 +174,20 @@ export async function getRow(supabase: SupabaseClient, source: string): Promise<
 const SITE_TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
 
 /** Saves a logo or slide picture into site-images/{folder}/ (Designer only — the database checks). */
-export async function uploadSiteImage(supabase: SupabaseClient, value: FormDataEntryValue | null, folder: "logo" | "slides") {
+export async function uploadSiteImage(supabase: SupabaseClient, value: FormDataEntryValue | null, folder: "logo" | "slides" | "social") {
   const f = value && typeof value === "object" && "arrayBuffer" in value && value.size > 0 ? (value as File) : null;
   if (!f) return { path: null as string | null, error: "Choose a picture first." };
+  if (folder === "social") {
+    // Social icons: SVG, PNG or WebP, small. SVG files are checked for anything that could run.
+    const ext = SOCIAL_TYPES[f.type];
+    if (!ext || f.size > 200 * 1024) return { path: null, error: "Use an SVG, PNG or WebP icon under 200 KB." };
+    if (ext === "svg" && !isSafeSvg(await f.text())) {
+      return { path: null, error: "This SVG can't be used (it contains scripts, links or embedded content). Export a plain SVG icon." };
+    }
+    const path = `social/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from(SITE_BUCKET).upload(path, f, { upsert: false, cacheControl: "31536000", contentType: f.type });
+    return error ? { path: null, error: "Upload failed. Please try again." } : { path, error: null };
+  }
   const max = folder === "logo" ? 512 * 1024 : 2 * 1024 * 1024;
   if (!SITE_TYPES[f.type] || f.size > max) {
     return { path: null, error: `Use a JPG, PNG or WebP picture under ${folder === "logo" ? "500 KB" : "2 MB"}.` };
@@ -153,6 +196,9 @@ export async function uploadSiteImage(supabase: SupabaseClient, value: FormDataE
   const { error } = await supabase.storage.from(SITE_BUCKET).upload(path, f, { upsert: false, cacheControl: "31536000", contentType: f.type });
   return error ? { path: null, error: "Upload failed. Please try again." } : { path, error: null };
 }
+
+const SOCIAL_TYPES: Record<string, string> = { "image/svg+xml": "svg", "image/png": "png", "image/webp": "webp" };
+
 
 export async function removeSiteImages(supabase: SupabaseClient, paths: (string | null | undefined)[]) {
   const list = paths.filter((p): p is string => typeof p === "string" && p.length > 0);

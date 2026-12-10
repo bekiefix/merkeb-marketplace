@@ -134,6 +134,7 @@ export default [
     route("admin/support", "routes/admin.support.tsx"),
     route("admin/support/:id", "routes/admin.support.ticket.tsx"),
     route("admin/design", "routes/admin.design.tsx"),
+    route("admin/design/social", "routes/admin.design.social.tsx"),
     route("admin/banners", "routes/admin.banners.tsx"),
     route("admin/staff", "routes/admin.staff.tsx"),
     route("seller/banners", "routes/seller.banners.tsx"),
