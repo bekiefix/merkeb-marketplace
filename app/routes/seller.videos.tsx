@@ -4,7 +4,7 @@ import type { Route } from "./+types/seller.videos";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { inspectVideoLink } from "../modules/videos/videos.server";
-import { thumbnailFor, type Platform } from "../modules/videos/videos";
+import { PLATFORM_NAME, thumbnailFor, type Platform } from "../modules/videos/videos";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "My videos — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -23,7 +23,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const store = await requireMyStore(supabase, user.id, headers);
   const [{ data: listings }, { data: videos, error }] = await Promise.all([
     supabase.from("listings").select("id, title, department").eq("store_id", store.id).eq("status", "active").order("title").limit(500),
-    supabase.from("store_videos").select("*, store_video_items(listing_id, position)").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(500),
+    supabase.from("store_videos").select("*, store_video_items(listing_id, position)").eq("owner_id", user.id).is("affiliate_id", null).order("created_at", { ascending: false }).limit(500),
   ]);
   return data(
     {
@@ -63,7 +63,8 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (intent === "add") {
     const info = await inspectVideoLink(String(form.get("link") ?? ""));
-    if (!info) return fail("Paste a YouTube link (youtube.com/watch…, youtu.be/…, youtube.com/shorts/…) or a TikTok video link (tiktok.com/@shop/video/… or vm.tiktok.com/…).");
+    if (!info) return fail("Paste a public video link from YouTube (watch, youtu.be or Shorts), TikTok (tiktok.com/@shop/video/… or vm.tiktok.com/…), Facebook (…/videos/…, /watch?v=…, /reel/…, fb.watch/…) or Snapchat Spotlight (snapchat.com/spotlight/… or t.snapchat.com/…).");
+    if (!title && !info.title) return fail("Please type a title for this video (Facebook and Snapchat don't share it with other sites).");
     const { error } = await supabase.rpc("seller_add_video", {
       new_platform: info.platform, new_ref: info.ref, is_vertical: info.vertical,
       new_title: title || info.title || "Video", new_caption: caption || null, new_thumbnail: info.thumbnail, listing_ids: ids,
@@ -78,7 +79,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
   if (intent === "delete") {
     const { error } = await supabase.rpc("seller_delete_video", { target: id });
-    return error ? fail(errorText(error.message)) : ok("Video deleted from Marzeneb (it stays on YouTube/TikTok).");
+    return error ? fail(errorText(error.message)) : ok("Video deleted from Marzeneb (it stays on the video site).");
   }
   return fail("Unknown action.");
 }
@@ -124,7 +125,7 @@ export default function SellerVideos({ loaderData, actionData }: Route.Component
         <a href="/seller" className="text-sm font-semibold text-brand-700">← Seller dashboard</a>
         <h1 className="mt-2 text-3xl font-bold text-ink">🎬 My videos</h1>
         <p className="mt-2 max-w-3xl text-slate-600">
-          Add your own YouTube or TikTok videos and tag the products or services in them. Buyers watch them inside Marzeneb
+          Add your own YouTube, TikTok, Facebook or Snapchat videos and tag the products or services in them. Buyers watch them inside Marzeneb
           (your store's <a href={`/store/${store.slug}?tab=videos`} className="font-semibold text-brand-700 underline">Videos tab</a>,
           the <a href="/watch" className="font-semibold text-brand-700 underline">Watch</a> feed, the home page and your listing pages) and can buy with one tap.
         </p>
@@ -135,11 +136,11 @@ export default function SellerVideos({ loaderData, actionData }: Route.Component
         <Form method="post" className="mt-6 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-brand-100" key={actionData?.ok ?? "new"}>
           <input type="hidden" name="intent" value="add" />
           <h2 className="text-lg font-bold text-ink">Add a video</h2>
-          <label className="block text-sm font-semibold text-ink">YouTube or TikTok link
+          <label className="block text-sm font-semibold text-ink">YouTube, TikTok, Facebook or Snapchat link
             <input name="link" required type="url" placeholder="https://www.tiktok.com/@yourshop/video/…" className={field} />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-semibold text-ink">Title (leave empty to use the video's title)
+            <label className="block text-sm font-semibold text-ink">Title (YouTube/TikTok: leave empty to use the video's own title; Facebook/Snapchat: please type one)
               <input name="title" maxLength={150} className={field} />
             </label>
             <label className="block text-sm font-semibold text-ink">Short caption (optional)
@@ -170,7 +171,7 @@ export default function SellerVideos({ loaderData, actionData }: Route.Component
               <div className="min-w-0 text-sm">
                 <p className="font-semibold text-ink">{v.title}</p>
                 <p className="mt-1 text-slate-600">
-                  {v.platform === "youtube" ? "YouTube" : "TikTok"} · 👁 {v.views} · ♥ {v.likes} · 🛒 {v.buy_clicks} buy clicks
+                  {PLATFORM_NAME[v.platform]} · 👁 {v.views} · ♥ {v.likes} · 🛒 {v.buy_clicks} buy clicks
                 </p>
                 {v.status === "removed" && <p className="mt-1 font-semibold text-red-700">Removed by Marzeneb: {v.removed_reason}</p>}
                 <p className="mt-1 text-slate-600">Tagged: {v.tagged.map((id) => listings.find((l) => l.id === id)?.title ?? "(not active)").join(" · ")}</p>

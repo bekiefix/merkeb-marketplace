@@ -4,6 +4,7 @@ import type { Route } from "./+types/checkout";
 import { SiteHeader } from "../components/SiteHeader";
 import { FormField } from "../components/FormField";
 import { readVisitSource } from "../lib/visit-source";
+import { readAffiliate } from "../lib/affiliate-visit";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getCart } from "../modules/shop/cart.server";
 import { placeOrder, readCheckoutForm, translateCheckoutError, type CheckoutErrors } from "../modules/shop/orders.server";
@@ -119,6 +120,16 @@ export async function action({ request }: Route.ActionArgs) {
     // Where the buyer came from (e.g. "facebook"), kept by their browser for this visit
     const src = String(form.get("src") ?? "");
     if (/^[a-z0-9._-]{1,40}$/.test(src)) await supabase.rpc("set_order_source", { target: result.order_id, src });
+    // An affiliate's video or link the buyer opened recently (the database checks the time window and the tagged products)
+    const aff = String(form.get("aff") ?? "");
+    const affAt = Number(form.get("aff_at") ?? "");
+    const affVideo = String(form.get("aff_video") ?? "");
+    if (/^[a-z0-9_]{3,30}$/.test(aff) && Number.isFinite(affAt) && affAt > 0) {
+      await supabase.rpc("set_order_affiliate", {
+        target_order: result.order_id, aff_handle: aff, seen_at: new Date(affAt).toISOString(),
+        via_video: /^[0-9a-f-]{36}$/i.test(affVideo) ? affVideo : null,
+      });
+    }
   }
   if (!result.ok) {
     const cartLink = /CART_EMPTY|OUT_OF_STOCK|ITEM_UNAVAILABLE|OWN_LISTING/.test(result.code);
@@ -184,6 +195,7 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
         <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
           <Form method="post" className="space-y-5 rounded-2xl border border-brand-100 bg-white p-6" noValidate>
             <VisitSourceInput />
+            <AffiliateInput />
             {errors.form && (
               <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
                 {errors.form} {cartLink && <a href="/cart" className="font-semibold underline">{t("checkout.go_cart")}</a>}
@@ -396,6 +408,19 @@ export default function Checkout({ loaderData, actionData }: Route.ComponentProp
 }
 
 /** Hidden field with where this visit came from (filled in the browser). */
+function AffiliateInput() {
+  const [visit, setVisit] = useState<{ h: string; v: string | null; at: number } | null>(null);
+  useEffect(() => setVisit(readAffiliate()), []);
+  if (!visit) return null;
+  return (
+    <>
+      <input type="hidden" name="aff" value={visit.h} />
+      <input type="hidden" name="aff_at" value={visit.at} />
+      <input type="hidden" name="aff_video" value={visit.v ?? ""} />
+    </>
+  );
+}
+
 function VisitSourceInput() {
   const [src, setSrc] = useState("");
   useEffect(() => setSrc(readVisitSource()), []);

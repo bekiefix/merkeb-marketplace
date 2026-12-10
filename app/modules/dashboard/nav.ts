@@ -1,7 +1,7 @@
 // Menus of the dashboards (seller, courier, my account, staff).
 // Labels are English on seller/courier/staff pages; "account" items are translated (keys).
 
-export type Area = "account" | "seller" | "courier" | "admin";
+export type Area = "account" | "seller" | "courier" | "affiliate" | "admin";
 export type NavItem = {
   href: string; label: string; icon: string;
   /** Count shown in a red bubble (from the layout's badges). */
@@ -27,6 +27,7 @@ export const NAV: Record<Area, NavGroup[]> = {
     { title: "dash.group_profile", items: [
       { href: "/account/profile", label: "dash.photos", icon: "🖼️", tab: true },
       { href: "/account/referrals", label: "dash.invite", icon: "🎁" },
+      { href: "/affiliate", label: "dash.affiliate", icon: "🎥" },
       { href: "/help/tickets", label: "dash.help", icon: "🛟" },
     ] },
   ],
@@ -41,6 +42,7 @@ export const NAV: Record<Area, NavGroup[]> = {
     ] },
     { title: "Grow", items: [
       { href: "/seller/videos", label: "Videos", icon: "🎬" },
+      { href: "/seller/affiliates", label: "Affiliate marketers", icon: "🎥", badge: "affiliateVideos" },
       { href: "/seller/promotions", label: "Promote listings", icon: "📣" },
       { href: "/seller/banners", label: "Home page banners", icon: "🖼️" },
       { href: "/seller/coupons", label: "Discount codes", icon: "🏷️" },
@@ -64,6 +66,19 @@ export const NAV: Record<Area, NavGroup[]> = {
     ] },
     { title: "Account", items: [
       { href: "/courier/apply", label: "My courier profile", icon: "🪪" },
+      { href: "/help/tickets", label: "Help", icon: "🛟" },
+    ] },
+  ],
+  affiliate: [
+    { items: [
+      { href: "/affiliate", label: "Overview", icon: "🏠", exact: true, tab: true },
+      { href: "/affiliate/videos", label: "Products & videos", icon: "🎬", tab: true },
+      { href: "/affiliate/earnings", label: "Earnings", icon: "💰", tab: true },
+      { href: "/notifications", label: "Notifications", icon: "🔔", badge: "notifications", tab: true },
+    ] },
+    { title: "Account", items: [
+      { href: "/affiliate/profile", label: "Profile & payout", icon: "🪪" },
+      { href: "/messages", label: "Messages", icon: "💬", badge: "messages" },
       { href: "/help/tickets", label: "Help", icon: "🛟" },
     ] },
   ],
@@ -95,6 +110,7 @@ export const NAV: Record<Area, NavGroup[]> = {
       { href: "/admin/gateways", label: "Payment gateways", icon: "🔌", roles: ["admin"] },
       { href: "/admin/promotions", label: "Promotion payments", icon: "📣", roles: ["admin"] },
       { href: "/admin/referrals", label: "Referrals", icon: "🎁", roles: ["admin"] },
+      { href: "/admin/affiliates", label: "Affiliates", icon: "🎥", roles: ["admin"], badge: "affiliates" },
     ] },
     { title: "Delivery", items: [
       { href: "/admin/couriers", label: "Couriers", icon: "🛵", roles: ["admin", "moderator"] },
@@ -114,6 +130,7 @@ export function areaOf(pathname: string): Area {
   if (pathname.startsWith("/admin")) return "admin";
   if (pathname.startsWith("/seller")) return "seller";
   if (pathname.startsWith("/courier")) return "courier";
+  if (pathname === "/affiliate" || pathname.startsWith("/affiliate/")) return "affiliate";
   return "account";
 }
 

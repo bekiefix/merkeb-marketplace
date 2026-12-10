@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { rememberVisitSource } from "../lib/visit-source";
+import { rememberAffiliateFromUrl } from "../lib/affiliate-visit";
 
 // Counts a page view each time a page opens (Marzeneb's own counter — no cookies).
 // People who ask browsers not to be tracked (Do Not Track / Global Privacy Control) are skipped.
@@ -9,6 +10,7 @@ export function VisitBeacon() {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) rememberVisitSource(); // for "orders from Facebook" (kept in this tab only)
+    rememberAffiliateFromUrl(); // ?aff=handle links from affiliate marketers (this browser, a few days)
     const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
     if (nav.globalPrivacyControl || nav.doNotTrack === "1") return;
     const isEntry = first.current;

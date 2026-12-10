@@ -1,6 +1,5 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 import type { Route } from "./+types/help.ticket";
-import { SiteHeader } from "../components/SiteHeader";
 import { TicketStatusBadge, TicketThread } from "../components/TicketThread";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { TICKET_STATUS } from "../modules/support/help-content";
@@ -59,8 +58,7 @@ export default function TicketPage({ loaderData, actionData }: Route.ComponentPr
   const tx = useTx();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/help/tickets" className="text-sm font-semibold text-brand-700">{t("help.back_tickets")}</a>
 

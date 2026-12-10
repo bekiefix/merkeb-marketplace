@@ -13,13 +13,14 @@ type Props = {
   email: string;
   store: { name: string; slug: string; logoUrl: string | null; status: string } | null;
   courier: boolean;
+  affiliate?: boolean;
   badges: Record<string, number>;
   theme: "light" | "dark";
   themeCookie: string;
   children: ReactNode;
 };
 
-const AREA_TITLE: Record<Area, string> = { account: "dash.my_account", seller: "dash.seller", courier: "dash.courier", admin: "dash.staff" };
+const AREA_TITLE: Record<Area, string> = { account: "dash.my_account", seller: "dash.seller", courier: "dash.courier", affiliate: "dash.affiliate", admin: "dash.staff" };
 
 /** Menu labels: "account" items are translation keys, the rest are English. */
 function useLabel() {
@@ -32,7 +33,7 @@ function Badge({ n }: { n?: number }) {
   return <span className="ms-auto min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white">{n > 99 ? "99+" : n}</span>;
 }
 
-export function DashboardShell({ area, headerUser, roles, store, courier, badges, theme: initialTheme, themeCookie, children }: Props) {
+export function DashboardShell({ area, headerUser, roles, store, courier, affiliate = false, badges, theme: initialTheme, themeCookie, children }: Props) {
   const t = useT();
   const label = useLabel();
   const { pathname } = useLocation();
@@ -48,7 +49,7 @@ export function DashboardShell({ area, headerUser, roles, store, courier, badges
     document.cookie = `${themeCookie}=${next}; path=/; max-age=31536000; samesite=lax`;
   };
 
-  const roleText = area === "admin" ? roles.join(" · ") : area === "seller" ? "Seller" : area === "courier" ? "Courier" : t("dash.role_buyer");
+  const roleText = area === "admin" ? roles.join(" · ") : area === "seller" ? "Seller" : area === "courier" ? "Courier" : area === "affiliate" ? "Affiliate marketer" : t("dash.role_buyer");
 
   const sidebar = (
     <nav aria-label={t(AREA_TITLE[area] as "dash.my_account")} className="flex h-full flex-col">
@@ -112,7 +113,7 @@ export function DashboardShell({ area, headerUser, roles, store, courier, badges
             <a href="/notifications" aria-label={t("header.notifications")} className="relative rounded-full p-2 text-lg hover:bg-slate-100">
               🔔{badges.notifications > 0 && <span className="absolute end-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />}
             </a>
-            <ProfileMenu user={headerUser} store={!!store} courier={courier} staff={roles} />
+            <ProfileMenu user={headerUser} store={!!store} courier={courier} affiliate={affiliate} staff={roles} />
           </div>
         </header>
 
@@ -205,7 +206,7 @@ function DashSearch({ area }: { area: Area }) {
 }
 
 /** Avatar menu with links to every area this person has. Also used in the marketplace header. */
-export function ProfileMenu({ user, store, courier, staff, dark = false, label }: { user: { displayName: string; avatarUrl?: string | null }; store: boolean; courier: boolean; staff: string[]; dark?: boolean; label?: ReactNode }) {
+export function ProfileMenu({ user, store, courier, affiliate = false, staff, dark = false, label }: { user: { displayName: string; avatarUrl?: string | null }; store: boolean; courier: boolean; affiliate?: boolean; staff: string[]; dark?: boolean; label?: ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -234,6 +235,7 @@ export function ProfileMenu({ user, store, courier, staff, dark = false, label }
           <a role="menuitem" href="/orders" className={item}>📦 {t("dash.my_orders")}</a>
           <a role="menuitem" href="/seller" className={item}>🏪 {store ? t("dash.seller") : t("dash.open_store")}</a>
           <a role="menuitem" href={courier ? "/courier" : "/courier/apply"} className={item}>🛵 {courier ? t("dash.courier") : t("dash.become_courier")}</a>
+          {affiliate && <a role="menuitem" href="/affiliate" className={item}>🎥 {t("dash.affiliate")}</a>}
           {staff.length > 0 && <a role="menuitem" href={staffHome} className={item}>🛡️ {t("dash.staff")}</a>}
           <div className="my-1 border-t border-slate-100" />
           <a role="menuitem" href="/" className={item}>🛍️ {t("dash.back_market")}</a>

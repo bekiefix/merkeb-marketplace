@@ -368,3 +368,20 @@ Facebook doesn't let websites put listings into **Facebook Marketplace** automat
   5. Put the Facebook app **Live** (it needs a privacy policy address: `https://<your site>/help#privacy`).
   Never paste the App secret into chat or into the code — only into Supabase.
 - **On/off switch:** Admin → 🎨 Site design → **🔐 Sign-in buttons**. Designers and admins can hide or show “Continue with Facebook” at any time (it shows only when the switch is on **and** Facebook is enabled in Supabase). Needs migration 0043.
+
+## 22. Video sound and Facebook / Snapchat videos
+
+- **Sound:** browsers (Chrome, Safari, phones) only let a video start by itself **with sound** after the visitor has tapped or clicked the page once. So the first video in Watch starts silent with a **🔇 Tap for sound** button; after one tap anywhere, the sound turns on (YouTube and TikTok without restarting, Facebook restarts with sound) and every next video plays with sound.
+- **More platforms:** sellers can add public videos from **Facebook** (…/videos/…, /watch?v=…, /reel/…, fb.watch/…, /share/v/…) and **Snapchat Spotlight** (snapchat.com/spotlight/…, t.snapchat.com/…). Facebook and Snapchat don't share a title or picture, so the seller types the title. Run migration 0044.
+- Limits of the other players: Facebook and Snapchat videos don't repeat by themselves, and Snapchat's player has its own sound button (Marzeneb can't switch it on).
+
+## 23. Affiliate marketers
+
+Creators make videos about sellers' products, post them on their social media, and earn a commission from each sale. Run migration **0045**.
+
+- **Switch:** Admin → Money → 🎥 **Affiliates** → *Program switch*. It works only when buyers pay through Marzeneb (Payments & fees → "platform" mode with test payments or a gateway) **and** the switch is on. Turn it off any time: affiliate videos are hidden and new sales stop earning; money already earned is still paid. You also set how many days a visit counts (default 7) and the highest percent sellers may offer.
+- **Creators:** anyone signed in opens **My account → Affiliate** (`/affiliate`), applies with their social media links and a telebirr / CBE Birr / M-PESA / bank account. An admin approves them in Admin → Affiliates (check the accounts are real). Their public page is `/a/<username>`.
+- **Sellers:** Seller dashboard → Grow → 🎥 **Affiliate marketers**: open a product with a percent (e.g. 10%) or a fixed amount per item (e.g. 50 birr). Videos from creators wait there; the seller watches and approves or rejects (with a note). Approved videos show on the creator's page, in ▶ Watch, on the store's Videos tab and on the product page, marked "Video by @username".
+- **How a sale counts:** the buyer watches the creator's video in Marzeneb, opens their page, or opens any link with `?aff=<username>` — then buys a product that is tagged in an approved video of that creator within the set days, on the same device. The visit is kept in the buyer's browser (no cookie, nothing personal).
+- **Payment:** the commission waits until that seller order is **completed** with no refund and no open dispute. Then it appears in Admin → Affiliates → *Commission to pay*. Send the money yourself (telebirr or bank), type the transaction number and press **Mark paid** — the creator is notified. The commission is the seller's cost: keep the same amount from the seller's payout (sellers see it on their Affiliates page). A refund or cancelled order cancels the commission.
+- Sellers can't be affiliates of their own store; each video tags products from one store only.

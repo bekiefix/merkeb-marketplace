@@ -15,7 +15,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const { headerUser, supabase, headers, user } = await getHeaderUser(request);
   if (!user || !headerUser) throw redirect(`/login?redirectTo=${encodeURIComponent(url.pathname + url.search)}`, { headers });
-  const area = areaOf(url.pathname);
+  // Messages, notifications and help are shared by every dashboard: keep the menu of the
+  // dashboard the person came from (remembered in a small cookie), e.g. Seller.
+  const own = /^\/(seller|courier|affiliate|admin|account)(\/|$)/.exec(url.pathname)?.[1];
+  const remembered = /(?:^|;\s*)mz_dash_area=(seller|courier|affiliate|admin|account)/.exec(request.headers.get("Cookie") ?? "")?.[1];
+  const shared = /^\/(messages|notifications|help\/tickets)(\/|$)/.test(url.pathname);
+  const area = shared && remembered ? (remembered as ReturnType<typeof areaOf>) : areaOf(url.pathname);
+  if (own) headers.append("Set-Cookie", `mz_dash_area=${area}; Path=/; Max-Age=2592000; SameSite=Lax`);
   const roles = headerUser.areas?.staff ?? [];
 
   const [{ data: store }, badges] = await Promise.all([
@@ -36,11 +42,18 @@ export async function loader({ request }: Route.LoaderArgs) {
             ]);
             b.ordersToFulfil = fulfil ?? 0;
             b.paymentsToCheck = check ?? 0;
+            const { count: affVideos } = await supabase.from("store_videos").select("id", { count: "exact", head: true })
+              .eq("store_id", s.id).eq("status", "pending");
+            b.affiliateVideos = affVideos ?? 0;
           }
         } else if (area === "admin" && (roles.includes("admin") || roles.includes("moderator"))) {
           const { data: st } = await supabase.rpc("admin_dashboard_stats");
           const n = (k: string) => Number((st as Record<string, unknown> | null)?.[k] ?? 0);
           Object.assign(b, { disputes: n("disputes_escalated"), tickets: n("tickets_open"), reports: n("reports_open"), verifications: n("verifications_pending") });
+          if (roles.includes("admin")) {
+            const { count: aff } = await supabase.from("affiliates").select("user_id", { count: "exact", head: true }).eq("status", "pending");
+            b.affiliates = aff ?? 0;
+          }
         }
       } catch {
         // counts are a nice-to-have; the page still works without them
@@ -60,6 +73,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       email: user.email ?? "",
       store: store ? { name: store.name as string, slug: store.slug as string, logoUrl: profileImageUrl(store.logo_path as string | null), status: store.status as string } : null,
       courier: headerUser.areas?.courier ?? false,
+      affiliate: headerUser.areas?.affiliate ?? false,
       badges,
       theme,
     },

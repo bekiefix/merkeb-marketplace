@@ -1,6 +1,5 @@
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/messages";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { listConversations } from "../modules/messaging/messages.server";
 import { useLocale, useT } from "../i18n/useT";
@@ -45,8 +44,7 @@ export default function Messages({ loaderData }: Route.ComponentProps) {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <h1 className="text-3xl font-bold text-ink">{t("msg.title")}</h1>
         {tabs.length > 1 && (

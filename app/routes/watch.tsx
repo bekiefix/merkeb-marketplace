@@ -8,6 +8,7 @@ import { getHeaderUser } from "../modules/auth/session.server";
 import { getVideos, type VideoItem } from "../modules/videos/videos.server";
 import { seoMeta, siteUrlFrom } from "../modules/seo/seo";
 import { useT } from "../i18n/useT";
+import { rememberAffiliate } from "../lib/affiliate-visit";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,10 +29,12 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const url = new URL(request.url);
   const store = url.searchParams.get("store");
   const listing = url.searchParams.get("listing");
+  const by = url.searchParams.get("by"); // an affiliate's videos (/a/handle → Watch all)
   const context = {
     storeSlug: store && /^[a-z0-9-]{1,60}$/.test(store) ? store : undefined,
     listingId: listing && UUID.test(listing) ? listing : undefined,
-    newest: !!store, // a store's own videos: newest first
+    affiliate: by && /^[a-z0-9_]{3,30}$/.test(by) ? by : undefined,
+    newest: !!store || !!by, // a store's or creator's own videos: newest first
   };
   const id = params.id && UUID.test(params.id) ? params.id : undefined;
   if (params.id && !id) throw new Response("Video not found", { status: 404, headers });
@@ -45,6 +48,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const qs = new URLSearchParams();
   if (context.storeSlug) qs.set("store", context.storeSlug);
   if (context.listingId) qs.set("listing", context.listingId);
+  if (context.affiliate) qs.set("by", context.affiliate);
   if (context.newest) qs.set("sort", "new");
   return data(
     { headerUser, videos, myStore: mine, openComments: !!id && url.searchParams.get("comments") === "1", first: one[0] ?? null, more: qs.toString(), loaded: rest.length, storeName: context.storeSlug ? rest[0]?.store.name ?? null : null },
@@ -89,14 +93,19 @@ export default function Watch({ loaderData }: Route.ComponentProps) {
   // After the first tap anywhere, the next videos may start with sound.
   const [muted, setMuted] = useState(true);
   useEffect(() => {
+    // Browsers count a click, a finished tap or a key press as "the visitor allowed sound"
     const unlock = () => setMuted(false);
-    window.addEventListener("pointerdown", unlock, { once: true });
-    return () => window.removeEventListener("pointerdown", unlock);
+    const events = ["click", "touchend", "keydown"] as const;
+    events.forEach((e) => window.addEventListener(e, unlock, { once: true, capture: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, unlock, { capture: true }));
   }, []);
 
   // Play the video on screen; load more near the end
   useEffect(() => {
     setPlaying(videos[active]?.id ?? null);
+    // Watching an affiliate's video: if the buyer orders a product from it soon, the affiliate earns commission
+    const shown = videos[active];
+    if (shown?.affiliate) rememberAffiliate(shown.affiliate.handle, shown.id);
     if (!ended && loader.state === "idle" && active >= videos.length - 3) {
       loader.load(`/api/videos?skip=${skip}${more ? `&${more}` : ""}`);
     }
@@ -136,7 +145,7 @@ export default function Watch({ loaderData }: Route.ComponentProps) {
               <section key={v.id} data-index={i} aria-label={v.title} className="relative flex h-full snap-start snap-always items-center justify-center gap-6 px-0 py-0 md:px-6 md:py-4">
                 {/* The video */}
                 <div className={`relative flex h-full items-center justify-center ${v.vertical ? "w-full md:w-auto" : "w-full md:max-w-3xl md:flex-1"}`}>
-                  <VideoPlayer video={v} playing={playing === v.id} muted={muted} onPlay={() => setPlaying(v.id)}
+                  <VideoPlayer video={v} playing={playing === v.id} muted={muted} onUnmute={() => setMuted(false)} onPlay={() => setPlaying(v.id)}
                     className={v.vertical ? "h-full max-h-full w-auto max-w-full md:rounded-2xl" : "w-full md:rounded-2xl"} />
 
                   {/* Phones: actions on the right (or in the info), info at the bottom over the video */}

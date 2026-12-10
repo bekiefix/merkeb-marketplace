@@ -25,6 +25,14 @@ describe("store videos", () => {
     expect(items.map((i) => i.listing_id)).toEqual([LISTING.ebook, LISTING.phone]);
   });
 
+  it("Facebook and Snapchat videos are accepted too", async () => {
+    await add(U.seller, "1234567890123", [LISTING.phone], "facebook", "Facebook reel");
+    await add(U.seller, "W7_EDlXWTBiXAEEniNoMPwAAYc2t2ZWx6ZGh1AZM", [LISTING.phone], "snapchat", "Snap spotlight");
+    await expect(add(U.seller, "not-a-number", [LISTING.phone], "facebook")).rejects.toThrow(/INVALID_VIDEO/);
+    await expect(add(U.seller, "abc", [LISTING.phone], "vimeo")).rejects.toThrow(/INVALID_VIDEO/);
+    await t.admin(`delete from public.store_videos where platform in ('facebook', 'snapchat')`);
+  });
+
   it("everyone can watch; the feed lists tagged items; listing pages find their videos", async () => {
     await add(U.seller, "7234567890123456789", [LISTING.phone], "tiktok", "Phone X in 30 seconds");
     const feed = await t.as<{ id: string; listing_ids: string[]; store_slug_out: string }>(null, `select * from public.video_feed()`);

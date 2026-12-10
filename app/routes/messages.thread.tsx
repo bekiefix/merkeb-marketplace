@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { data, Form, redirect, useFetcher, useRevalidator } from "react-router";
 import type { Route } from "./+types/messages.thread";
-import { SiteHeader } from "../components/SiteHeader";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getThread, messageErrorText, uploadMessagePhoto } from "../modules/messaging/messages.server";
 import { MAX_ORIGINAL_BYTES, resizeImage } from "../lib/image-resize";
@@ -177,8 +176,7 @@ export default function Thread({ loaderData, actionData }: Route.ComponentProps)
   const status = actionData?.message ?? (sender.data && !sender.data.ok ? sender.data.message : "");
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
         <a href={thread.role === "seller" ? "/messages?tab=selling" : "/messages"} className="text-sm font-semibold text-brand-700">{t("msg.back")}</a>
 

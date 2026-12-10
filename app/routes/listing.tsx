@@ -13,6 +13,8 @@ import { VideoRow } from "../components/Videos";
 import { SocialIcons } from "../components/SocialLinks";
 import { getSocialLinks } from "../modules/stores/social.server";
 import { getVideos } from "../modules/videos/videos.server";
+import { getProgram } from "../modules/affiliates/affiliates.server";
+import { rateLabel } from "../modules/affiliates/affiliates";
 import { isSaved } from "../modules/shop/wishlist.server";
 import { getListingImages } from "../modules/catalog/images.server";
 import { BoxIcon, DownloadIcon, ToolIcon } from "../components/icons";
@@ -121,11 +123,14 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     getSocialLinks(supabase, [store.id]),
   ]);
   const url = new URL(request.url);
+  // Approved affiliate marketers see what they would earn from this product
+  const affiliateOffer = user && !isOwner && headerUser?.areas?.affiliate ? await getAffiliateOffer(supabase, user.id, listing.id) : null;
 
   return data(
     {
       headerUser,
       isOwner,
+      affiliateOffer,
       signedIn: Boolean(user),
       saved,
       inCart: (cartRow.data?.quantity as number | undefined) ?? 0,
@@ -152,6 +157,17 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   );
 }
 
+async function getAffiliateOffer(supabase: Awaited<ReturnType<typeof getHeaderUser>>["supabase"], userId: string, listingId: string) {
+  const [{ data: me }, { data: offer }, program] = await Promise.all([
+    supabase.from("affiliates").select("status").eq("user_id", userId).maybeSingle(),
+    supabase.from("affiliate_offers").select("kind, percent_bps, fixed_minor").eq("listing_id", listingId).eq("active", true).maybeSingle(),
+    getProgram(supabase),
+  ]);
+  if (!program.live || (me as { status?: string } | null)?.status !== "approved" || !offer) return null;
+  const o = offer as { kind: string; percent_bps: number | null; fixed_minor: number | null };
+  return rateLabel(o.kind, Number(o.kind === "percent" ? o.percent_bps : o.fixed_minor));
+}
+
 const STATUS_NOTE = {
   draft: "listing.draft_note",
   paused: "listing.paused_note",
@@ -159,7 +175,7 @@ const STATUS_NOTE = {
 } as const;
 
 export default function ListingPage({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isOwner, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store, videos, social } = loaderData;
+  const { headerUser, isOwner, affiliateOffer, signedIn, saved, inCart, loginHref, listing, reviews, average, images, more, store, videos, social } = loaderData;
   const price = { amountMinor: listing.price_minor, currency: listing.currency };
   const original = listing.compare_at_price_minor
     ? { amountMinor: listing.compare_at_price_minor, currency: listing.currency }
@@ -313,6 +329,11 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               <span aria-hidden="true" className="inline-block text-brand-700 rtl:rotate-180">→</span>
             </a>
             {social.length > 0 && <div className="mt-2 px-1"><SocialIcons links={social} /></div>}
+            {affiliateOffer && (
+              <a href={`/affiliate/videos?listing=${listing.id}`} className="mt-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-900 ring-1 ring-green-200 hover:bg-green-100">
+                🎥 Affiliate: earn {affiliateOffer} — make a video for this →
+              </a>
+            )}
             {isOwner && listing.status === "active" && (
               <p className="mt-4 flex gap-4 text-sm font-semibold text-brand-700">
                 <a href={`/seller/listings/${listing.id}`}>{t("listing.edit_this")}</a>

@@ -71,6 +71,14 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   comment_reply: "↩️",
   store_new_video: "🎬",
   store_new_listing: "🆕",
+  affiliate_approved: "🎉",
+  affiliate_rejected: "📝",
+  affiliate_suspended: "⏸️",
+  affiliate_video_submitted: "🎬",
+  affiliate_video_approved: "✅",
+  affiliate_video_rejected: "📝",
+  affiliate_sale: "🛍️",
+  affiliate_paid: "💸",
 };
 
 export function notificationTitle(kind: string, englishTitle: string): { key: MessageKey; vars?: Vars } | null {
@@ -149,6 +157,14 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "comment_reply":
     case "store_new_video":
     case "store_new_listing":
+    case "affiliate_approved":
+    case "affiliate_rejected":
+    case "affiliate_suspended":
+    case "affiliate_video_submitted":
+    case "affiliate_video_approved":
+    case "affiliate_video_rejected":
+    case "affiliate_sale":
+    case "affiliate_paid":
       return { key: `notif.${kind}` };
     default:
       return null; // unknown kind: show the saved title

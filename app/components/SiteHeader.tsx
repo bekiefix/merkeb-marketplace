@@ -8,7 +8,7 @@ import { useCategoryName, useLocale, useT } from "../i18n/useT";
 import { useDesign } from "../modules/design/useDesign";
 import { pick, safeHref } from "../modules/design/design";
 
-type HeaderUser = { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number; suspended?: boolean; avatarUrl?: string | null; areas?: { seller: boolean; courier: boolean; staff: string[] } };
+type HeaderUser = { displayName: string; cartCount?: number; unreadMessages?: number; unreadNotifications?: number; suspended?: boolean; avatarUrl?: string | null; areas?: { seller: boolean; courier: boolean; staff: string[]; affiliate?: boolean } };
 type SiteHeaderProps = {
   // Pass the signed-in user (or nothing for visitors).
   user?: HeaderUser | null;
@@ -73,7 +73,7 @@ export function SiteHeader({ user, query }: SiteHeaderProps = {}) {
               <LanguageSwitcher />
             </div>
             {user ? (
-              <ProfileMenu user={user} store={!!user.areas?.seller} courier={!!user.areas?.courier} staff={user.areas?.staff ?? []} dark
+              <ProfileMenu user={user} store={!!user.areas?.seller} courier={!!user.areas?.courier} affiliate={!!user.areas?.affiliate} staff={user.areas?.staff ?? []} dark
                 label={
                   <span className="hidden max-w-36 text-start leading-tight sm:block">
                     <span className="block truncate text-xs text-brand-200">{t("header.hello", { name: user.displayName })}</span>

@@ -38,7 +38,7 @@ export type HeaderUser = {
   suspended: boolean;
   avatarUrl: string | null;
   /** Which dashboards this person has (for the profile menu). */
-  areas?: { seller: boolean; courier: boolean; staff: string[] };
+  areas?: { seller: boolean; courier: boolean; staff: string[]; affiliate?: boolean };
 };
 
 /** Session + what the header shows: "Hi, …", cart count, unread messages and notifications. */
@@ -46,7 +46,7 @@ export async function getHeaderUser(request: Request) {
   const session = await getSessionUser(request);
   let headerUser: HeaderUser | null = null;
   if (session.user) {
-    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications, { data: pub }, { data: store }, { data: courier }, { data: roleRows }] = await Promise.all([
+    const [{ data: profile }, cartCount, { data: unread }, unreadNotifications, { data: pub }, { data: store }, { data: courier }, { data: roleRows }, { data: affiliate }] = await Promise.all([
       session.supabase.from("profiles").select("display_name, suspended_at").eq("id", session.user.id).maybeSingle(),
       getCartCount(session.supabase, session.user.id),
       session.supabase.rpc("unread_conversation_count"),
@@ -55,6 +55,8 @@ export async function getHeaderUser(request: Request) {
       session.supabase.from("stores").select("id").eq("owner_id", session.user.id).maybeSingle(),
       session.supabase.from("couriers").select("status").eq("user_id", session.user.id).maybeSingle(),
       session.supabase.from("user_roles").select("role").eq("user_id", session.user.id),
+      // before migration 0045 this returns an error (no data): fine
+      session.supabase.from("affiliates").select("status").eq("user_id", session.user.id).maybeSingle(),
     ]);
     headerUser = {
       displayName: profile?.display_name ?? session.user.email ?? "Account",
@@ -67,6 +69,7 @@ export async function getHeaderUser(request: Request) {
         seller: !!store,
         courier: (courier as { status?: string } | null)?.status === "approved",
         staff: ((roleRows as { role: string }[] | null) ?? []).map((r) => r.role),
+        affiliate: !!(affiliate as { status?: string } | null)?.status,
       },
     };
   }

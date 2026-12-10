@@ -36,6 +36,7 @@ export default [
   route("search", "routes/search.tsx"),
   route("d/:department", "routes/department.tsx"),
   route("c/:slug", "routes/category.tsx"),
+  route("a/:handle", "routes/a.$handle.tsx"),
   route("store/:slug", "routes/store.tsx"),
   route("store/:slug/:listing", "routes/listing.tsx"),
 
@@ -50,9 +51,7 @@ export default [
   route("download/:fileId", "routes/download.tsx"),
 
   // Messaging
-  route("messages", "routes/messages.tsx"),
   route("messages/start", "routes/messages.start.tsx"),
-  route("messages/:id", "routes/messages.thread.tsx"),
   route("set-language", "routes/set-language.tsx"),
   route("disputes", "routes/disputes.tsx"),
   route("disputes/new", "routes/disputes.new.tsx"),
@@ -62,8 +61,6 @@ export default [
   // Help Center and support
   route("help", "routes/help.tsx"),
   route("help/contact", "routes/help.contact.tsx"),
-  route("help/tickets", "routes/help.tickets.tsx"),
-  route("help/tickets/:id", "routes/help.ticket.tsx"),
 
   // Staff (protected by role checks)
   route("analytics/export", "routes/analytics.export.tsx"),
@@ -93,13 +90,22 @@ export default [
     route("seller/promotions/:id/pay", "routes/seller.promotions.pay.tsx"),
     route("seller/payment-accounts", "routes/seller.payment-accounts.tsx"),
     route("seller/pickup", "routes/seller.pickup.tsx"),
+    route("seller/affiliates", "routes/seller.affiliates.tsx"),
     route("courier", "routes/courier.tsx"),
     route("courier/apply", "routes/courier.apply.tsx"),
     route("courier/jobs/:id", "routes/courier.job.tsx"),
+    route("affiliate", "routes/affiliate.tsx"),
+    route("affiliate/profile", "routes/affiliate.profile.tsx"),
+    route("affiliate/videos", "routes/affiliate.videos.tsx"),
+    route("affiliate/earnings", "routes/affiliate.earnings.tsx"),
     route("wishlist", "routes/wishlist.tsx"),
     route("orders", "routes/orders.tsx"),
     route("orders/:id", "routes/order.tsx"),
     route("notifications", "routes/notifications.tsx"),
+    route("messages", "routes/messages.tsx"),
+    route("messages/:id", "routes/messages.thread.tsx"),
+    route("help/tickets", "routes/help.tickets.tsx"),
+    route("help/tickets/:id", "routes/help.ticket.tsx"),
     route("account/referrals", "routes/account.referrals.tsx"),
     route("admin", "routes/admin.tsx"),
     route("admin/users", "routes/admin.users.tsx"),
@@ -107,6 +113,7 @@ export default [
     route("admin/listings", "routes/admin.listings.tsx"),
     route("admin/digital", "routes/admin.digital.tsx"),
     route("admin/audit", "routes/admin.audit.tsx"),
+    route("admin/affiliates", "routes/admin.affiliates.tsx"),
     route("admin/verifications", "routes/admin.verifications.tsx"),
     route("admin/disputes", "routes/admin.disputes.tsx"),
     route("admin/reports", "routes/admin.reports.tsx"),

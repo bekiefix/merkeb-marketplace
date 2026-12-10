@@ -11,20 +11,25 @@ export type VideoItem = {
   store: { id: string; name: string; slug: string; logoUrl: string | null; verified: boolean; social: SocialLink[]; followers: number; following: boolean };
   comments: number; shares: number;
   items: { id: string; card: ListingCard }[];
+  /** Made by an affiliate marketer (approved by the store), else null. */
+  affiliate: { handle: string; name: string } | null;
 };
 
 type FeedRow = {
   id: string; platform: Platform; video_ref: string; vertical: boolean; title: string; caption: string | null; thumbnail_url: string | null;
   views: number; likes: number; created_at: string; store_name: string; store_slug_out: string; store_logo: string | null;
   store_verified: boolean; listing_ids: string[]; store_id: string; comments: number; shares: number; store_followers: number; following: boolean;
+  affiliate_handle_out?: string | null; affiliate_name?: string | null;
 };
 
 export async function getVideos(
   supabase: SupabaseClient,
-  q: { limit?: number; skip?: number; storeSlug?: string; listingId?: string; newest?: boolean; only?: string; userId?: string | null } = {},
+  q: { limit?: number; skip?: number; storeSlug?: string; listingId?: string; newest?: boolean; only?: string; userId?: string | null; affiliate?: string } = {},
 ): Promise<VideoItem[]> {
   const { data, error } = await supabase.rpc("video_feed", {
     how_many: q.limit ?? 10, skip: q.skip ?? 0, store_slug: q.storeSlug ?? null, listing: q.listingId ?? null, newest: q.newest ?? false, only_id: q.only ?? null,
+    // only sent when needed, so videos keep working before migration 0045
+    ...(q.affiliate ? { affiliate_handle: q.affiliate } : {}),
   });
   if (error) return []; // before migration 0037
   const rows = (data as FeedRow[] | null) ?? [];
@@ -54,6 +59,7 @@ export async function getVideos(
     store: { id: r.store_id, name: r.store_name, slug: r.store_slug_out, logoUrl: profileImageUrl(r.store_logo), verified: r.store_verified, social: socialBySlug.get(r.store_slug_out) ?? [], followers: Number(r.store_followers ?? 0), following: !!r.following },
     comments: Number(r.comments ?? 0), shares: Number(r.shares ?? 0),
     items: (r.listing_ids ?? []).flatMap((id) => (byId.get(id) ? [{ id, card: byId.get(id)! }] : [])),
+    affiliate: r.affiliate_handle_out ? { handle: r.affiliate_handle_out, name: r.affiliate_name ?? r.affiliate_handle_out } : null,
   }));
 }
 
@@ -66,7 +72,7 @@ export async function inspectVideoLink(
   fetcher: typeof fetch = fetch,
 ): Promise<{ platform: Platform; ref: string; vertical: boolean; title: string | null; thumbnail: string | null } | null> {
   let parsed = parseVideoUrl(link);
-  if (parsed?.platform === "tiktok-short") {
+  if (parsed?.platform === "short") {
     try {
       const res = await fetcher(parsed.url, { redirect: "manual", signal: AbortSignal.timeout(5000) });
       const next = res.headers.get("location");
@@ -75,7 +81,9 @@ export async function inspectVideoLink(
       parsed = null;
     }
   }
-  if (!parsed || parsed.platform === "tiktok-short") return null;
+  if (!parsed || parsed.platform === "short") return null;
+  // Facebook and Snapchat don't give titles or pictures without an app key: the seller types the title
+  if (parsed.platform === "facebook" || parsed.platform === "snapchat") return { ...parsed, title: null, thumbnail: null };
 
   const page = parsed.platform === "youtube" ? `https://www.youtube.com/watch?v=${parsed.ref}` : `https://www.tiktok.com/@marzeneb/video/${parsed.ref}`;
   const oembed = parsed.platform === "youtube"

@@ -1,6 +1,5 @@
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/help.tickets";
-import { SiteHeader } from "../components/SiteHeader";
 import { TicketStatusBadge } from "../components/TicketThread";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { TICKET_STATUS } from "../modules/support/help-content";
@@ -24,8 +23,7 @@ export default function MyTickets({ loaderData }: Route.ComponentProps) {
   const tx = useTx();
   const timeAgo = useTimeAgo();
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader user={headerUser} />
+    <div className="flex flex-col">
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
         <a href="/help" className="text-sm font-semibold text-brand-700">{t("help.back")}</a>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

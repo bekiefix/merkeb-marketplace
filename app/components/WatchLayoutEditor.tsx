@@ -8,7 +8,7 @@ import { OVERLAY, VideoActions, VideoInfo } from "./Videos";
 // with a phone-shaped preview that updates as you change things (staff page, English).
 
 const SAMPLE: VideoItem = {
-  id: "00000000-0000-0000-0000-000000000000", platform: "tiktok", ref: "0", vertical: true,
+  id: "00000000-0000-0000-0000-000000000000", platform: "tiktok", ref: "0", vertical: true, affiliate: null,
   title: "Unboxing the new phone — is it worth it?", caption: "Free delivery in Addis Ababa this week 👇",
   thumbnail: null, views: 12400, likes: 830, createdAt: "2026-12-01T00:00:00Z", liked: false, comments: 46, shares: 12,
   store: {

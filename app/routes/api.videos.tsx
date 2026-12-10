@@ -12,12 +12,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { supabase, headers, user } = await getHeaderUser(request);
   const store = url.searchParams.get("store");
   const listing = url.searchParams.get("listing");
+  const by = url.searchParams.get("by");
   const videos = await getVideos(supabase, {
     limit: 8,
     skip: Math.min(Math.max(Number(url.searchParams.get("skip")) || 0, 0), 2000),
     storeSlug: store && /^[a-z0-9-]{1,60}$/.test(store) ? store : undefined,
     listingId: listing && UUID.test(listing) ? listing : undefined,
     newest: url.searchParams.get("sort") === "new",
+    affiliate: by && /^[a-z0-9_]{3,30}$/.test(by) ? by : undefined,
     userId: user?.id ?? null,
   });
   return data({ videos }, { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } });

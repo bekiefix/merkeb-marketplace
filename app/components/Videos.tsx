@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useFetcher, useNavigate } from "react-router";
 import type { VideoItem } from "../modules/videos/videos.server";
 import type { ListingCard } from "../modules/catalog/listings.server";
-import { compactCount, embedUrl } from "../modules/videos/videos";
+import { compactCount, embedUrl, PLATFORM_NAME, unmuteMessage } from "../modules/videos/videos";
 import { formatMoney } from "../lib/money";
 import { useLocale, useT, useTx } from "../i18n/useT";
 import { BoxIcon } from "./icons";
@@ -15,10 +15,14 @@ import { DEFAULT_WATCH, pick, type WatchLayout } from "../modules/design/design"
 // ---------------------------------------------------------------------------
 // Player: shows the picture first; YouTube/TikTok load only after a tap.
 // ---------------------------------------------------------------------------
-export function VideoPlayer({ video, playing, onPlay, muted = true, className = "" }: { video: VideoItem; playing: boolean; onPlay: () => void; muted?: boolean; className?: string }) {
+export function VideoPlayer({ video, playing, onPlay, muted = true, onUnmute, className = "" }: {
+  video: VideoItem; playing: boolean; onPlay: () => void; muted?: boolean; onUnmute?: () => void; className?: string;
+}) {
   const t = useT();
   const counted = useRef(false);
   const event = useFetcher();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [reload, setReload] = useState(0);
   // Count one view the first time this video plays (by itself or after a tap)
   useEffect(() => {
     if (playing && !counted.current) {
@@ -27,27 +31,51 @@ export function VideoPlayer({ video, playing, onPlay, muted = true, className = 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
-  const start = () => onPlay();
   // Sound setting is fixed when the video starts, so the player doesn't reload mid-video
   const [startMuted, setStartMuted] = useState(muted);
   useEffect(() => {
     if (playing) setStartMuted(muted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing]);
+
+  // Turn the sound on inside the player (YouTube and TikTok listen for this message).
+  // Sent a few times because the players get ready a moment after loading.
+  const sendUnmute = () => {
+    const m = unmuteMessage(video.platform);
+    if (!m) return;
+    [0, 600, 1500, 3000].forEach((ms) => window.setTimeout(() => frame.current?.contentWindow?.postMessage(m.message, m.origin), ms));
+  };
+  useEffect(() => {
+    if (!playing || muted) return;
+    if (unmuteMessage(video.platform)) sendUnmute();
+    else if (startMuted && video.platform === "facebook") { setStartMuted(false); setReload((n) => n + 1); } // Facebook: restart with sound
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [muted, playing]);
+
   return (
     <div className={`relative overflow-hidden bg-black ${video.vertical ? "aspect-[9/16]" : "aspect-video"} ${className}`}>
       {playing ? (
-        <iframe
-          src={embedUrl(video.platform, video.ref, { muted: startMuted })}
-          title={video.title}
-          className="absolute inset-0 h-full w-full"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          loading="lazy"
-        />
+        <>
+          <iframe
+            key={reload}
+            ref={frame}
+            src={embedUrl(video.platform, video.ref, { muted: startMuted, origin: typeof window !== "undefined" ? window.location.origin : undefined })}
+            title={video.title}
+            className="absolute inset-0 h-full w-full"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => { if (!muted) sendUnmute(); }}
+          />
+          {muted && onUnmute && video.platform !== "snapchat" && (
+            <button type="button" onClick={() => { onUnmute(); sendUnmute(); }}
+              className="absolute start-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-sm font-semibold text-white shadow ring-1 ring-white/30 hover:bg-black/85">
+              <span aria-hidden="true">🔇</span> {t("video.tap_sound")}
+            </button>
+          )}
+        </>
       ) : (
-        <button type="button" onClick={start} aria-label={t("video.play", { title: video.title })} className="group absolute inset-0 h-full w-full">
+        <button type="button" onClick={onPlay} aria-label={t("video.play", { title: video.title })} className="group absolute inset-0 h-full w-full">
           {video.thumbnail ? (
             <img src={video.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />
           ) : (
@@ -56,9 +84,7 @@ export function VideoPlayer({ video, playing, onPlay, muted = true, className = 
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-3xl text-white ring-2 ring-white/80 transition group-hover:scale-110">▶</span>
           </span>
-          <span className="absolute start-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
-            {video.platform === "youtube" ? "YouTube" : "TikTok"}
-          </span>
+          <span className="absolute start-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{PLATFORM_NAME[video.platform]}</span>
         </button>
       )}
     </div>
@@ -87,7 +113,21 @@ export function VideoTile({ video, href }: { video: VideoItem; href: string }) {
         </span>
       </span>
       <span className="block px-2.5 pt-2 text-sm font-semibold leading-snug text-ink line-clamp-2">{video.title}</span>
-      <span className="block truncate px-2.5 pb-2.5 text-xs text-slate-500">{video.store.name}</span>
+      <span className="block truncate px-2.5 pb-2.5 text-xs text-slate-500">
+        {video.affiliate ? `${t("video.by_affiliate", { handle: video.affiliate.handle })} · ${video.store.name}` : video.store.name}
+      </span>
+    </a>
+  );
+}
+
+/** "Video by @hana" on videos made by affiliate marketers (approved by the store). */
+function AffiliateTag({ video, preview }: { video: VideoItem; preview?: boolean }) {
+  const t = useT();
+  if (!video.affiliate) return null;
+  return (
+    <a href={preview ? undefined : `/a/${video.affiliate.handle}`}
+      className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold text-white hover:bg-white/25">
+      🎥 {t("video.by_affiliate", { handle: video.affiliate.handle })}
     </a>
   );
 }
@@ -181,7 +221,12 @@ export function VideoInfo({ video, layout, compact = false, preview = false }: {
               </a>
             );
           case "title":
-            return <p key={part} className={`${compact ? "line-clamp-2 text-sm" : "text-lg"} font-bold leading-snug`}>{video.title}</p>;
+            return (
+              <div key={part}>
+                {video.affiliate && <AffiliateTag video={video} preview={preview} />}
+                <p className={`${compact ? "line-clamp-2 text-sm" : "text-lg"} font-bold leading-snug`}>{video.title}</p>
+              </div>
+            );
           case "caption":
             return video.caption ? <p key={part} className={`${compact ? "line-clamp-1" : "line-clamp-4"} text-sm text-white/80`}>{video.caption}</p> : null;
         }
