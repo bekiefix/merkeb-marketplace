@@ -88,6 +88,29 @@ Help Center, support tickets, disputes, AI assistant through `/api/assistant`.
 
 Accessibility, slow network and offline states, crash reporting (without personal data), performance, store listings (screenshots in 5 languages, privacy labels / data safety form), internal testing tracks (Google Play internal testing, TestFlight), then production release.
 
+## Master directive check
+
+How the audit and this plan cover your master directive:
+
+| Directive item | Where it stands today | Plan |
+|---|---|---|
+| Protect the existing website | Audit changed only documents | App in a separate repository; website changes only for agreed gaps, each with your approval |
+| Reuse the Supabase architecture | 186 RPCs and RLS reused as they are | No second database, no duplicate users |
+| **Android first** | Existing PWABuilder app on Android | Phases 1–10 build and test on Android; iOS is checked for compatibility along the way and published only after the Google Play release (your Prompts 16 then 17) |
+| Marketplace MVP before social features | Website has the full marketplace | Phases 1–6 = MVP; feed and videos in Phase 8 |
+| Revenue from featured listings and promotions, **no mandatory commission** | Paid promotions and banner ads work; commission and service fee exist in "pay through Marzeneb" mode but default to **0** and are set by the admin | Keep both at 0; the app shows no commission anywhere. Changing it stays an admin decision on the website |
+| Seller-direct payment | Working ("pay each other") | Phase 4 |
+| Approved Marzeneb checkout, Ethiopian providers | Chapa (which covers telebirr) built, needs merchant keys; direct telebirr and CBE Birr missing | Phase 4: provider-independent design, sandbox clearly labelled, real payments off until merchant accounts are approved |
+| Social feed, product-linked posts | **Missing**: the website has store videos, likes, comments and follows, but no general posts | Phase 8: new tables and RLS as a new migration, your approval first |
+| TikTok-style vertical videos | Watch feed on the website plays YouTube/TikTok/Facebook/Snapchat embeds; no native video uploads | Phase 8: native player; hosting comparison (Supabase Storage vs a video service) before any upload feature |
+| Real-time messaging | Partially: polling | Phase 5 with Supabase Realtime |
+| Push notifications | Missing | Phase 5 |
+| Moderation and admin | Full web admin with audit log | Reporting in the app; staff actions keep using the web admin and its server checks |
+| Five languages | Working on the website | Reused from Phase 1 |
+| International markets later | Money is stored with a currency code; prices are ETB today; PayPal and Stripe exist for foreign cards | Keep currency in every money field in the app; no hard-coded ETB in app logic |
+| Original Marzeneb branding | Teal and gold brand guide | Design system in Phase 1 (`08-design-system.md`) |
+| Never invent results | – | Every report lists only tests actually run |
+
 ## Not planned for the app (stays on the web)
 
 Admin panel (27 pages), designer tools, SEO admin, analytics export. Staff can keep using the website's phone layout.
