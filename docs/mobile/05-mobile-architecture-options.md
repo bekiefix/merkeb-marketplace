@@ -90,8 +90,8 @@ Key rules:
 1. The app talks to the **same Supabase project** with the publishable key and the user's session.
 2. Reads: named columns. Writes: the existing RPCs.
 3. Payments, AI assistant and anything with a secret go through the Worker.
-4. Shared code: start by **copying** the plain TS modules into the app's `src/shared/` with a note of their source, then move to an npm workspace package once both sides are stable. (Moving them now would change the website, which this phase forbids.)
-5. The app directory sits next to the website (for example `/mobile`), with its own `package.json`, so the website's build and CI are untouched.
+4. Shared code: start by **copying** the plain TS modules into the app's `src/shared/` with a note of their source, later, if keeping copies in step becomes a burden, publish them as a small private package. (Moving them now would change the website, which this phase forbids.)
+5. The app lives in its **own private repository** (your Prompt 15), with its own `package.json` and CI, so the website's build and CI are untouched. Shared TypeScript modules and translations are copied in with a note of the website commit they came from, plus a check that flags when the website's copy changes.
 
 ## Recommendation in simple words
 

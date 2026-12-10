@@ -174,3 +174,15 @@ This is a decision for the owner (question 1 below).
 4. Is Google sign-in live, and is Facebook sign-in switched on?
 5. Do you have an Apple Developer account and a Google Play developer account?
 6. Is the Supabase project on the free plan or Pro?
+
+## Phase review (10 December 2026)
+
+**Done:** the six audit documents in `docs/mobile/`. **Not done (by design):** no mobile code yet; the live site and production Supabase were not inspected.
+
+**Files:** six new Markdown files only. No website file, migration or setting was changed. **Database changes:** none. **New dependencies:** none.
+
+**Tests:** typecheck, 231 unit tests, 174 database tests and the production build all passed on `main` at `e67a1cf`. The pull request adds only documents, so those results still apply. GitHub's own check on the pull request also passed.
+
+**Does the website still work?** Nothing in the website changed. One thing to know: Cloudflare's build check fails on pull requests. Your live Worker is called `marzeneb` (renamed from `merkeb`), but Cloudflare's Git builds are still connected to the old `merkeb` Worker. Production deploys from `main` still pass because they follow the name in the code; branch preview builds fail because they must match the connected Worker. Fix in Cloudflare: connect the repository to the `marzeneb` Worker and disconnect it from `merkeb`.
+
+**External services still needed for later phases:** Google Play developer account, Apple Developer Program, Expo account, a separate private GitHub repository for the app, a test Supabase project, Google OAuth client IDs for Android and iOS, Firebase (Android push) and Apple push key, payment merchant accounts (Chapa, telebirr, CBE Birr…), and a decision on video hosting.

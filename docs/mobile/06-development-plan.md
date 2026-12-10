@@ -1,6 +1,6 @@
 # 06 — Development plan
 
-Assumes the recommendation in `05-mobile-architecture-options.md` (React Native with Expo) is approved. Phase 1 matches your Prompt 02 (mobile project foundation). Later phases will be adjusted to your remaining prompts when you share them.
+Assumes the recommendation in `05-mobile-architecture-options.md` (React Native with Expo) is approved. Phase 1 matches your Prompt 02. The table below maps every prompt you have shared (02–15) to a phase.
 
 ## Ground rules for every phase
 
@@ -18,12 +18,34 @@ Assumes the recommendation in `05-mobile-architecture-options.md` (React Native 
 | D2 | Android package name: replace the PWABuilder app `com.marzeneb.app` or new name | Reuse `com.marzeneb.app` **only if** you still have its upload key; otherwise new name, e.g. `com.marzeneb.marketplace` |
 | D3 | iOS bundle id | `com.marzeneb.app` (or matching D2) |
 | D4 | Test backend | A second free Supabase project for development and staging, filled from the same migrations |
-| D5 | App folder | `/mobile` at the repository root |
+| D5 | Where the app code lives | A **separate private GitHub repository** for the mobile app (your Prompt 15). The website repository only keeps these audit documents. You choose its name; suggestion: `marzeneb-mobile` |
 | D6 | Accounts | Google Play developer account (one-time fee) and Apple Developer Program (yearly fee); Expo account (free) |
+
+## Your prompts and the phases
+
+| Prompt | Phase |
+|---|---|
+| 01 Project audit | Phase 0 (this audit) |
+| 02 Mobile project foundation | Phase 1 |
+| 03 Shared authentication | Phase 2 |
+| 04 Marketplace | Phase 3 (browse, search) + Phase 6 (product creation) |
+| 05 Shopping and payments | Phase 4 |
+| 06 Social home feed | Phase 8 (needs new tables: the website has store videos but no posts) |
+| 07 Short videos | Phase 8 (includes the video hosting cost comparison) |
+| 08 Messaging (realtime) | Phase 5 |
+| 09 Push notifications | Phase 5 |
+| 10 Seller tools | Phase 6 |
+| 11 Five languages | From Phase 1 on (translations reused), report in Phase 10 |
+| 12 Moderation and admin | Phase 9 (mobile reporting; staff keep the web admin) |
+| 13 Quality assurance | Phase 10 |
+| 14 Production readiness | Phase 10 |
+| 15 GitHub rules | Every phase |
+
+After every phase you get the same review: what is done, what is not, changed files, new dependencies, database changes, tests actually run with results, security and performance concerns, whether the website still works, external services still needed, the commit id, and updated documents. Nothing moves to the next phase without your approval.
 
 ## Phase 1 — Foundation (Prompt 02)
 
-Expo app in `/mobile`, TypeScript strict, Expo Router, environments (development / staging / production via `app.config.ts` + `EXPO_PUBLIC_*` variables + EAS profiles), Supabase client with secure session storage, design tokens from `app/app.css` and `docs/BRAND.md`, base components (button, input, card, screen, loading / empty / error states), error boundary and logging, i18n loader using copies of the 5 message files with RTL, ESLint + Prettier, Jest + React Native Testing Library, Android build via EAS and local emulator, iOS config ready. No marketplace features.
+Expo app in the separate mobile repository, TypeScript strict, Expo Router, environments (development / staging / production via `app.config.ts` + `EXPO_PUBLIC_*` variables + EAS profiles), Supabase client with secure session storage, design tokens from `app/app.css` and `docs/BRAND.md`, base components (button, input, card, screen, loading / empty / error states), error boundary and logging, i18n loader using copies of the 5 message files with RTL, ESLint + Prettier, Jest + React Native Testing Library, Android build via EAS and local emulator, iOS config ready. No marketplace features.
 
 Docs: `07-mobile-setup.md`, `08-design-system.md`, `09-environment-setup.md`.
 Done when: app opens on an Android emulator or phone, shows the Marzeneb splash and a home placeholder, reads the categories list from Supabase as a connection check, tests and lint pass.
