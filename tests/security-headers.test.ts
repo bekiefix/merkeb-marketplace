@@ -97,6 +97,10 @@ describe("sign-in speed limit", () => {
     expect(await tooManyAttempts(undefined, ["x"])).toBe(false);
   });
 
+  it("limits password-reset emails per address and per email, apart from sign-in", () => {
+    expect(authLimitKeys(request("1.2.3.4"), "reset", "A@B.co")).toEqual(["reset:ip:1.2.3.4", "reset:email:a@b.co"]);
+  });
+
   it("a broken limiter never locks everyone out", async () => {
     const broken: Limiter = { limit: async () => Promise.reject(new Error("down")) };
     expect(await tooManyAttempts(broken, ["x"])).toBe(false);

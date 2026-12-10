@@ -106,6 +106,9 @@ export default function Login({ actionData }: Route.ComponentProps) {
           required
           error={tx(errors.password)}
         />
+        <p className="text-end text-sm">
+          <a href="/forgot-password" className="font-semibold text-brand-700">{t("login.forgot")}</a>
+        </p>
         <button
           type="submit"
           disabled={busy}

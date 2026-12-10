@@ -26,6 +26,8 @@ export default [
   route("auth/google", "routes/auth.google.tsx"),
   route("auth/facebook", "routes/auth.facebook.tsx"),
   route("auth/callback", "routes/auth.callback.tsx"),
+  route("forgot-password", "routes/forgot-password.tsx"),
+  route("reset-password", "routes/reset-password.tsx"),
   route("welcome", "routes/welcome.tsx"),
 
   // Sellers
@@ -121,6 +123,7 @@ export default [
     route("admin/analytics", "routes/admin.analytics.tsx"),
     route("seller/analytics", "routes/seller.analytics.tsx"),
     route("account/profile", "routes/account.profile.tsx"),
+    route("account/delete", "routes/account.delete.tsx"),
     route("admin/photos", "routes/admin.photos.tsx"),
     route("admin/assistant", "routes/admin.assistant.tsx"),
     route("admin/reviews", "routes/admin.reviews.tsx"),

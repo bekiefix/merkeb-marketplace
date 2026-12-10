@@ -20,6 +20,7 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   reward_cancelled: "🎁",
   account_suspended: "⛔",
   account_restored: "✅",
+  account_deletion: "🗑️",
   store_suspended: "⛔",
   store_restored: "✅",
   listing_removed: "⛔",
@@ -108,6 +109,7 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "reward_cancelled":
     case "account_suspended":
     case "account_restored":
+    case "account_deletion":
     case "store_suspended":
     case "store_restored":
     case "listing_removed":

@@ -15,8 +15,8 @@ function visitorAddress(request: Request) {
   return request.headers.get("CF-Connecting-IP") ?? "local";
 }
 
-export function authLimitKeys(request: Request, action: "login" | "signup", email?: string) {
+export function authLimitKeys(request: Request, action: "login" | "signup" | "reset", email?: string) {
   const keys = [`${action}:ip:${visitorAddress(request)}`];
-  if (action === "login" && email) keys.push(`login:email:${email.toLowerCase()}`);
+  if ((action === "login" || action === "reset") && email) keys.push(`${action}:email:${email.toLowerCase()}`);
   return keys;
 }

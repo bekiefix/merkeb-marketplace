@@ -9,7 +9,7 @@
 import { env } from "cloudflare:workers";
 import { authLimitKeys, tooManyAttempts, type Limiter } from "./rate-limit";
 
-export async function isAuthRateLimited(request: Request, action: "login" | "signup", email?: string) {
+export async function isAuthRateLimited(request: Request, action: "login" | "signup" | "reset", email?: string) {
   const limiter = (env as unknown as { AUTH_LIMITER?: Limiter }).AUTH_LIMITER;
   return tooManyAttempts(limiter, authLimitKeys(request, action, email));
 }

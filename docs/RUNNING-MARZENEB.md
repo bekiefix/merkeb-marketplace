@@ -385,3 +385,17 @@ Creators make videos about sellers' products, post them on their social media, a
 - **How a sale counts:** the buyer watches the creator's video in Marzeneb, opens their page, or opens any link with `?aff=<username>` — then buys a product that is tagged in an approved video of that creator within the set days, on the same device. The visit is kept in the buyer's browser (no cookie, nothing personal).
 - **Payment:** the commission waits until that seller order is **completed** with no refund and no open dispute. Then it appears in Admin → Affiliates → *Commission to pay*. Send the money yourself (telebirr or bank), type the transaction number and press **Mark paid** — the creator is notified. The commission is the seller's cost: keep the same amount from the seller's payout (sellers see it on their Affiliates page). A refund or cancelled order cancels the commission.
 - Sellers can't be affiliates of their own store; each video tags products from one store only.
+
+## 24. Password reset, business sellers and deleting an account
+
+Run migration **0046**. It is needed by the Marzeneb mobile app too.
+
+- **Forgot password:** the sign-in page now has *Forgot your password?* (`/forgot-password`). The person gets an email link and chooses a new password at `/reset-password`. The page gives the same answer whether or not the email has an account, and it is speed-limited like sign-in.
+  - Supabase → Authentication → URL Configuration → **Redirect URLs** must include `https://<your site>/auth/confirm**` (it already does if sign-up emails work).
+  - The email itself is Supabase → Authentication → Email Templates → **Reset password**. The default template works.
+- **Business sellers:** every store is now *individual* (the default) or *business*. A business seller can save a legal name, TIN (10 digits), trade licence number and address. These are private: only the store owner and staff (moderators and admins) can read them. The public only sees "business".
+- **Delete account** (`/account/delete`, linked at the bottom of My account): Google Play and the App Store require this page.
+  1. The person asks. They get a notification and can cancel for **14 days**.
+  2. If they still have unfinished orders, deliveries, disputes or a points withdrawal, the page lists them. Staff roles must be removed by an admin first.
+  3. After 14 days, an admin completes it with the database function `admin_complete_account_deletion` (an admin page for this comes with the moderation phase). It replaces the name, phone and address with "Deleted user", removes the store's listings, cart, wishlist, follows, notifications and comments, and keeps order, payment and dispute records, which the other people in them and the law need.
+  4. Then remove the sign-in itself in Supabase → Authentication → Users → the person → **Delete user** (or ban). If Supabase refuses because old orders point to the user, choose **Ban** instead: the person can no longer sign in, and all their personal data is already gone.
