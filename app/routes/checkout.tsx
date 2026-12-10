@@ -5,6 +5,7 @@ import { SiteHeader } from "../components/SiteHeader";
 import { FormField } from "../components/FormField";
 import { readVisitSource } from "../lib/visit-source";
 import { readAffiliate } from "../lib/affiliate-visit";
+import { getMarket } from "../modules/market/market.server";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { getCart } from "../modules/shop/cart.server";
 import { placeOrder, readCheckoutForm, translateCheckoutError, type CheckoutErrors } from "../modules/shop/orders.server";
@@ -37,6 +38,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     getDeliverySettings(supabase),
   ]);
   if (cart.groups.length === 0 || cart.hasProblems) throw redirect("/cart", { headers });
+  // Not available in this country (yet); buyers abroad pay only through Marzeneb's gateway
+  const market = await getMarket(request);
+  if (!market.canBuy || (market.country !== "ET" && payment.mode !== "platform")) throw redirect("/cart", { headers });
   const needsShipping = cart.groups.some((g) => g.lines.some((l) => l.department === "physical"));
   return data(
     // Marzeneb rewards can't be used when buyers pay sellers directly
@@ -60,6 +64,10 @@ export async function action({ request }: Route.ActionArgs) {
   const { user, supabase, headers } = await requireUser(request);
   const form = await request.formData();
   const t = serverT(request);
+  const market = await getMarket(request);
+  if (!market.canBuy || (market.country !== "ET" && (await getPaymentSettings(supabase)).mode !== "platform")) {
+    return data({ errors: { form: t("market.cant_buy") } as CheckoutErrors }, { status: 403, headers });
+  }
 
   // "Apply" button: ask the database what this code takes off (nothing is saved)
   if (form.get("intent") === "preview-coupon") {
@@ -120,6 +128,7 @@ export async function action({ request }: Route.ActionArgs) {
     // Where the buyer came from (e.g. "facebook"), kept by their browser for this visit
     const src = String(form.get("src") ?? "");
     if (/^[a-z0-9._-]{1,40}$/.test(src)) await supabase.rpc("set_order_source", { target: result.order_id, src });
+    await supabase.rpc("set_order_country", { target: result.order_id, country: market.country }); // before 0046: ignored
     // An affiliate's video or link the buyer opened recently (the database checks the time window and the tagged products)
     const aff = String(form.get("aff") ?? "");
     const affAt = Number(form.get("aff_at") ?? "");

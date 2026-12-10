@@ -54,7 +54,8 @@ export function DashboardShell({ area, headerUser, roles, store, courier, affili
   const sidebar = (
     <nav aria-label={t(AREA_TITLE[area] as "dash.my_account")} className="flex h-full flex-col">
       <a href="/" className="flex items-center gap-2 px-5 py-4" aria-label={t("dash.back_market")}>
-        <Logo size={28} />
+        <Logo size={28} className="dash-logo-light" />
+        <Logo size={28} variant="white" className="dash-logo-dark" />
       </a>
 
       {/* Profile card */}

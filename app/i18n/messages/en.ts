@@ -1142,6 +1142,17 @@ export const en = {
   "aff.watch_all": "Watch all",
   "aff.not_found": "This creator page is not available.",
   "aff.join": "Become an affiliate",
+  "market.prototype": "Prototype — payment method not configured",
+  "market.prototype_note": "International payments are not live yet.",
+  "market.not_available": "Marzeneb is not available in your country yet — we're working on it. Coming soon!",
+  "market.local_only": "Marzeneb is only available in Ethiopia for now — we're working on other countries. Coming soon!",
+  "market.not_live_yet": "Buying from your country opens soon — international payments are being set up.",
+  "market.browse_only": "You can look around, but buying from {country} isn't possible yet.",
+  "market.change_country": "Change country",
+  "market.your_country": "Country",
+  "market.soon": "coming soon",
+  "market.cant_buy": "Buying isn't available in your country yet. You can still browse and save items.",
+  "market.approx_note": "Prices are in Ethiopian Birr (ETB). Amounts in your currency are estimates.",
 } as const;
 
 export type MessageKey = keyof typeof en;

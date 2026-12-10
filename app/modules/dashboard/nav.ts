@@ -106,6 +106,7 @@ export const NAV: Record<Area, NavGroup[]> = {
       { href: "/admin/support", label: "Support tickets", icon: "🛟", roles: ["admin", "support"], badge: "tickets", tab: true },
     ] },
     { title: "Money", items: [
+      { href: "/admin/market", label: "Market & countries", icon: "🌍", roles: ["admin"] },
       { href: "/admin/payments", label: "Payments & fees", icon: "💳", roles: ["admin"] },
       { href: "/admin/gateways", label: "Payment gateways", icon: "🔌", roles: ["admin"] },
       { href: "/admin/promotions", label: "Promotion payments", icon: "📣", roles: ["admin"] },

@@ -385,3 +385,13 @@ Creators make videos about sellers' products, post them on their social media, a
 - **How a sale counts:** the buyer watches the creator's video in Marzeneb, opens their page, or opens any link with `?aff=<username>` — then buys a product that is tagged in an approved video of that creator within the set days, on the same device. The visit is kept in the buyer's browser (no cookie, nothing personal).
 - **Payment:** the commission waits until that seller order is **completed** with no refund and no open dispute. Then it appears in Admin → Affiliates → *Commission to pay*. Send the money yourself (telebirr or bank), type the transaction number and press **Mark paid** — the creator is notified. The commission is the seller's cost: keep the same amount from the seller's payout (sellers see it on their Affiliates page). A refund or cancelled order cancels the commission.
 - Sellers can't be affiliates of their own store; each video tags products from one store only.
+
+## 24. Local (Ethiopia) or Global marketplace
+
+Admin → Money → 🌍 **Market & countries**. Run migration **0046**.
+
+- **Local (default):** Ethiopia only, everything in Birr. Visitors from other countries can browse; a banner says Marzeneb is only in Ethiopia for now — coming soon — and Add to cart / checkout are blocked.
+- **Global:** switch countries on one by one (Ethiopia is always on). Sellers stay in Ethiopia and price in Birr. Buyers in switched-on countries see an estimate in their currency (“≈ $12.40”) from the rates you type on the same page, and pay through a gateway. Countries that are off see “Marzeneb is not available in your country yet — we're working on it. Coming soon!” and can only browse.
+- **Live payments:** buyers abroad can only check out when at least one gateway (Chapa, Stripe or PayPal) is **switched on in Live mode**, its secret keys are in Cloudflare, `PAYMENT_SERVER_SECRET` is set, and Payments & fees is on “pay through Marzeneb”. Until then Global mode shows **PROTOTYPE — payment method not configured** at the top of every page and below the footer. Buyers in Ethiopia keep working as before.
+- **Country:** detected by Cloudflare from the visitor's connection; visitors can change it in the footer (it's remembered in a small cookie). Because visitors can change it, this is a business rule, not a security barrier. Each order records the buyer's country.
+- Changes reach every page within about a minute.

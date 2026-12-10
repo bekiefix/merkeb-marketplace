@@ -1,46 +1,49 @@
-// Marzeneb logo: a shopping bag with a gold eight-pointed star.
-// Drawn inline as SVG so it costs no extra download.
+// Marzeneb logo: the "M + cart" mark with the "Marzeneb Marketplace" wordmark.
+// Files live in public/brand (transparent PNGs). "white" is for dark backgrounds:
+// the teal parts become white, the gold stays gold.
 
-type LogoMarkProps = {
-  size?: number;
-  variant?: "color" | "white";
-  className?: string;
-};
+type Variant = "color" | "white";
 
+const MARK_RATIO = 256 / 225; // width / height of the mark
+const LOGO_RATIO = 467 / 144; // width / height of the full logo
+
+type LogoMarkProps = { size?: number; variant?: Variant; className?: string };
+
+/** Just the M + cart (icons, small places). */
 export function LogoMark({ size = 36, variant = "color", className }: LogoMarkProps) {
-  // color = teal bag (on light backgrounds) · white = white bag (on teal backgrounds)
-  const bag = variant === "white" ? "#ffffff" : "#0f4c4a";
-  const dot = variant === "white" ? "#0f4c4a" : "#ffffff";
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={className}>
-      <path
-        d="M12 16 H36 Q38 16 38.3 18 L41 41 Q41.3 44 38 44 H10 Q6.7 44 7 41 L9.7 18 Q10 16 12 16 Z"
-        fill={bag}
-      />
-      <path d="M18 21 V13 Q18 6.5 24 6.5 Q30 6.5 30 13 V21" fill="none" stroke="#d4a017" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="18" cy="21" r="1.9" fill="#d4a017" />
-      <circle cx="30" cy="21" r="1.9" fill="#d4a017" />
-      <g transform="translate(24 33)">
-        <rect x="-5.8" y="-5.8" width="11.6" height="11.6" fill="#d4a017" />
-        <rect x="-5.8" y="-5.8" width="11.6" height="11.6" fill="#d4a017" transform="rotate(45)" />
-        <circle r="2.3" fill={dot} />
-      </g>
-    </svg>
+    <img
+      src={variant === "white" ? "/brand/marzeneb-mark-white.png" : "/brand/marzeneb-mark.png"}
+      alt=""
+      aria-hidden="true"
+      width={Math.round(size * MARK_RATIO)}
+      height={size}
+      className={`inline-block object-contain ${className ?? ""}`}
+      style={{ height: size, width: "auto" }}
+      decoding="async"
+    />
   );
 }
 
 type LogoProps = {
-  variant?: "color" | "white";
+  variant?: Variant;
+  /** Roughly the height of the old mark; the full logo is drawn a little taller. */
   size?: number;
+  className?: string;
 };
 
-// Full logo: mark + "marzeneb" wordmark.
-export function Logo({ variant = "color", size = 36 }: LogoProps) {
-  const textColor = variant === "white" ? "text-white" : "text-brand-700";
+/** Full logo: mark + "Marzeneb Marketplace · Buy • Sell • Trade • Grow". */
+export function Logo({ variant = "color", size = 36, className }: LogoProps) {
+  const height = Math.round(size * 1.3);
   return (
-    <span className="inline-flex items-center gap-2">
-      <LogoMark size={size} variant={variant} />
-      <span className={`text-2xl font-bold tracking-tight ${textColor}`}>marzeneb</span>
-    </span>
+    <img
+      src={variant === "white" ? "/brand/marzeneb-logo-white.png" : "/brand/marzeneb-logo.png"}
+      alt="Marzeneb Marketplace"
+      width={Math.round(height * LOGO_RATIO)}
+      height={height}
+      className={`inline-block max-w-full object-contain ${className ?? ""}`}
+      style={{ height, width: "auto" }}
+      decoding="async"
+    />
   );
 }

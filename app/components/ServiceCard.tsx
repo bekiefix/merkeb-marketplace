@@ -1,5 +1,6 @@
 import type { ServiceSummary } from "../modules/catalog/types";
 import { formatMoney } from "../lib/money";
+import { ApproxPrice } from "./Market";
 import { Rating } from "./Rating";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { useCategoryName, useT } from "../i18n/useT";
@@ -50,6 +51,7 @@ export function ServiceCard({ service }: { service: ServiceSummary }) {
         <div>
           <p className="text-[11px] uppercase tracking-wide text-slate-500">{t("card.starting_at")}</p>
           <p className="text-lg font-bold text-brand-700">{formatMoney(service.startingPrice)}</p>
+          <ApproxPrice amountMinor={service.startingPrice.amountMinor} className="block text-xs" />
         </div>
         <p className="rounded-full bg-cream px-3 py-1 text-xs font-medium text-brand-800">
           {t("card.delivery", { days })}

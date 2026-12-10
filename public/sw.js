@@ -10,7 +10,7 @@
 //  • Only GET requests from our own website. Supabase, fonts, uploads,
 //    downloads and every form (POST) go straight to the network.
 
-const VERSION = "marzeneb-v1"; // change this to refresh everything saved
+const VERSION = "marzeneb-v2"; // change this to refresh everything saved
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = ["/icons/icon-192.png", "/icons/icon.svg", "/manifest.webmanifest"];
 

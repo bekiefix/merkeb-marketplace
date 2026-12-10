@@ -11,6 +11,8 @@ import {
 
 import type { Route } from "./+types/root";
 import { getTestMode } from "./modules/payments/site-mode.server";
+import { getMarket } from "./modules/market/market.server";
+import { CountryBanner, PrototypeBar } from "./components/Market";
 import { getSiteUrl, getVerification } from "./modules/seo/seo.server";
 import { assistantOn } from "./modules/assistant/enabled.server";
 import { AssistantBubble } from "./components/AssistantBubble";
@@ -57,8 +59,10 @@ export async function loader({ request }: Route.LoaderArgs) {
       design: await getPublicDesign(),
       // The button shows when Facebook is on in Supabase AND the Designer's switch is on
       facebookLogin: (await getPublicDesign()).facebookLogin && (await facebookLoginEnabled()),
+      // Local (Ethiopia) or Global, this visitor's country, and whether they can buy here
+      market: await getMarket(request),
     },
-    { headers: { Vary: "Cookie, Accept-Language" } },
+    { headers: { Vary: "Cookie, Accept-Language, CF-IPCountry" } },
   );
 }
 
@@ -118,7 +122,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
+      <PrototypeBar position="top" />
+      <CountryBanner />
       <Outlet />
+      <PrototypeBar position="bottom" />
       <ConnectionBanner />
       <VisitBeacon />
       <AssistantBubble />

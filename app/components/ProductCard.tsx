@@ -1,5 +1,6 @@
 import type { ProductSummary } from "../modules/catalog/types";
 import { discountPercent, formatMoney } from "../lib/money";
+import { ApproxPrice } from "./Market";
 import { Rating } from "./Rating";
 import { VerifiedBadge } from "./VerifiedBadge";
 import { BoxIcon, DownloadIcon } from "./icons";
@@ -64,6 +65,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
               {formatMoney(product.originalPrice)}
             </span>
           )}
+          <ApproxPrice amountMinor={product.price.amountMinor} className="w-full text-xs" />
         </div>
 
         <div className="mt-auto pt-3 text-xs text-slate-600">

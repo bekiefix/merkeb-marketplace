@@ -70,6 +70,9 @@ html[lang="ar"] body {
    these rules repaint the light surfaces and grey text inside .dash-dark.
    Buttons in brand/gold colours keep their colours.
    --------------------------------------------------------------------------- */
+.dash-logo-dark { display: none !important; }
+.dash-dark .dash-logo-dark { display: inline-block !important; }
+.dash-dark .dash-logo-light { display: none !important; }
 .dash-dark { color-scheme: dark; background-color: #0d1117; color: #e6edf3; }
 .dash-dark .dash-side, .dash-dark .dash-top, .dash-dark .dash-pop { background-color: #161b22; border-color: #30363d; }
 .dash-dark .bg-white, .dash-dark .bg-white\/90, .dash-dark .bg-white\/95 { background-color: #161b22; }

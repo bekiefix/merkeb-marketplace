@@ -7,6 +7,8 @@ import { VerifiedBadge } from "../components/VerifiedBadge";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { addToCart, getCart, removeCartItem, updateCartQuantity } from "../modules/shop/cart.server";
 import { formatMoney } from "../lib/money";
+import { getMarket } from "../modules/market/market.server";
+import { ApproxPrice, useMarket } from "../components/Market";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Your cart — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -27,6 +29,8 @@ export async function action({ request }: Route.ActionArgs) {
   const intent = form.get("intent");
 
   if (intent === "add") {
+    // Buying is only possible where Marzeneb works (and abroad only with a live gateway)
+    if (!(await getMarket(request)).canBuy) return data({ ok: false, message: "market.cant_buy" }, { status: 403, headers });
     const listingId = String(form.get("listingId") ?? "");
     if (!UUID.test(listingId)) return data({ ok: false, message: "shop.unknown_item" }, { status: 400, headers });
     const result = await addToCart(supabase, user.id, listingId, Number(form.get("quantity") ?? 1));
@@ -52,6 +56,7 @@ export default function CartPage({ loaderData, actionData }: Route.ComponentProp
   const busyItem = navigation.state !== "idle" ? navigation.formData?.get("itemId") : null;
   const empty = cart.groups.length === 0 && cart.unavailable.length === 0;
   const t = useT();
+  const market = useMarket();
   const tx = useTx();
 
   return (
@@ -177,14 +182,16 @@ export default function CartPage({ loaderData, actionData }: Route.ComponentProp
               </dl>
               <div className="mt-4 flex justify-between border-t border-brand-100 pt-4 text-lg font-bold">
                 <span>{t("common.total")}</span>
-                <span className="text-brand-700">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}</span>
+                <span className="text-end text-brand-700">{formatMoney({ amountMinor: cart.totalMinor, currency: cart.currency })}<ApproxPrice amountMinor={cart.totalMinor} className="block" /></span>
               </div>
+              {market.rate && <p className="mt-1 text-xs text-slate-500">{t("market.approx_note")}</p>}
               {cart.groups.length > 1 && (
                 <p className="mt-3 rounded-xl bg-cream p-3 text-xs text-slate-600">
                   {t("cart.split_note", { count: cart.groups.length })}
                 </p>
               )}
-              {cart.hasProblems || cart.groups.length === 0 ? (
+              {!market.canBuy && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("market.cant_buy")}</p>}
+              {cart.hasProblems || cart.groups.length === 0 || !market.canBuy ? (
                 <button type="button" disabled className="mt-5 w-full cursor-not-allowed rounded-full bg-brand-200 py-3 font-semibold text-brand-800">
                   {t("cart.checkout")}
                 </button>

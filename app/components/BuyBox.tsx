@@ -1,3 +1,4 @@
+import { useMarket } from "./Market";
 import { useFetcher } from "react-router";
 import { useT, useTx } from "../i18n/useT";
 
@@ -21,6 +22,7 @@ export function BuyBox({ listingId, department, maxQuantity, signedIn, isOwner, 
   const tx = useTx();
   const addLabel = department === "service" ? t("buy.request_service") : t("buy.add_to_cart");
   const soldOut = department === "physical" && maxQuantity <= 0;
+  const market = useMarket();
 
   if (isOwner) {
     return <p className="rounded-xl bg-cream p-4 text-sm text-slate-600">{t("buy.your_listing")}</p>;
@@ -55,7 +57,7 @@ export function BuyBox({ listingId, department, maxQuantity, signedIn, isOwner, 
           )}
           <button
             type="submit"
-            disabled={soldOut || cart.state !== "idle"}
+            disabled={soldOut || !market.canBuy || cart.state !== "idle"}
             className="flex-1 rounded-full bg-brand-700 px-6 py-3 font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-200 disabled:text-brand-800"
           >
             {soldOut ? t("listing.out_of_stock") : cart.state !== "idle" ? t("buy.adding") : addLabel}
@@ -75,6 +77,7 @@ export function BuyBox({ listingId, department, maxQuantity, signedIn, isOwner, 
         </wish.Form>
       </div>
 
+      {!market.canBuy && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("market.cant_buy")}</p>}
       {cart.data && (
         <p role="status" className={`mt-3 text-sm ${cart.data.ok ? "text-brand-700" : "text-red-700"}`}>
           {cart.data.ok ? "✓ " : ""}

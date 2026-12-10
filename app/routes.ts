@@ -114,6 +114,7 @@ export default [
     route("admin/digital", "routes/admin.digital.tsx"),
     route("admin/audit", "routes/admin.audit.tsx"),
     route("admin/affiliates", "routes/admin.affiliates.tsx"),
+    route("admin/market", "routes/admin.market.tsx"),
     route("admin/verifications", "routes/admin.verifications.tsx"),
     route("admin/disputes", "routes/admin.disputes.tsx"),
     route("admin/reports", "routes/admin.reports.tsx"),
@@ -145,5 +146,6 @@ export default [
   // Development-only tools
   route("dev/supabase-check", "routes/dev.supabase-check.tsx"),
   // Short store links: /@store-name (must stay last)
+  route("api/country", "routes/api.country.tsx"),
   route(":handle", "routes/at-handle.tsx"),
 ] satisfies RouteConfig;

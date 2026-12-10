@@ -14,6 +14,7 @@ import { SocialIcons } from "../components/SocialLinks";
 import { getSocialLinks } from "../modules/stores/social.server";
 import { getVideos } from "../modules/videos/videos.server";
 import { getProgram } from "../modules/affiliates/affiliates.server";
+import { ApproxPrice } from "../components/Market";
 import { rateLabel } from "../modules/affiliates/affiliates";
 import { isSaved } from "../modules/shop/wishlist.server";
 import { getListingImages } from "../modules/catalog/images.server";
@@ -244,6 +245,7 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
               {listing.department === "service" && <span className="text-sm text-slate-500">{t("card.starting_at")}</span>}
               <span className="text-3xl font-bold text-brand-700">{formatMoney(price)}</span>
               {original && <span className="text-lg text-slate-400 line-through">{formatMoney(original)}</span>}
+              <ApproxPrice amountMinor={price.amountMinor} />
             </div>
 
             <dl className="mt-6 space-y-2 text-sm">

@@ -1,4 +1,5 @@
 import { Logo } from "./Logo";
+import { CountryPicker } from "./Market";
 import { useLocale, useT } from "../i18n/useT";
 import { InstallAppButton } from "./InstallApp";
 import { useTestMode } from "../i18n/useTestMode";
@@ -65,6 +66,7 @@ export function SiteFooter() {
           <a href="/help#privacy" className="hover:text-white">{t("footer.privacy")}</a>
           <a href="/help/contact" className="hover:text-white">{t("footer.contact")}</a>
         </p>
+        <div className="mt-3 flex justify-center"><CountryPicker /></div>
         <p className="mt-2">© {year} Marzeneb.{testMode && <> {t("footer.prototype")}</>}</p>
       </div>
     </footer>
