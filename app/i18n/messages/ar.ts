@@ -1136,4 +1136,9 @@ export const ar: Partial<Messages> = {
   "aff.watch_all": "شاهد الكل",
   "aff.not_found": "صفحة صانع المحتوى هذه غير متاحة.",
   "aff.join": "انضم كمسوّق بالعمولة",
+  "tab.menu": "القائمة الرئيسية",
+  "tab.home": "الرئيسية",
+  "tab.videos": "فيديوهات",
+  "tab.account": "الحساب",
+  "common.loading": "جارٍ التحميل…",
 };

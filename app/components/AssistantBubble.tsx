@@ -106,7 +106,7 @@ export function AssistantBubble() {
     <div className="print:hidden">
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-label={t("assistant.open")}
-          className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full bg-brand-700 px-4 py-3 font-semibold text-white shadow-lg ring-4 ring-white/70 hover:bg-brand-600">
+          className="fixed bottom-20 end-4 z-40 md:bottom-4 flex items-center gap-2 rounded-full bg-brand-700 px-4 py-3 font-semibold text-white shadow-lg ring-4 ring-white/70 hover:bg-brand-600">
           <span aria-hidden="true" className="text-xl">💬</span>
           <span className="hidden sm:inline">{t("assistant.button")}</span>
         </button>

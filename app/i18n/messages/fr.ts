@@ -1136,4 +1136,9 @@ export const fr: Partial<Messages> = {
   "aff.watch_all": "Tout regarder",
   "aff.not_found": "Cette page de créateur n'est pas disponible.",
   "aff.join": "Devenir affilié",
+  "tab.menu": "Menu principal",
+  "tab.home": "Accueil",
+  "tab.videos": "Vidéos",
+  "tab.account": "Compte",
+  "common.loading": "Chargement…",
 };

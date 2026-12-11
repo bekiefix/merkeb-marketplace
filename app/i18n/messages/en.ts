@@ -1142,6 +1142,11 @@ export const en = {
   "aff.watch_all": "Watch all",
   "aff.not_found": "This creator page is not available.",
   "aff.join": "Become an affiliate",
+  "tab.menu": "Main menu",
+  "tab.home": "Home",
+  "tab.videos": "Videos",
+  "tab.account": "Account",
+  "common.loading": "Loading…",
 } as const;
 
 export type MessageKey = keyof typeof en;

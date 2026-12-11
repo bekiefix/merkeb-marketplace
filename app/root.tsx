@@ -21,6 +21,8 @@ import { DEFAULT_LOCALE, dirOf, fontFor, isLocale } from "./i18n/locales";
 import { getLocale } from "./modules/i18n/locale.server";
 import { ConnectionBanner } from "./components/InstallApp";
 import { VisitBeacon } from "./components/VisitBeacon";
+import { PhoneTabBar } from "./components/PhoneTabBar";
+import { NavProgress } from "./components/NavProgress";
 import { useT } from "./i18n/useT";
 import { useNonce } from "./lib/nonce";
 
@@ -118,7 +120,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
+      <NavProgress />
       <Outlet />
+      <PhoneTabBar />
       <ConnectionBanner />
       <VisitBeacon />
       <AssistantBubble />
