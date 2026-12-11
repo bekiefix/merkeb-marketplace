@@ -10,6 +10,8 @@ import { ReportPhoto } from "../components/ReportPhoto";
 import { VerifiedBadge } from "../components/VerifiedBadge";
 import { getHeaderUser } from "../modules/auth/session.server";
 import { profileImageUrl } from "../modules/profiles/photos.server";
+import { getFeed } from "../modules/social/posts.server";
+import { PostCard } from "../components/PostCard";
 import { formatDate } from "../lib/format";
 import { useLocale, useT } from "../i18n/useT";
 
@@ -31,10 +33,16 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     supabase.from("stores").select("id, name, slug, city, tagline, logo_path, verification_status").eq("owner_id", params.id).eq("status", "active").maybeSingle(),
   ]);
   if (!p) throw new Response("Not found", { status: 404, headers });
-  const socials = store ? await getSocialLinks(supabase, [store.id as string]) : {};
+  const [socials, feed] = await Promise.all([
+    store ? getSocialLinks(supabase, [store.id as string]) : Promise.resolve({} as Awaited<ReturnType<typeof getSocialLinks>>),
+    getFeed(supabase, { author: params.id }),
+  ]);
   return data({
     headerUser,
     isMe: user?.id === params.id,
+    me: user?.id ?? null,
+    staff: (headerUser?.areas?.staff ?? []).some((r) => r === "admin" || r === "moderator"),
+    posts: feed.posts,
     profile: {
       id: p.user_id as string, name: p.display_name as string, bio: (p.bio as string | null) ?? null, joined: p.created_at as string,
       avatarUrl: profileImageUrl(p.avatar_path as string | null), coverUrl: profileImageUrl(p.cover_path as string | null),
@@ -48,7 +56,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export default function UserProfile({ loaderData }: Route.ComponentProps) {
-  const { headerUser, isMe, profile, store } = loaderData;
+  const { headerUser, isMe, me, staff, posts, profile, store } = loaderData;
   const t = useT();
   const locale = useLocale();
   const signedIn = Boolean(headerUser) && !isMe;
@@ -87,6 +95,13 @@ export default function UserProfile({ loaderData }: Route.ComponentProps) {
               <SocialLinks links={store.social} storeName={store.name} storeSlug={store.slug} />
             </div>
           )}
+
+          <h2 className="mt-8 text-lg font-bold text-ink">{t("feed.profile_posts")}</h2>
+          {isMe && <a href="/feed" className="mt-1 inline-block text-sm font-semibold text-brand-700 hover:underline">✏️ {t("feed.write_post")}</a>}
+          <div className="mt-3 space-y-4">
+            {posts.length === 0 && <p className="rounded-2xl border border-dashed border-brand-200 bg-white p-6 text-center text-sm text-slate-500">{t("feed.profile_empty")}</p>}
+            {posts.map((p) => <PostCard key={p.id} post={p} me={me} staff={staff} />)}
+          </div>
         </section>
       </main>
       <SiteFooter />
