@@ -57,9 +57,9 @@ describe("video links", () => {
     const bad = (async () => Response.json({ thumbnail_url: "https://evil.example/x.jpg" })) as unknown as typeof fetch;
     expect((await inspectVideoLink("https://www.tiktok.com/@s/video/7234567890123456789", bad))?.thumbnail).toBeNull();
   });
-  it("lets only the YouTube and TikTok players into frames", () => {
+  it("lets only the video players (YouTube, TikTok, Facebook, Snapchat, Cloudflare Stream) into frames", () => {
     const csp = buildContentSecurityPolicy({ nonce: "n" });
-    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://www.facebook.com https://www.snapchat.com;");
+    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://www.facebook.com https://www.snapchat.com https://*.cloudflarestream.com;");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 });
