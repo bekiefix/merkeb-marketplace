@@ -12,6 +12,7 @@ export default [
   route("api/videos", "routes/api.videos.tsx"),
   route("api/comments", "routes/api.comments.tsx"),
   route("api/follow", "routes/api.follow.tsx"),
+  route("api/push", "routes/api.push.tsx"),
   route("api/quick/:id", "routes/api.quick.tsx"),
   route("api/dash-search", "routes/api.dash-search.tsx"),
   route("feeds/meta/:file", "routes/feeds.meta.tsx"),

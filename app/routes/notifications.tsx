@@ -5,6 +5,8 @@ import { listNotifications, markNotificationsRead, safeLink } from "../modules/n
 import { useLocale, useT, useTx } from "../i18n/useT";
 import { NOTIFICATION_ICONS, notificationTitle } from "../i18n/notification-title";
 import { formatDate } from "../lib/format";
+import { PushToggle } from "../components/PushToggle";
+import { getVapidPublicKey } from "../modules/push/push.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Notifications — Marzeneb" }, { name: "robots", content: "noindex" }];
@@ -17,7 +19,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!user) throw redirect("/login?redirectTo=/notifications", { headers });
   const notifications = await listNotifications(supabase);
   return data(
-    { headerUser, notifications },
+    { headerUser, notifications, vapidPublicKey: getVapidPublicKey() },
     { headers: { ...Object.fromEntries(headers), "Cache-Control": "private, no-store" } },
   );
 }
@@ -49,7 +51,7 @@ function plainTitle(title: string) {
 
 
 export default function Notifications({ loaderData, actionData }: Route.ComponentProps) {
-  const { headerUser, notifications } = loaderData;
+  const { headerUser, notifications, vapidPublicKey } = loaderData;
   const unread = notifications.filter((n) => !n.read).length;
   const t = useT();
   const tx = useTx();
@@ -81,6 +83,8 @@ export default function Notifications({ loaderData, actionData }: Route.Componen
             </Form>
           )}
         </div>
+
+        <PushToggle vapidPublicKey={vapidPublicKey} />
 
         {actionData?.message && (
           <p role="status" className="mt-4 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">{tx(actionData.message)}</p>

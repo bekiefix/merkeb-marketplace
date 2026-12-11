@@ -1136,4 +1136,13 @@ export const om: Partial<Messages> = {
   "aff.watch_all": "Hunda ilaali",
   "aff.not_found": "Fuulli uumaa kun hin argamu.",
   "aff.join": "Affiliyeetii ta'i",
+  "push.message_from": "Ergaa haaraa {name} irraa",
+  "push.intro": "Ajajawwan, ergaawwan, kaffaltii fi deebii haaraaf bilbila kana irratti beeksisa argadhu.",
+  "push.on": "Beeksisni bilbilaa meeshaa kana irratti banameera.",
+  "push.turn_on": "Beeksisa bilbilaa bani",
+  "push.turn_off": "Beeksisa bilbilaa cufi",
+  "push.blocked": "Beeksisni Marzeneb dhorkameera. Qindaa'ina brawuzarii ykn bilbila keetii keessatti hayyami, achii fuula kana irra deebi'ii fe'i.",
+  "push.unsupported": "Brawuzariin kun beeksisa bilbilaa agarsiisuu hin danda'u. App Marzeneb ykn Chrome fayyadami.",
+  "push.ios_hint": "iPhone irratti, dura Marzeneb gara Home Screen dabali (Share → Add to Home Screen), achii achi irraa banii beeksisa bani.",
+  "push.error": "Beeksisa bilbilaa jijjiiruun hin danda'amne. Mee irra deebi'ii yaali.",
 };

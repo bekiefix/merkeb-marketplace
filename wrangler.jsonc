@@ -10,6 +10,8 @@
 		{ "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
 	],
 	"main": "./workers/app.ts",
+	// Once a minute: send waiting phone notifications (free; does nothing until push is set up)
+	"triggers": { "crons": ["* * * * *"] },
 	"vars": {
 		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare"
 	},

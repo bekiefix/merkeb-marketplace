@@ -76,3 +76,46 @@ self.addEventListener("fetch", (event) => {
   }
   // Everything else: normal network request (not touched).
 });
+
+// ---------------------------------------------------------------------
+// Phone notifications (Web Push). The server sends { title, body, url, tag }.
+// Only links inside Marzeneb are opened.
+// ---------------------------------------------------------------------
+function safePath(url) {
+  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : "/notifications";
+}
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = typeof data.title === "string" && data.title ? data.title : "Marzeneb";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === "string" ? data.body : "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/maskable-192.png",
+      tag: typeof data.tag === "string" ? data.tag : undefined,
+      data: { url: safePath(data.url) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(safePath(event.notification.data && event.notification.data.url), self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url === target && "focus" in client) return client.focus();
+      }
+      for (const client of list) {
+        if ("navigate" in client && "focus" in client) return client.navigate(target).then((c) => (c || client).focus());
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});
