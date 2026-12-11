@@ -70,6 +70,11 @@ export const NOTIFICATION_ICONS: Record<string, string> = {
   social_links_removed: "🔗",
   video_comment: "💬",
   comment_reply: "↩️",
+  post_comment: "💬",
+  post_comment_reply: "↩️",
+  new_follower: "👤",
+  post_removed: "📝",
+  post_comment_removed: "📝",
   store_new_video: "🎬",
   store_new_listing: "🆕",
   affiliate_approved: "🎉",
@@ -157,6 +162,11 @@ export function notificationTitle(kind: string, englishTitle: string): { key: Me
     case "social_links_removed":
     case "video_comment":
     case "comment_reply":
+    case "post_comment":
+    case "post_comment_reply":
+    case "new_follower":
+    case "post_removed":
+    case "post_comment_removed":
     case "store_new_video":
     case "store_new_listing":
     case "affiliate_approved":

@@ -1173,6 +1173,20 @@ export const en = {
   "aff.watch_all": "Watch all",
   "aff.not_found": "This creator page is not available.",
   "aff.join": "Become an affiliate",
+  // Social feed (posts from the mobile app)
+  "notif.post_comment": "New comment on your post",
+  "notif.post_comment_reply": "New reply to your comment",
+  "notif.new_follower": "You have a new follower",
+  "notif.post_removed": "Your post was removed",
+  "notif.post_comment_removed": "Your comment was removed",
+  "post.title": "Post by {name}",
+  "post.not_found": "This post is no longer available.",
+  "post.products": "Products in this post",
+  "post.counts": "{likes} likes · {comments} comments",
+  "post.open_app": "Like, comment and follow in the Marzeneb app.",
+  "post.watch": "Watch the video on {platform}",
+  "post.edited": "edited",
+  "post.removed": "This post was removed by Marzeneb's moderators.",
 } as const;
 
 export type MessageKey = keyof typeof en;

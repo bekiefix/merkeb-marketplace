@@ -1167,4 +1167,18 @@ export const ar: Partial<Messages> = {
   "aff.watch_all": "شاهد الكل",
   "aff.not_found": "صفحة صانع المحتوى هذه غير متاحة.",
   "aff.join": "انضم كمسوّق بالعمولة",
+  // Social feed (posts from the mobile app)
+  "notif.post_comment": "تعليق جديد على منشورك",
+  "notif.post_comment_reply": "رد جديد على تعليقك",
+  "notif.new_follower": "لديك متابع جديد",
+  "notif.post_removed": "تمت إزالة منشورك",
+  "notif.post_comment_removed": "تمت إزالة تعليقك",
+  "post.title": "منشور من {name}",
+  "post.not_found": "هذا المنشور لم يعد متاحاً.",
+  "post.products": "منتجات في هذا المنشور",
+  "post.counts": "{likes} إعجاب · {comments} تعليق",
+  "post.open_app": "أعجب وعلّق وتابع في تطبيق مرزنب.",
+  "post.watch": "شاهد الفيديو على {platform}",
+  "post.edited": "معدّل",
+  "post.removed": "أزال مشرفو مرزنب هذا المنشور.",
 };

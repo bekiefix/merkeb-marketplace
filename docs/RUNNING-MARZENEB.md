@@ -420,3 +420,16 @@ No migration. The app uses the same cart, checkout (`place_order`), orders and p
 - **Pay each other:** the app shows each seller's accounts and sends the transaction number. Only the seller's confirmation marks it paid; a screenshot is never accepted as proof.
 - **Adding telebirr or CBE Birr directly** (without Chapa): needs the provider's merchant agreement and API documents. A developer then adds one "adapter" in `app/modules/payments/gateways.ts` (create + verify), the name in the `payment_gateways` table, and tests. Nothing else changes.
 
+
+## 27. Social feed (Marzeneb mobile app)
+
+Run migration **0048** (after 0047). It adds new tables only and changes no existing row.
+
+- **What people can do (in the app):** post text, up to 10 photos, a YouTube/TikTok/Facebook/Snapchat link and up to 5 tagged products; a seller can post as their store. Like, save (private), share, comment and reply (one level), follow people and stores, report posts and comments, and block people.
+- **Who may do what:** only the author edits or deletes their post or comment; the post's author may also delete comments on their post. Staff can't edit anyone's words; they *remove* with a reason. Every write goes through a database function, nobody can write the tables directly (row-level security on all nine tables).
+- **Blocking:** both people stop seeing each other's posts and comments, can't like, comment on or follow each other, and their follows (people and stores) are removed. Unblock in the app under Account → Blocked people.
+- **Feed order ("For you"), no AI:** newest first, with a head start of 24 hours for people and stores you follow, up to 12 hours for likes, comments and shares, and 2 hours for posts that show a product. "Following" is newest first. The app explains this under ⓘ.
+- **Sponsored:** the feed shows at most one paid promotion (the existing `promotions`, section on promoted listings) after every six posts, labelled "Sponsored". No new payment.
+- **Photos:** stored in the new public bucket `post-images`, in each person's own folder (`{user id}/posts/…`), at most 5 MB, JPEG/PNG/WebP. The app shrinks photos to 1600 px before upload.
+- **Staff:** the database functions `staff_post_reports()`, `staff_decide_post_report(...)` and `staff_set_post_removed(...)` are ready and logged in the audit log; the staff screens for them come with the moderation phase. Until those screens exist, an emergency removal is possible by calling `staff_set_post_removed` as a staff account (it checks the role itself).
+- **Shared links:** `/post/<id>` on the website shows the post read-only (photos, products, counts) with "Like, comment and follow in the Marzeneb app". Removed or deleted posts show "no longer available".
