@@ -20,6 +20,7 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
+    { "name": "Feed", "url": "/feed?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Search", "url": "/search?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "My orders", "url": "/orders?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Messages", "url": "/messages?source=app", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },

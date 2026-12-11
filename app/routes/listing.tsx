@@ -293,6 +293,10 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   loginHref={loginHref}
                 />
               ) : null}
+              {listing.status === "active" && (
+                <a href={signedIn ? `/feed?share=${listing.id}` : `/login?next=${encodeURIComponent(`/feed?share=${listing.id}`)}`}
+                  className="mt-3 me-4 inline-block text-sm font-semibold text-brand-700 hover:underline">📣 {t("feed.share_product")}</a>
+              )}
               {!isOwner && listing.status === "active" && (
                 signedIn ? (
                   <Form method="post" action="/messages/start" className="mt-3">

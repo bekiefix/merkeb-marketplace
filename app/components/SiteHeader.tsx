@@ -224,6 +224,7 @@ function MenuDrawer({ user, onClose }: { user: HeaderUser | null; onClose: () =>
 
         <div className="border-t border-slate-200 pb-6">
           <p className={heading}>{t("header.help_settings")}</p>
+          <a href="/feed" className={item}>{t("feed.title")}</a>
           <a href="/account" className={item}>{t("header.account")}</a>
           {user && <a href="/orders" className={item}>{t("header.orders")}</a>}
           {user && <a href="/notifications" className={item}>{t("header.notifications")}</a>}

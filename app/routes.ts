@@ -17,6 +17,9 @@ export default [
   route("feeds/meta/:file", "routes/feeds.meta.tsx"),
   route("watch", "routes/watch.tsx", { id: "watch" }),
   route("watch/:id", "routes/watch.tsx", { id: "watch-one" }),
+  route("feed", "routes/feed.tsx"),
+  route("feed/:id", "routes/feed.post.tsx"),
+  route("api/posts", "routes/api.posts.tsx"),
 
   // Accounts
   route("signup", "routes/signup.tsx"),
@@ -140,6 +143,7 @@ export default [
     route("seller/social", "routes/seller.social.tsx"),
     route("seller/facebook", "routes/seller.facebook.tsx"),
     route("admin/videos", "routes/admin.videos.tsx"),
+    route("admin/posts", "routes/admin.posts.tsx"),
   ]),
 
   // Development-only tools
