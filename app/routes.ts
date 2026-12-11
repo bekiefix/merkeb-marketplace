@@ -50,6 +50,7 @@ export default [
   route("pay/return/:gateway", "routes/pay.return.tsx"),
   route("webhooks/chapa", "routes/webhooks.chapa.tsx"),
   route("webhooks/stripe", "routes/webhooks.stripe.tsx"),
+  route("webhooks/stream", "routes/webhooks.stream.tsx"),
   route("download/:fileId", "routes/download.tsx"),
 
   // Messaging
@@ -73,6 +74,7 @@ export default [
   route("photos/report", "routes/photos.report.tsx"),
   route("api/assistant", "routes/api.assistant.tsx"),
   route("api/mobile/pay", "routes/api.mobile.pay.tsx"),
+  route("api/mobile/videos", "routes/api.mobile.videos.tsx"),
 
   // Dashboards (My account, Seller, Courier, Staff) share one frame: sidebar, top bar, phone tabs
   layout("routes/dashboard-layout.tsx", [

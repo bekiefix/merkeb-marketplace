@@ -4,6 +4,7 @@ import type { Route } from "./+types/seller.videos";
 import { getHeaderUser, requireUser } from "../modules/auth/session.server";
 import { requireMyStore } from "../modules/catalog/seller-listings.server";
 import { inspectVideoLink } from "../modules/videos/videos.server";
+import { deleteQueuedFiles } from "../modules/videos/stream.server";
 import { PLATFORM_NAME, thumbnailFor, type Platform } from "../modules/videos/videos";
 
 export function meta({}: Route.MetaArgs) {
@@ -12,7 +13,7 @@ export function meta({}: Route.MetaArgs) {
 
 type Row = {
   id: string; platform: Platform; video_ref: string; title: string; caption: string | null; thumbnail_url: string | null;
-  status: string; removed_reason: string | null; views: number; likes: number; buy_clicks: number; created_at: string;
+  status: string; removed_reason: string | null; failure_reason?: string | null; views: number; likes: number; buy_clicks: number; created_at: string;
   store_video_items: { listing_id: string; position: number }[];
 };
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -79,7 +80,9 @@ export async function action({ request }: Route.ActionArgs) {
   }
   if (intent === "delete") {
     const { error } = await supabase.rpc("seller_delete_video", { target: id });
-    return error ? fail(errorText(error.message)) : ok("Video deleted from Marzeneb (it stays on the video site).");
+    if (error) return fail(errorText(error.message));
+    await deleteQueuedFiles().catch(() => {}); // uploaded videos: the file is deleted at Cloudflare Stream too
+    return ok("Video deleted from Marzeneb.");
   }
   return fail("Unknown action.");
 }
@@ -174,7 +177,16 @@ export default function SellerVideos({ loaderData, actionData }: Route.Component
                   {PLATFORM_NAME[v.platform]} · 👁 {v.views} · ♥ {v.likes} · 🛒 {v.buy_clicks} buy clicks
                 </p>
                 {v.status === "removed" && <p className="mt-1 font-semibold text-red-700">Removed by Marzeneb: {v.removed_reason}</p>}
+                {v.status === "processing" && <p className="mt-1 font-semibold text-amber-700">Uploading or processing in the Marzeneb app…</p>}
+                {v.status === "failed" && <p className="mt-1 font-semibold text-red-700">Upload failed ({v.failure_reason ?? "unknown"}). Delete it and upload again from the app.</p>}
                 <p className="mt-1 text-slate-600">Tagged: {v.tagged.map((id) => listings.find((l) => l.id === id)?.title ?? "(not active)").join(" · ")}</p>
+                {(v.status === "processing" || v.status === "failed") && (
+                  <Form method="post" className="mt-2">
+                    <input type="hidden" name="intent" value="delete" />
+                    <input type="hidden" name="id" value={v.id} />
+                    <button className="font-semibold text-red-700 hover:underline">Delete</button>
+                  </Form>
+                )}
                 {v.status === "active" && editing !== v.id && (
                   <div className="mt-2 flex gap-4">
                     <button type="button" onClick={() => setEditing(v.id)} className="font-semibold text-brand-700 hover:underline">Edit</button>

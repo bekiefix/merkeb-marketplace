@@ -1,8 +1,9 @@
 // YouTube and TikTok links → the video id, the player address and a picture.
 // Marzeneb never copies the video: it plays in the platform's own player.
 
-export type Platform = "youtube" | "tiktok" | "facebook" | "snapchat";
-export const PLATFORM_NAME: Record<Platform, string> = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", snapchat: "Snapchat" };
+/** "upload": a video the seller uploaded from the phone app (Cloudflare Stream, migration 0049). */
+export type Platform = "youtube" | "tiktok" | "facebook" | "snapchat" | "upload";
+export const PLATFORM_NAME: Record<Platform, string> = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", snapchat: "Snapchat", upload: "Marzeneb" };
 /** Short links (vm.tiktok.com, fb.watch, t.snapchat.com…) must be opened on the server first. */
 export type ParsedVideo = { platform: Platform; ref: string; vertical: boolean } | { platform: "short"; url: string };
 
@@ -70,7 +71,7 @@ export function parseVideoUrl(input: string): ParsedVideo | null {
  * after the visitor has tapped the page once — before that it starts muted
  * and the "Tap for sound" button turns the sound on (see unmuteMessage).
  */
-export function embedUrl(platform: Platform, ref: string, opts: { muted?: boolean; origin?: string } = {}) {
+export function embedUrl(platform: Platform, ref: string, opts: { muted?: boolean; origin?: string; host?: string | null } = {}) {
   const mute = opts.muted ?? true;
   switch (platform) {
     case "youtube":
@@ -81,6 +82,9 @@ export function embedUrl(platform: Platform, ref: string, opts: { muted?: boolea
       return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(`https://www.facebook.com/watch/?v=${ref}`)}&show_text=false&autoplay=true&mute=${mute ? 1 : 0}&allowfullscreen=true`;
     case "snapchat":
       return `https://www.snapchat.com/spotlight/${ref}/embed`;
+    case "upload":
+      // Cloudflare Stream's player (adaptive quality); host = customer-….cloudflarestream.com
+      return opts.host ? `https://${opts.host}/${ref}/iframe?autoplay=true&muted=${mute}&loop=true&preload=auto` : "about:blank";
   }
 }
 
@@ -105,6 +109,6 @@ export function compactCount(n: number, locale = "en") {
 }
 
 export const VIDEO_HOSTS = {
-  frames: ["https://www.youtube-nocookie.com", "https://www.tiktok.com", "https://www.facebook.com", "https://www.snapchat.com"],
-  images: ["https://i.ytimg.com", "https://*.tiktokcdn.com", "https://*.tiktokcdn-us.com", "https://*.tiktokcdn-eu.com"],
+  frames: ["https://www.youtube-nocookie.com", "https://www.tiktok.com", "https://www.facebook.com", "https://www.snapchat.com", "https://*.cloudflarestream.com"],
+  images: ["https://i.ytimg.com", "https://*.tiktokcdn.com", "https://*.tiktokcdn-us.com", "https://*.tiktokcdn-eu.com", "https://*.cloudflarestream.com"],
 };

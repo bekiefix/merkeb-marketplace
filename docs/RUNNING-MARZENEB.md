@@ -433,3 +433,35 @@ Run migration **0048** (after 0047). It adds new tables only and changes no exis
 - **Photos:** stored in the new public bucket `post-images`, in each person's own folder (`{user id}/posts/…`), at most 5 MB, JPEG/PNG/WebP. The app shrinks photos to 1600 px before upload.
 - **Staff:** the database functions `staff_post_reports()`, `staff_decide_post_report(...)` and `staff_set_post_removed(...)` are ready and logged in the audit log; the staff screens for them come with the moderation phase. Until those screens exist, an emergency removal is possible by calling `staff_set_post_removed` as a staff account (it checks the role itself).
 - **Shared links:** `/post/<id>` on the website shows the post read-only (photos, products, counts) with "Like, comment and follow in the Marzeneb app". Removed or deleted posts show "no longer available".
+
+
+## 28. Uploaded short videos (Marzeneb mobile app, Cloudflare Stream)
+
+Run migration **0049** (after 0048). It adds columns and functions, and changes no existing row. It also fixes a bug from 0037: saving a video **thumbnail** (TikTok links) failed with "invalid regular expression", because PostgreSQL allows at most 255 repeats in a pattern and the rule said 500.
+
+**What it does:** sellers record or pick a vertical video (3 seconds to 3 minutes, at most 300 MB, MP4/MOV/WebM/3GP) in the app, tag 1 to 5 of their products, and upload it. Cloudflare Stream stores it, converts it to adaptive streaming (several qualities, so slow connections still play), makes the thumbnail and delivers it. It then shows in the app's **Videos** tab, on the website's Watch page and on the store page, with likes, comments, shares, follows, reports and the "Buy" button, exactly like link videos.
+
+**Why Cloudflare Stream and not Supabase Storage:** Supabase Storage keeps the file as it is (one big MP4). It doesn't make lower qualities, so a phone on a slow connection downloads the full-quality file or stalls, and every view is paid as egress ($0.09/GB after the Pro plan's 250 GB). Stream converts for free, charges $5 per 1,000 minutes stored and $1 per 1,000 minutes watched, bandwidth included. Full comparison: the mobile repo's `docs/14-short-videos.md`.
+
+**Set up (once):**
+1. Cloudflare dashboard → **Stream** → subscribe (starts at $5/month for 1,000 minutes of storage).
+2. Cloudflare dashboard → My Profile → **API Tokens** → Create token → Custom → permission **Account · Stream · Edit**, for your account only. Copy it.
+3. Add the Worker secrets (Workers & Pages → **marzeneb** → Settings → Variables and Secrets, type Secret), or `npx wrangler secret put …`:
+   - `CF_STREAM_ACCOUNT_ID`: your account id (32 characters, on the dashboard's right side).
+   - `CF_STREAM_API_TOKEN`: the token from step 2.
+   - `PAYMENT_SERVER_SECRET` must already be set and saved in the database (section 9). Uploads use it too.
+4. Tell Cloudflare where to send "video ready" messages, then save the secret it answers with:
+   ```
+   curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/stream/webhook" \
+     -H "Authorization: Bearer <API_TOKEN>" -H "Content-Type: application/json" \
+     --data '{"notificationUrl":"https://<your-domain>/webhooks/stream"}'
+   ```
+   Copy `result.secret` into the Worker secret `CF_STREAM_WEBHOOK_SECRET`.
+   Without the webhook, uploads still work (the app asks every few seconds and the server asks Cloudflare), the webhook just makes them appear faster.
+
+**Safety:**
+- The phone never gets the API token. `/api/mobile/videos` (with the user's sign-in token) first lets the database check the seller, store, limits and products, then asks Cloudflare for a **one-time, resumable upload address** that expires after 6 hours and refuses videos longer than 3 minutes. The phone sends the file there in 5 MB pieces and continues where it stopped after a broken connection.
+- Only the server (server secret) can link a database row to a Cloudflare video or mark it ready, and it asks Cloudflare itself rather than trusting the webhook body. Webhooks need a valid signature (`Webhook-Signature`, at most 5 minutes old).
+- Nobody but the owner sees a video while it is processing or after it failed (with the reason: not a video, too long, too short…).
+- Limits: 10 uploads a day per seller, 3 unfinished at a time.
+- Deleting a video (app or website) also deletes the file at Cloudflare. Failed uploads are cleaned up after a day. Videos staff remove stay stored as evidence until the seller deletes them.

@@ -48,7 +48,7 @@ export function VideoPlayer({ video, playing, onPlay, muted = true, onUnmute, cl
   useEffect(() => {
     if (!playing || muted) return;
     if (unmuteMessage(video.platform)) sendUnmute();
-    else if (startMuted && video.platform === "facebook") { setStartMuted(false); setReload((n) => n + 1); } // Facebook: restart with sound
+    else if (startMuted && (video.platform === "facebook" || video.platform === "upload")) { setStartMuted(false); setReload((n) => n + 1); } // Facebook and uploads: restart with sound
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [muted, playing]);
 
@@ -59,7 +59,7 @@ export function VideoPlayer({ video, playing, onPlay, muted = true, onUnmute, cl
           <iframe
             key={reload}
             ref={frame}
-            src={embedUrl(video.platform, video.ref, { muted: startMuted, origin: typeof window !== "undefined" ? window.location.origin : undefined })}
+            src={embedUrl(video.platform, video.ref, { muted: startMuted, host: video.streamHost, origin: typeof window !== "undefined" ? window.location.origin : undefined })}
             title={video.title}
             className="absolute inset-0 h-full w-full"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
