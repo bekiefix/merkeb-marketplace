@@ -1136,4 +1136,13 @@ export const am: Partial<Messages> = {
   "aff.watch_all": "ሁሉንም ይመልከቱ",
   "aff.not_found": "ይህ የፈጣሪ ገጽ አይገኝም።",
   "aff.join": "አፊሊዬት ይሁኑ",
+  "push.message_from": "ከ{name} አዲስ መልእክት",
+  "push.intro": "ለአዲስ ትዕዛዞች፣ መልእክቶች፣ ክፍያዎች እና ምላሾች በዚህ ስልክ ላይ ማሳወቂያ ያግኙ።",
+  "push.on": "የስልክ ማሳወቂያዎች በዚህ መሣሪያ ላይ በርተዋል።",
+  "push.turn_on": "የስልክ ማሳወቂያዎችን አብራ",
+  "push.turn_off": "የስልክ ማሳወቂያዎችን አጥፋ",
+  "push.blocked": "ማሳወቂያዎች ለMarzeneb ታግደዋል። በአሳሽዎ ወይም በስልክዎ ቅንብሮች ውስጥ ይፍቀዱ፣ ከዚያ ይህን ገጽ እንደገና ይጫኑ።",
+  "push.unsupported": "ይህ አሳሽ የስልክ ማሳወቂያዎችን ማሳየት አይችልም። የMarzeneb መተግበሪያን ወይም Chromeን ይጠቀሙ።",
+  "push.ios_hint": "በiPhone ላይ መጀመሪያ Marzeneb ን ወደ መነሻ ማያ ገጽ ያክሉ (Share → Add to Home Screen)፣ ከዚያ ከዚያ ከፍተው ማሳወቂያዎችን ያብሩ።",
+  "push.error": "የስልክ ማሳወቂያዎችን መቀየር አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
 };

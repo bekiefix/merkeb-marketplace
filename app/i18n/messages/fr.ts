@@ -1136,4 +1136,13 @@ export const fr: Partial<Messages> = {
   "aff.watch_all": "Tout regarder",
   "aff.not_found": "Cette page de créateur n'est pas disponible.",
   "aff.join": "Devenir affilié",
+  "push.message_from": "Nouveau message de {name}",
+  "push.intro": "Recevez une notification sur ce téléphone pour les nouvelles commandes, messages, paiements et réponses.",
+  "push.on": "Les notifications sont activées sur cet appareil.",
+  "push.turn_on": "Activer les notifications",
+  "push.turn_off": "Désactiver les notifications",
+  "push.blocked": "Les notifications sont bloquées pour Marzeneb. Autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la page.",
+  "push.unsupported": "Ce navigateur ne peut pas afficher de notifications. Utilisez l'application Marzeneb ou Chrome.",
+  "push.ios_hint": "Sur iPhone, ajoutez d'abord Marzeneb à l'écran d'accueil (Share → Add to Home Screen), puis ouvrez-le depuis là pour activer les notifications.",
+  "push.error": "Impossible de modifier les notifications. Veuillez réessayer.",
 };

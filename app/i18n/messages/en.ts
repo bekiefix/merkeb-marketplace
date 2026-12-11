@@ -1142,6 +1142,15 @@ export const en = {
   "aff.watch_all": "Watch all",
   "aff.not_found": "This creator page is not available.",
   "aff.join": "Become an affiliate",
+  "push.message_from": "New message from {name}",
+  "push.intro": "Get a notification on this phone for new orders, messages, payments and replies.",
+  "push.on": "Phone notifications are on for this device.",
+  "push.turn_on": "Turn on phone notifications",
+  "push.turn_off": "Turn off phone notifications",
+  "push.blocked": "Notifications are blocked for Marzeneb. Allow them in your browser or phone settings, then reload this page.",
+  "push.unsupported": "This browser can't show phone notifications. Use the Marzeneb app or Chrome.",
+  "push.ios_hint": "On iPhone, first add Marzeneb to your Home Screen (Share → Add to Home Screen), then open it from there to turn on notifications.",
+  "push.error": "Couldn't change phone notifications. Please try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
