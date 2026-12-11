@@ -218,6 +218,8 @@ export const om: Partial<Messages> = {
   "listing.edit_this": "Tarree kana gulaali",
   "listing.manage_photos": "Suuraalee bulchi",
   "listing.description": "Ibsa",
+  "listing.specifications": "Ibsa addaa",
+  "listing.location": "Bakka",
   "listing.reviews_title": "Yaadota",
   "listing.out_of_5": "5 keessaa {rating} ({count})",
   "listing.more_from": "Dabalataan {store} irraa",

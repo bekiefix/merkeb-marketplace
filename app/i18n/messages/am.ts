@@ -218,6 +218,8 @@ export const am: Partial<Messages> = {
   "listing.edit_this": "ይህን ዝርዝር አስተካክል",
   "listing.manage_photos": "ፎቶዎችን አስተዳድር",
   "listing.description": "መግለጫ",
+  "listing.specifications": "ዝርዝር መግለጫዎች",
+  "listing.location": "አካባቢ",
   "listing.reviews_title": "ግምገማዎች",
   "listing.out_of_5": "ከ5 {rating} ({count})",
   "listing.more_from": "ተጨማሪ ከ{store}",

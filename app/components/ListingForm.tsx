@@ -6,7 +6,9 @@ import {
   CONDITIONS,
   DEPARTMENT_INFO,
   minorToInput,
+  specificationsToText,
   type Department,
+  type Specification,
   type ListingFormErrors,
 } from "../modules/catalog/listing-form";
 import type { CategoryOption } from "../modules/catalog/seller-listings.server";
@@ -21,6 +23,8 @@ type Defaults = {
   condition?: string | null;
   delivery_days?: number | null;
   delivery_note?: string | null;
+  specifications?: Specification[] | null;
+  city?: string | null;
   status?: string;
 };
 
@@ -236,6 +240,38 @@ export function ListingForm({ department, categories, defaults = {}, errors = {}
               : "e.g. “Online or in person in Adama”."
         }
       />
+
+      {department !== "digital" && (
+        <>
+          <FormField
+            label="Location (optional)"
+            name="city"
+            maxLength={80}
+            defaultValue={defaults.city ?? ""}
+            error={errors.city}
+            hint="City where the item or service is. Leave empty to use your store's city."
+          />
+          <div>
+            <label htmlFor="specifications" className="block text-sm font-medium text-ink">
+              Specifications (optional)
+            </label>
+            <textarea
+              id="specifications"
+              name="specifications"
+              rows={4}
+              defaultValue={specificationsToText(defaults.specifications)}
+              placeholder={department === "physical" ? "Storage: 128 GB\nColour: Black" : "Language: Amharic, English\nRevisions: 2"}
+              aria-invalid={errors.specifications ? true : undefined}
+              className={`mt-1 w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 ${errors.specifications ? "border-red-400" : "border-brand-200"}`}
+            />
+            {errors.specifications ? (
+              <p className="mt-1 text-xs text-red-700">{errors.specifications}</p>
+            ) : (
+              <p className="mt-1 text-xs text-slate-500">One detail per line, like “Storage: 128 GB”. Up to 20.</p>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="flex flex-wrap gap-3 border-t border-brand-100 pt-6">
         <button

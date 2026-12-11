@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { couponState, readCouponForm, type CouponRow } from "../app/modules/shop/coupon-form";
 import { readCheckoutForm } from "../app/modules/shop/orders.server";
 import { readTicketForm } from "../app/modules/support/support.server";
+import { parseSpecifications, readListingForm, specificationsToText } from "../app/modules/catalog/listing-form";
 
 const form = (data: Record<string, string>) => {
   const f = new FormData();
@@ -93,5 +94,37 @@ describe("support ticket form", () => {
     );
     expect(errors).toEqual({});
     expect(values.orderId).toBe("");
+  });
+});
+
+describe("listing form: specifications and location (migration 0047)", () => {
+  const base = { title: "Phone Y 64 GB", categoryId: "3", price: "800", stock: "2", condition: "used" };
+
+  it("reads one detail per line and skips empty lines", () => {
+    const { values, errors } = readListingForm(form({ ...base, specifications: "Storage: 64 GB\n\n Colour : Black ", city: "  Adama " }), "physical");
+    expect(errors).toEqual({});
+    expect(values.specifications).toEqual([{ name: "Storage", value: "64 GB" }, { name: "Colour", value: "Black" }]);
+    expect(values.city).toBe("Adama");
+    expect(specificationsToText(values.specifications)).toBe("Storage: 64 GB\nColour: Black");
+  });
+
+  it("keeps the value after the first colon (times, ratios)", () => {
+    expect(parseSpecifications("Opening hours: 8:30–17:00").specs).toEqual([{ name: "Opening hours", value: "8:30–17:00" }]);
+  });
+
+  it("refuses lines without a name or value, too long text and more than 20 details", () => {
+    expect(parseSpecifications("just text").error).toBeTruthy();
+    expect(parseSpecifications(": value").error).toBeTruthy();
+    expect(parseSpecifications(`Name: ${"x".repeat(121)}`).error).toBeTruthy();
+    expect(parseSpecifications(Array.from({ length: 21 }, (_, i) => `n${i}: v`).join("\n")).error).toBeTruthy();
+    expect(readListingForm(form({ ...base, city: "A" }), "physical").errors.city).toBeTruthy();
+  });
+
+  it("an empty city means the store's city; digital products never take either", () => {
+    expect(readListingForm(form({ ...base, city: " " }), "physical").values.city).toBeNull();
+    const digital = readListingForm(form({ title: "Guide", categoryId: "9", price: "100", specifications: "Pages: 100", city: "Adama" }), "digital");
+    expect(digital.errors).toEqual({});
+    expect(digital.values.specifications).toEqual([]);
+    expect(digital.values.city).toBeNull();
   });
 });

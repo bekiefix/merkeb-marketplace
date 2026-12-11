@@ -218,6 +218,8 @@ export const fr: Partial<Messages> = {
   "listing.edit_this": "Modifier cette annonce",
   "listing.manage_photos": "Gérer les photos",
   "listing.description": "Description",
+  "listing.specifications": "Caractéristiques",
+  "listing.location": "Lieu",
   "listing.reviews_title": "Avis",
   "listing.out_of_5": "{rating} sur 5 ({count})",
   "listing.more_from": "Plus de {store}",

@@ -218,6 +218,8 @@ export const ar: Partial<Messages> = {
   "listing.edit_this": "تعديل هذا المنتج",
   "listing.manage_photos": "إدارة الصور",
   "listing.description": "الوصف",
+  "listing.specifications": "المواصفات",
+  "listing.location": "الموقع",
   "listing.reviews_title": "المراجعات",
   "listing.out_of_5": "{rating} من 5 ({count})",
   "listing.more_from": "المزيد من {store}",

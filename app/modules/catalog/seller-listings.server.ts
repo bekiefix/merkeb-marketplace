@@ -2,7 +2,7 @@
 import { redirect } from "react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMyStore } from "./stores.server";
-import type { Department } from "./listing-form";
+import type { Department, Specification } from "./listing-form";
 
 export type CategoryOption = { id: number; name: string; parentId: number | null };
 
@@ -33,7 +33,7 @@ export async function requireMyStore(supabase: SupabaseClient, userId: string, h
 }
 
 export const SELLER_LISTING_COLUMNS =
-  "id, slug, title, department, category_id, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, updated_at, review_status, submitted_at, pending_changes, review_note, categories(name)";
+  "id, slug, title, department, category_id, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, specifications, city, updated_at, review_status, submitted_at, pending_changes, review_note, categories(name)";
 
 export type SellerListingRow = {
   id: string;
@@ -50,6 +50,8 @@ export type SellerListingRow = {
   condition: "new" | "used" | "refurbished" | null;
   delivery_days: number | null;
   delivery_note: string | null;
+  specifications: Specification[];
+  city: string | null;
   updated_at: string;
   /** Digital products are reviewed by Marzeneb staff. */
   review_status: "approved" | "pending" | "rejected";

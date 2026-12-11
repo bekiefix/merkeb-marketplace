@@ -125,6 +125,7 @@ export default [
     route("account/profile", "routes/account.profile.tsx"),
     route("account/delete", "routes/account.delete.tsx"),
     route("admin/photos", "routes/admin.photos.tsx"),
+    route("admin/product-reports", "routes/admin.product-reports.tsx"),
     route("admin/assistant", "routes/admin.assistant.tsx"),
     route("admin/reviews", "routes/admin.reviews.tsx"),
     route("admin/referrals", "routes/admin.referrals.tsx"),

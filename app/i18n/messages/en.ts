@@ -228,6 +228,8 @@ export const en = {
   "listing.edit_this": "Edit this listing",
   "listing.manage_photos": "Manage photos",
   "listing.description": "Description",
+  "listing.specifications": "Specifications",
+  "listing.location": "Location",
   "listing.reviews_title": "Reviews",
   "listing.out_of_5": "{rating} out of 5 ({count})",
   "listing.more_from": "More from {store}",
