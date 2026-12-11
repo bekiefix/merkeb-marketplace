@@ -14,7 +14,7 @@ export const LEGAL_OWNER: {
   name: string | null; // business or owner name, e.g. "Marzeneb Trading PLC"
   email: string | null; // public contact email for privacy questions
   city: string | null; // e.g. "Addis Ababa, Ethiopia"
-} = { name: "Marzeneb Marketplace", email: null, city: "Addis Ababa, Ethiopia" };
+} = { name: "Marzeneb Marketplace", email: "lematapps@gmail.com", city: "Addis Ababa, Ethiopia" };
 
 /** Date the text below last changed (shown on the pages). */
 export const LEGAL_UPDATED = "2026-12-11";
