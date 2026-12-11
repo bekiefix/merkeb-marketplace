@@ -1167,4 +1167,18 @@ export const om: Partial<Messages> = {
   "aff.watch_all": "Hunda ilaali",
   "aff.not_found": "Fuulli uumaa kun hin argamu.",
   "aff.join": "Affiliyeetii ta'i",
+  // Social feed (posts from the mobile app)
+  "notif.post_comment": "Maxxansa keessan irratti yaada haaraa",
+  "notif.post_comment_reply": "Yaada keessaniif deebii haaraa",
+  "notif.new_follower": "Hordofaa haaraa qabdu",
+  "notif.post_removed": "Maxxansi keessan haqameera",
+  "notif.post_comment_removed": "Yaadni keessan haqameera",
+  "post.title": "Maxxansa {name}",
+  "post.not_found": "Maxxansi kun amma hin jiru.",
+  "post.products": "Oomishaalee maxxansa kana keessaa",
+  "post.counts": "jaallannaa {likes} · yaada {comments}",
+  "post.open_app": "Appii Marzeneb keessatti jaalladhaa, yaada kennaa, hordofaas.",
+  "post.watch": "Viidiyoo {platform} irratti ilaali",
+  "post.edited": "gulaalame",
+  "post.removed": "Maxxansi kun moderaattota Marzeneb'n haqameera.",
 };

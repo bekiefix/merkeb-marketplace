@@ -69,6 +69,7 @@ export default [
   route("analytics/live", "routes/analytics.live.tsx"),
   route("delivery-location/:id", "routes/delivery.location.tsx"),
   route("u/:id", "routes/user-profile.tsx"),
+  route("post/:id", "routes/post.tsx"),
   route("photos/report", "routes/photos.report.tsx"),
   route("api/assistant", "routes/api.assistant.tsx"),
   route("api/mobile/pay", "routes/api.mobile.pay.tsx"),

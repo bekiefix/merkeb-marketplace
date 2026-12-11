@@ -1167,4 +1167,18 @@ export const am: Partial<Messages> = {
   "aff.watch_all": "ሁሉንም ይመልከቱ",
   "aff.not_found": "ይህ የፈጣሪ ገጽ አይገኝም።",
   "aff.join": "አፊሊዬት ይሁኑ",
+  // Social feed (posts from the mobile app)
+  "notif.post_comment": "በልጥፍዎ ላይ አዲስ አስተያየት",
+  "notif.post_comment_reply": "ለአስተያየትዎ አዲስ መልስ",
+  "notif.new_follower": "አዲስ ተከታይ አለዎት",
+  "notif.post_removed": "ልጥፍዎ ተወግዷል",
+  "notif.post_comment_removed": "አስተያየትዎ ተወግዷል",
+  "post.title": "የ{name} ልጥፍ",
+  "post.not_found": "ይህ ልጥፍ ከአሁን በኋላ የለም።",
+  "post.products": "በዚህ ልጥፍ ያሉ ምርቶች",
+  "post.counts": "{likes} መውደዶች · {comments} አስተያየቶች",
+  "post.open_app": "በማርዘነብ መተግበሪያ ይውደዱ፣ አስተያየት ይስጡ እና ይከተሉ።",
+  "post.watch": "ቪዲዮውን በ{platform} ይመልከቱ",
+  "post.edited": "ተስተካክሏል",
+  "post.removed": "ይህ ልጥፍ በማርዘነብ ተቆጣጣሪዎች ተወግዷል።",
 };

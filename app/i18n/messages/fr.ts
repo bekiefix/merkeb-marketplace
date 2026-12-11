@@ -1167,4 +1167,18 @@ export const fr: Partial<Messages> = {
   "aff.watch_all": "Tout regarder",
   "aff.not_found": "Cette page de créateur n'est pas disponible.",
   "aff.join": "Devenir affilié",
+  // Social feed (posts from the mobile app)
+  "notif.post_comment": "Nouveau commentaire sur votre publication",
+  "notif.post_comment_reply": "Nouvelle réponse à votre commentaire",
+  "notif.new_follower": "Vous avez un nouvel abonné",
+  "notif.post_removed": "Votre publication a été retirée",
+  "notif.post_comment_removed": "Votre commentaire a été retiré",
+  "post.title": "Publication de {name}",
+  "post.not_found": "Cette publication n'est plus disponible.",
+  "post.products": "Produits de cette publication",
+  "post.counts": "{likes} j'aime · {comments} commentaires",
+  "post.open_app": "Aimez, commentez et suivez dans l'application Marzeneb.",
+  "post.watch": "Regarder la vidéo sur {platform}",
+  "post.edited": "modifié",
+  "post.removed": "Cette publication a été retirée par les modérateurs de Marzeneb.",
 };
