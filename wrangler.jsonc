@@ -13,6 +13,17 @@
 	"vars": {
 		"VALUE_FROM_CLOUDFLARE": "Hello from Cloudflare"
 	},
+	// Pull-request previews (Cloudflare Workers Builds) need their own settings.
+	// The preview uses its own rate-limit bucket (1002), so testing a preview
+	// never uses up the live site's sign-in limit.
+	"previews": {
+		"vars": {
+			"VALUE_FROM_CLOUDFLARE": "Hello from a Cloudflare preview"
+		},
+		"ratelimits": [
+			{ "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+		]
+	},
 	"observability": {
 		"enabled": true
 	},
