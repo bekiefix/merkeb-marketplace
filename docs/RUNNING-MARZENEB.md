@@ -399,3 +399,11 @@ Run migration **0046**. It is needed by the Marzeneb mobile app too.
   2. If they still have unfinished orders, deliveries, disputes or a points withdrawal, the page lists them. Staff roles must be removed by an admin first.
   3. After 14 days, an admin completes it with the database function `admin_complete_account_deletion` (an admin page for this comes with the moderation phase). It replaces the name, phone and address with "Deleted user", removes the store's listings, cart, wishlist, follows, notifications and comments, and keeps order, payment and dispute records, which the other people in them and the law need.
   4. Then remove the sign-in itself in Supabase → Authentication → Users → the person → **Delete user** (or ban). If Supabase refuses because old orders point to the user, choose **Ban** instead: the person can no longer sign in, and all their personal data is already gone.
+
+## 25. Product specifications, product location and reported products
+
+Run migration **0047** (after 0046). The Marzeneb mobile app uses it too. It changes no existing product.
+
+- **Specifications:** physical products and services can list up to 20 details like "Storage: 128 GB" (one per line in the listing form). They show in a table on the product page. Digital products don't take them, because their text is checked by staff.
+- **Location:** a product can name its own city ("Location (optional)" in the form). When empty, the store's city is used, as before. The city filter in search uses the product's city first.
+- **Reporting a product:** signed-in people can report a product (prohibited item, scam, counterfeit, wrong category, offensive, other) from the mobile app. One open report per person per product, at most 10 reports a day, and you can't report your own. Staff review them at **Staff → Reported products** (`/admin/product-reports`): *Remove product* hides it and tells the seller why; *Keep it* dismisses the reports. Both need a reason and are written to the audit log.

@@ -49,10 +49,50 @@ export function makeListingSlug(title: string): string {
 
 export type ListingFormErrors = Partial<
   Record<
-    "title" | "category" | "description" | "price" | "compareAt" | "stock" | "condition" | "deliveryDays" | "deliveryNote" | "form",
+    | "title"
+    | "category"
+    | "description"
+    | "price"
+    | "compareAt"
+    | "stock"
+    | "condition"
+    | "deliveryDays"
+    | "deliveryNote"
+    | "specifications"
+    | "city"
+    | "form",
     string
   >
 >;
+
+/** One product detail, e.g. { name: "Storage", value: "128 GB" }. */
+export type Specification = { name: string; value: string };
+export const MAX_SPECIFICATIONS = 20;
+
+/**
+ * "Storage: 128 GB" on each line → [{ name: "Storage", value: "128 GB" }].
+ * Empty lines are skipped. Same limits as the database (migration 0047).
+ */
+export function parseSpecifications(text: string): { specs: Specification[]; error?: string } {
+  const specs: Specification[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const at = line.indexOf(":");
+    const name = at > 0 ? line.slice(0, at).trim() : "";
+    const value = at > 0 ? line.slice(at + 1).trim() : "";
+    if (!name || !value) return { specs, error: "Write each detail as “Name: value”, one per line." };
+    if (name.length > 40 || value.length > 120) return { specs, error: "Keep names under 40 and values under 120 characters." };
+    specs.push({ name, value });
+  }
+  if (specs.length > MAX_SPECIFICATIONS) return { specs, error: `Add at most ${MAX_SPECIFICATIONS} details.` };
+  return { specs };
+}
+
+/** The opposite of parseSpecifications (for putting back into a text box). */
+export function specificationsToText(specs: Specification[] | null | undefined): string {
+  return (specs ?? []).map((s) => `${s.name}: ${s.value}`).join("\n");
+}
 
 export function readListingForm(form: FormData, department: Department) {
   const title = String(form.get("title") ?? "").trim();
@@ -78,6 +118,17 @@ export function readListingForm(form: FormData, department: Department) {
     else compareAt = parsed;
   }
   if (deliveryNote.length > 120) errors.deliveryNote = "Keep this under 120 characters.";
+
+  // Specifications and an own city: physical products and services only
+  let specifications: Specification[] = [];
+  let city: string | null = null;
+  if (department !== "digital") {
+    const parsed = parseSpecifications(String(form.get("specifications") ?? ""));
+    if (parsed.error) errors.specifications = parsed.error;
+    specifications = parsed.specs;
+    city = String(form.get("city") ?? "").trim().replace(/\s+/g, " ") || null;
+    if (city && (city.length < 2 || city.length > 80)) errors.city = "Enter a city between 2 and 80 characters, or leave it empty.";
+  }
 
   let stock: number | null = null;
   let condition: string | null = null;
@@ -109,6 +160,8 @@ export function readListingForm(form: FormData, department: Department) {
       condition: condition as "new" | "used" | "refurbished" | null,
       delivery_days: deliveryDays,
       delivery_note: deliveryNote || (department === "digital" ? "Instant download" : null),
+      specifications,
+      city,
     },
   };
 }

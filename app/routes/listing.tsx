@@ -43,6 +43,8 @@ type DetailRow = {
   condition: "new" | "used" | "refurbished" | null;
   delivery_days: number | null;
   delivery_note: string | null;
+  specifications: { name: string; value: string }[] | null;
+  city: string | null;
   categories: { name: string; slug: string } | null;
 };
 
@@ -92,7 +94,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const { data: row } = await supabase
     .from("listings")
     .select(
-      "id, slug, title, department, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, review_count, rating_sum, categories(name, slug)",
+      "id, slug, title, department, description, price_minor, compare_at_price_minor, currency, status, stock_quantity, condition, delivery_days, delivery_note, specifications, city, review_count, rating_sum, categories(name, slug)",
     )
     .eq("store_id", store.id)
     .eq("slug", params.listing)
@@ -271,6 +273,12 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
                   </dd>
                 </div>
               )}
+              {listing.city && (
+                <div className="flex gap-2">
+                  <dt className="w-28 text-slate-500">{t("listing.location")}</dt>
+                  <dd className="font-medium text-ink">{listing.city}</dd>
+                </div>
+              )}
               {listing.delivery_note && (
                 <div className="flex gap-2">
                   <dt className="w-28 text-slate-500">{t("listing.delivery")}</dt>
@@ -353,6 +361,20 @@ export default function ListingPage({ loaderData }: Route.ComponentProps) {
           <section className="mt-12 max-w-3xl">
             <h2 className="text-xl font-bold text-ink">{t("listing.description")}</h2>
             <p className="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{listing.description}</p>
+          </section>
+        )}
+
+        {(listing.specifications?.length ?? 0) > 0 && (
+          <section className="mt-12 max-w-3xl">
+            <h2 className="text-xl font-bold text-ink">{t("listing.specifications")}</h2>
+            <dl className="mt-3 divide-y divide-brand-100 rounded-2xl border border-brand-100 bg-white">
+              {listing.specifications!.map((s, i) => (
+                <div key={i} className="flex gap-4 px-4 py-2.5 text-sm">
+                  <dt className="w-1/3 shrink-0 font-medium text-slate-600">{s.name}</dt>
+                  <dd className="text-ink">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         )}
 
