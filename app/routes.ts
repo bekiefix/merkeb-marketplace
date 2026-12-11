@@ -61,6 +61,9 @@ export default [
   // Help Center and support
   route("help", "routes/help.tsx"),
   route("help/contact", "routes/help.contact.tsx"),
+  route("privacy", "routes/privacy.tsx"),
+  route("terms", "routes/terms.tsx"),
+  route("account-deletion", "routes/account-deletion.tsx"),
 
   // Staff (protected by role checks)
   route("analytics/export", "routes/analytics.export.tsx"),

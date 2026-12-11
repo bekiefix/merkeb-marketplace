@@ -61,8 +61,9 @@ export function SiteFooter() {
       </div>
       <div className="bg-brand-950 px-4 py-5 text-center text-xs text-brand-300">
         <p className="flex flex-wrap justify-center gap-x-5 gap-y-1">
-          <a href="/help#terms" className="hover:text-white">{t("footer.terms")}</a>
-          <a href="/help#privacy" className="hover:text-white">{t("footer.privacy")}</a>
+          <a href="/terms" className="hover:text-white">{t("footer.terms")}</a>
+          <a href="/privacy" className="hover:text-white">{t("footer.privacy")}</a>
+          <a href="/account-deletion" className="hover:text-white">{t("legal.deletion_title")}</a>
           <a href="/help/contact" className="hover:text-white">{t("footer.contact")}</a>
         </p>
         <p className="mt-2">© {year} Marzeneb.{testMode && <> {t("footer.prototype")}</>}</p>

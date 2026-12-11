@@ -11,7 +11,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   let entries: SitemapEntry[] = [];
 
   if (part === "pages") {
-    entries = ["/", "/d/physical", "/d/digital", "/d/service", "/help"].map((p) => ({ loc: `${site}${p}` }));
+    entries = ["/", "/d/physical", "/d/digital", "/d/service", "/help", "/privacy", "/terms"].map((p) => ({ loc: `${site}${p}` }));
   } else if (part === "categories") {
     const { data } = await db.from("categories").select("slug").eq("is_active", true).order("sort_order");
     entries = ((data as { slug: string }[] | null) ?? []).map((c) => ({ loc: `${site}/c/${c.slug}` }));
