@@ -465,3 +465,20 @@ Run migration **0049** (after 0048). It adds columns and functions, and changes 
 - Nobody but the owner sees a video while it is processing or after it failed (with the reason: not a video, too long, too short…).
 - Limits: 10 uploads a day per seller, 3 unfinished at a time.
 - Deleting a video (app or website) also deletes the file at Cloudflare. Failed uploads are cleaned up after a day. Videos staff remove stay stored as evidence until the seller deletes them.
+
+
+## 29. Live messages (Marzeneb mobile app, Supabase Realtime)
+
+Run migration **0050** (after 0049). It changes no existing row and keeps the website's messages working as before.
+
+**What it does:** when someone sends a message, or reads or blocks a chat, the database sends a tiny signal to each of the two people on their own private Realtime channel `inbox:<their user id>`. The signal holds only ids, never the text. The app then loads the new message through the normal row-level security, so it appears in a second instead of on the next refresh. Each signed-in phone keeps **one** channel open, however many chats it has.
+
+**Who can listen:** only the owner of the id can join `inbox:<id>` (a policy on `realtime.messages`). Nobody can send on these channels except the database itself.
+
+**Blocking:** if one person blocked the other in the app (Account → Blocked people), they can no longer start a chat or send each other messages. Older messages stay readable for both. Blocking one chat (the chat's own menu) works as before.
+
+**Shared products:** a message can now be just a product card (the product's title is saved as its text), for products of the store the chat is with.
+
+**Set up (once):** nothing to install. Realtime is part of Supabase.
+- Optional, recommended: Supabase → Project Settings → **Realtime** → turn off **Allow public access**, so only private channels (with the policy above) can be used. The website doesn't use Realtime, so nothing else is affected.
+- If Realtime is ever down or switched off, messages are still saved and the app shows them when you open the chat or pull to refresh.

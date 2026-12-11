@@ -28,6 +28,17 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to authenticated;
 grant execute on function storage.foldername(text) to anon, authenticated;
+create schema realtime;
+create table realtime.messages (id bigserial primary key, topic text not null, extension text not null, event text, payload jsonb, private boolean, inserted_at timestamptz not null default now());
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql stable
+  as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql
+  as $$ insert into realtime.messages (topic, extension, event, payload, private) values (topic, 'broadcast', event, payload, private) $$;
+grant usage on schema realtime to anon, authenticated;
+grant select on realtime.messages to authenticated;
+grant execute on function realtime.topic() to anon, authenticated;
+revoke all on function realtime.send(jsonb, text, text, boolean) from public;
 `;
 
 /** Things PGlite can't do (extensions) are skipped; the rules don't depend on them. */
