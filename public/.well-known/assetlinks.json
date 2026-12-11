@@ -3,6 +3,9 @@
       "target": {
         "namespace": "android_app",
         "package_name": "com.marzeneb.app",
-        "sha256_cert_fingerprints": ["7A:26:9A:93:C3:96:41:8C:4F:73:17:94:C2:C9:AE:AE:C0:BA:02:1E:5F:26:18:EA:0C:37:EE:C1:6E:D0:AC:83"]
+        "sha256_cert_fingerprints": [
+          "E4:36:C6:4E:B9:C4:6A:10:3F:78:96:7C:E3:88:63:52:01:8A:CC:1A:A0:1B:01:26:3A:78:B8:41:2E:C0:16:78",
+          "7A:26:9A:93:C3:96:41:8C:4F:73:17:94:C2:C9:AE:AE:C0:BA:02:1E:5F:26:18:EA:0C:37:EE:C1:6E:D0:AC:83"
+        ]
       }
     }]
