@@ -71,6 +71,7 @@ export default [
   route("u/:id", "routes/user-profile.tsx"),
   route("photos/report", "routes/photos.report.tsx"),
   route("api/assistant", "routes/api.assistant.tsx"),
+  route("api/mobile/pay", "routes/api.mobile.pay.tsx"),
 
   // Dashboards (My account, Seller, Courier, Staff) share one frame: sidebar, top bar, phone tabs
   layout("routes/dashboard-layout.tsx", [
