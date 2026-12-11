@@ -16,9 +16,16 @@
 	// Pull-request previews (Cloudflare Workers Builds) need their own settings.
 	// The preview uses its own rate-limit bucket (1002), so testing a preview
 	// never uses up the live site's sign-in limit.
+	// Previews use the LIVE Supabase database (owner's decision, Dec 2026):
+	// orders or posts made on a preview link are real. Both values below are
+	// public (the publishable key is meant for browsers; database rules
+	// protect the data). Secret keys (payments, AI, push) are NOT given to
+	// previews, so those features stay off there.
 	"previews": {
 		"vars": {
-			"VALUE_FROM_CLOUDFLARE": "Hello from a Cloudflare preview"
+			"VALUE_FROM_CLOUDFLARE": "Hello from a Cloudflare preview",
+			"SUPABASE_URL": "https://obdxkbmavvsxrpbocgyp.supabase.co",
+			"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_rBO9r__nZo97bMABlAC2mQ_qYF8A66H"
 		},
 		"ratelimits": [
 			{ "name": "AUTH_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
