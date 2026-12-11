@@ -102,3 +102,14 @@ html[lang="ar"] body {
 .dash-dark .bg-purple-50 { background-color: #2a1e3f; }
 .dash-dark .text-blue-700 { color: #79c0ff; }
 .dash-dark .text-purple-700 { color: #d2a8ff; }
+
+/* ---- Feels like an app on phones (Phase 2) ---- */
+/* No grey flash when tapping links and buttons */
+a, button, summary, label { -webkit-tap-highlight-color: transparent; }
+/* Phone tab bar: room for the gesture bar on phones that report it */
+.phone-tabs { padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Page-loading bar */
+@keyframes nav-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.nav-progress-bar { animation: nav-progress 1.1s ease-in-out infinite; }
+[dir="rtl"] .nav-progress-bar { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .nav-progress-bar { animation: none; width: 100%; opacity: .6; } }

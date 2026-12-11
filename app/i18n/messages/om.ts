@@ -1136,4 +1136,9 @@ export const om: Partial<Messages> = {
   "aff.watch_all": "Hunda ilaali",
   "aff.not_found": "Fuulli uumaa kun hin argamu.",
   "aff.join": "Affiliyeetii ta'i",
+  "tab.menu": "Baafata ijoo",
+  "tab.home": "Mana",
+  "tab.videos": "Viidiyoo",
+  "tab.account": "Herrega",
+  "common.loading": "Fe'amaa jira…",
 };

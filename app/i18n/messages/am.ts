@@ -1136,4 +1136,9 @@ export const am: Partial<Messages> = {
   "aff.watch_all": "ሁሉንም ይመልከቱ",
   "aff.not_found": "ይህ የፈጣሪ ገጽ አይገኝም።",
   "aff.join": "አፊሊዬት ይሁኑ",
+  "tab.menu": "ዋና ምናሌ",
+  "tab.home": "መነሻ",
+  "tab.videos": "ቪዲዮዎች",
+  "tab.account": "መለያ",
+  "common.loading": "በመጫን ላይ…",
 };
