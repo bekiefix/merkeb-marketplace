@@ -1,6 +1,14 @@
 // Talking to the payment gateways (Chapa, Stripe, PayPal).
 // Kept free of Cloudflare imports so it can be tested with a fake `fetch`.
 //
+// Each gateway is one "adapter" in the ADAPTERS list below (create a
+// checkout, then verify it with the gateway). Checkout, the database and the
+// apps only know the adapter interface, so a new provider (a direct telebirr
+// or CBE Birr merchant API, a bank, an international provider) is added by
+// writing one more adapter, adding its name to the database's
+// payment_gateways list, and testing it. Today telebirr, CBE Birr, M-PESA and
+// Ethiopian bank cards are reached through Chapa.
+//
 // Rules:
 //  • We never trust the browser's "I paid" redirect. After the buyer comes
 //    back (or a webhook arrives) we ASK THE GATEWAY with our secret key.
@@ -34,6 +42,8 @@ export type CheckoutRequest = {
   phone?: string | null;
   origin: string; // https://your-domain
   cancelPath: string;
+  /** Started from the phone app: after verifying, send the buyer back to this app scheme (see APP_SCHEMES). */
+  appScheme?: string | null;
 };
 
 export type Verified = { paid: boolean; amountMinor: number; currency: string; sessionRef: string } | null;
@@ -52,8 +62,16 @@ const json = async (res: Response) => {
 const toMinor = (v: unknown) => Math.round(Number(String(v ?? "").replace(/,/g, "")) * 100);
 const decimal = (minor: number) => (minor / 100).toFixed(2);
 
-export function returnUrl(origin: string, gateway: GatewayName, checkoutId: string) {
-  return `${origin}/pay/return/${gateway}?ref=${encodeURIComponent(checkoutId)}`;
+/** The phone app's link schemes (production, staging, development builds). Nothing else is accepted. */
+export const APP_SCHEMES = ["marzeneb", "marzeneb-staging", "marzeneb-dev"] as const;
+export type AppScheme = (typeof APP_SCHEMES)[number];
+export function isAppScheme(v: unknown): v is AppScheme {
+  return typeof v === "string" && (APP_SCHEMES as readonly string[]).includes(v);
+}
+
+export function returnUrl(origin: string, gateway: GatewayName, checkoutId: string, appScheme?: string | null) {
+  const app = isAppScheme(appScheme) ? `&app=${appScheme}` : "";
+  return `${origin}/pay/return/${gateway}?ref=${encodeURIComponent(checkoutId)}${app}`;
 }
 
 /** Ethiopian phone in the 09…/07… form Chapa expects, or undefined. */
@@ -81,7 +99,7 @@ async function chapaCreate(key: string, r: CheckoutRequest, f: Fetch) {
       ...(chapaPhone(r.phone) ? { phone_number: chapaPhone(r.phone) } : {}),
       tx_ref: r.checkoutId,
       callback_url: `${r.origin}/webhooks/chapa`,
-      return_url: returnUrl(r.origin, "chapa", r.checkoutId),
+      return_url: returnUrl(r.origin, "chapa", r.checkoutId, r.appScheme),
       customization: { title: "Marzeneb", description: "Marzeneb payment" },
     }),
   });
@@ -109,7 +127,7 @@ async function stripeCreate(key: string, r: CheckoutRequest, f: Fetch) {
     client_reference_id: r.checkoutId,
     "metadata[checkout_id]": r.checkoutId,
     customer_email: r.email,
-    success_url: `${returnUrl(r.origin, "stripe", r.checkoutId)}&session_id={CHECKOUT_SESSION_ID}`,
+    success_url: `${returnUrl(r.origin, "stripe", r.checkoutId, r.appScheme)}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${r.origin}${r.cancelPath}`,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": r.currency.toLowerCase(),
@@ -165,7 +183,7 @@ async function paypalCreate(k: { clientId: string; clientSecret: string }, r: Ch
             brand_name: "Marzeneb",
             user_action: "PAY_NOW",
             shipping_preference: "NO_SHIPPING",
-            return_url: returnUrl(r.origin, "paypal", r.checkoutId),
+            return_url: returnUrl(r.origin, "paypal", r.checkoutId, r.appScheme),
             cancel_url: `${r.origin}${r.cancelPath}`,
           },
         },
@@ -199,21 +217,40 @@ async function paypalCapture(k: { clientId: string; clientSecret: string }, mode
   return again.ok ? readPaypal((await json(again)) as PaypalOrder, checkoutId) : null;
 }
 
+// --- Adapters ----------------------------------------------------------------
+
+/** What every payment provider must do. `sessionRef`: the provider's own id for the payment, when it has one. */
+export interface GatewayAdapter {
+  create(keys: GatewayKeys, r: CheckoutRequest, f: Fetch): Promise<{ redirectUrl: string }> | null;
+  verify(keys: GatewayKeys, mode: "test" | "live", checkoutId: string, sessionRef: string | null, f: Fetch): Promise<Verified> | null;
+}
+
+const ADAPTERS: Record<GatewayName, GatewayAdapter> = {
+  chapa: {
+    create: (k, r, f) => (k.chapa ? chapaCreate(k.chapa.secretKey, r, f) : null),
+    verify: (k, _mode, id, _ref, f) => (k.chapa ? chapaVerify(k.chapa.secretKey, id, f) : null),
+  },
+  stripe: {
+    create: (k, r, f) => (k.stripe ? stripeCreate(k.stripe.secretKey, r, f) : null),
+    verify: (k, _mode, id, ref, f) => (k.stripe && ref ? stripeVerify(k.stripe.secretKey, id, ref, f) : null),
+  },
+  paypal: {
+    create: (k, r, f) => (k.paypal ? paypalCreate(k.paypal, r, f) : null),
+    verify: (k, mode, id, ref, f) => (k.paypal && ref ? paypalCapture(k.paypal, mode, id, ref, f) : null),
+  },
+};
+
 // --- Public API --------------------------------------------------------------
 
 export async function createGatewayCheckout(gateway: GatewayName, keys: GatewayKeys, r: CheckoutRequest, f: Fetch = fetch) {
-  if (gateway === "chapa" && keys.chapa) return chapaCreate(keys.chapa.secretKey, r, f);
-  if (gateway === "stripe" && keys.stripe) return stripeCreate(keys.stripe.secretKey, r, f);
-  if (gateway === "paypal" && keys.paypal) return paypalCreate(keys.paypal, r, f);
-  throw new GatewayError(`${gateway} is not configured`);
+  const started = ADAPTERS[gateway]?.create(keys, r, f);
+  if (!started) throw new GatewayError(`${gateway} is not configured`);
+  return started;
 }
 
 /** Asks the gateway whether this checkout was really paid. `sessionRef`: Stripe session id / PayPal order id. */
 export async function verifyGatewayCheckout(gateway: GatewayName, keys: GatewayKeys, mode: "test" | "live", checkoutId: string, sessionRef: string | null, f: Fetch = fetch): Promise<Verified> {
-  if (gateway === "chapa" && keys.chapa) return chapaVerify(keys.chapa.secretKey, checkoutId, f);
-  if (gateway === "stripe" && keys.stripe && sessionRef) return stripeVerify(keys.stripe.secretKey, checkoutId, sessionRef, f);
-  if (gateway === "paypal" && keys.paypal && sessionRef) return paypalCapture(keys.paypal, mode, checkoutId, sessionRef, f);
-  return null;
+  return (await ADAPTERS[gateway]?.verify(keys, mode, checkoutId, sessionRef, f)) ?? null;
 }
 
 /** "test" / "live" read from the key itself, to warn about a mix-up. */

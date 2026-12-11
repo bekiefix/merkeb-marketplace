@@ -243,6 +243,8 @@ The **secret keys never go in the admin panel, the database, git or chat** — o
 |---|---|---|---|
 | Chapa | `CHAPA_SECRET_KEY` | dashboard.chapa.co → Settings → API (test key starts `CHASECK_TEST`) | `https://YOUR-DOMAIN/webhooks/chapa` |
 | Stripe | `STRIPE_SECRET_KEY` | dashboard.stripe.com → Developers → API keys (`sk_test_…`) | `https://YOUR-DOMAIN/webhooks/stripe`, event `checkout.session.completed` |
+| Chapa (recommended) | `CHAPA_WEBHOOK_SECRET` | the "secret hash" you type in dashboard.chapa.co → Settings → Webhooks | — |
+| Stripe (recommended) | `STRIPE_WEBHOOK_SECRET` | the signing secret (`whsec_…`) shown for the webhook endpoint | — |
 | PayPal | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | developer.paypal.com → Apps & Credentials (Sandbox for test) | none needed |
 
 **Safe order:** test keys → switch gateway ON in TEST mode → pay a small order with the provider's test card/number → check the order turns *Paid* → only then replace with live keys and choose LIVE.
@@ -407,3 +409,14 @@ Run migration **0047** (after 0046). The Marzeneb mobile app uses it too. It cha
 - **Specifications:** physical products and services can list up to 20 details like "Storage: 128 GB" (one per line in the listing form). They show in a table on the product page. Digital products don't take them, because their text is checked by staff.
 - **Location:** a product can name its own city ("Location (optional)" in the form). When empty, the store's city is used, as before. The city filter in search uses the product's city first.
 - **Reporting a product:** signed-in people can report a product (prohibited item, scam, counterfeit, wrong category, offensive, other) from the mobile app. One open report per person per product, at most 10 reports a day, and you can't report your own. Staff review them at **Staff → Reported products** (`/admin/product-reports`): *Remove product* hides it and tells the seller why; *Keep it* dismisses the reports. Both need a reason and are written to the audit log.
+
+## 26. Paying from the Marzeneb mobile app
+
+No migration. The app uses the same cart, checkout (`place_order`), orders and payment rules as the website.
+
+- **How the app pays online:** the app asks `/api/mobile/pay` (with the user's sign-in token, never a price). The website's server starts the Chapa/Stripe/PayPal checkout with its own secret keys and gives the app the payment page. After paying, `/pay/return/...` asks the gateway with your secret key, settles in the database, then sends the browser back into the app (`marzeneb://pay-done`). The app then reads the order from the database. Nothing the phone says counts as "paid".
+- **Webhook signatures (new, recommended):** set `CHAPA_WEBHOOK_SECRET` and/or `STRIPE_WEBHOOK_SECRET` (section 9). When set, a webhook without a valid signature is refused (401) before anything is looked up. Without them it still works as before, because every webhook is checked with the gateway's verify API anyway.
+- **Test payments in the app:** with test payments on (test databases only, never the live site), the app shows a yellow "Test payment · no real money" box with Succeed / Fail / Cancel, exactly like `/pay/mock`.
+- **Pay each other:** the app shows each seller's accounts and sends the transaction number. Only the seller's confirmation marks it paid; a screenshot is never accepted as proof.
+- **Adding telebirr or CBE Birr directly** (without Chapa): needs the provider's merchant agreement and API documents. A developer then adds one "adapter" in `app/modules/payments/gateways.ts` (create + verify), the name in the `payment_gateways` table, and tests. Nothing else changes.
+

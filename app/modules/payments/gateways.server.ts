@@ -11,6 +11,8 @@ type PaymentEnv = {
   PAYPAL_CLIENT_ID?: string;
   PAYPAL_CLIENT_SECRET?: string;
   PAYMENT_SERVER_SECRET?: string;
+  CHAPA_WEBHOOK_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
 };
 
 const e = () => env as unknown as PaymentEnv;
@@ -27,6 +29,11 @@ export function getGatewayKeys(): GatewayKeys {
     ...(stripe ? { stripe: { secretKey: stripe } } : {}),
     ...(ppId && ppSecret ? { paypal: { clientId: ppId, clientSecret: ppSecret } } : {}),
   };
+}
+
+/** The secret a gateway signs its webhooks with, or undefined when not set (then only the verify call protects us). */
+export function getWebhookSecret(gateway: "chapa" | "stripe") {
+  return clean(gateway === "chapa" ? e().CHAPA_WEBHOOK_SECRET : e().STRIPE_WEBHOOK_SECRET);
 }
 
 export function getServerSecret() {
