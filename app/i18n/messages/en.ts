@@ -31,6 +31,16 @@ export const en = {
   "footer.terms": "Terms of service",
   "footer.privacy": "Privacy policy",
   "footer.prototype": "Test mode — payments are simulated, no real money.",
+  "legal.updated": "Last updated: {date}",
+  "legal.english_only": "This page is currently available in English only. A translation is coming soon.",
+  "legal.deletion_title": "Delete your account",
+  "legal.deletion_intro": "You can ask us to delete your Marzeneb account and personal data at any time. We finish the deletion within {days} days.",
+  "legal.deletion_request": "Request account deletion",
+  "legal.deletion_warning": "This can't be undone. Your profile, store, listings and login will be removed. Finish or cancel any open orders first.",
+  "legal.deletion_reason": "Why are you leaving? (optional)",
+  "legal.deletion_confirm_label": "Type {word} to confirm",
+  "legal.deletion_sign_in": "Sign in to send a deletion request from your account. Can't sign in? Read “Can't sign in?” below.",
+  "legal.err_confirm": "Type the confirmation word exactly as shown.",
 
   // Departments
   "dept.physical": "Physical products",

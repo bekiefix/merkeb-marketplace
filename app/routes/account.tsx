@@ -290,6 +290,9 @@ export default function Account({ loaderData, actionData }: Route.ComponentProps
               Sign out
             </button>
           </Form>
+          <a href="/account-deletion" className="text-sm font-semibold text-red-700 hover:underline">
+            {t("legal.deletion_title")}
+          </a>
         </div>
         </section>
       </main>
